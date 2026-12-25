@@ -10,7 +10,7 @@ BRANCH="main"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 WEB_DIR="/usr/share/jellyfin/web"
 UI_DIR="${WEB_DIR}/ui"
-ASSET_VER="1.0.7.0"
+ASSET_VER="1.0.7.1"
 
 SPOTLIGHT_FILES=(
     "abyss.css"

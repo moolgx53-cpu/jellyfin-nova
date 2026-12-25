@@ -569,7 +569,7 @@
                                 <div>
                                     <h2 data-i18n="title">Jellyfin Nova Settings</h2>
                                     <div class="nova-badges">
-                                        <span class="nova-pill" id="novaVersionPill">v1.0.7.0</span>
+                                        <span class="nova-pill" id="novaVersionPill">v1.0.7.1</span>
                                         <span class="nova-pill is-live" id="novaStatusPill">
                                             <span class="nova-dot"></span>
                                             <span id="novaStatusText" data-i18n="statusActive">Active • Instant Apply</span>
@@ -1467,7 +1467,7 @@
                 // Hot-boot Nova into an already-open Jellyfin tab right after first-time install (zero refresh needed)
                 function ensureNovaHotBooted(serverCfg) {
                     if (!serverCfg || serverCfg.enabled === false) return;
-                    var ver = String(serverCfg.version || '1.0.7.0');
+                    var ver = String(serverCfg.version || '1.0.7.1');
                     var base = getServerBase();
                     var prefix = base ? (base + '/NovaUI/') : 'ui/';
 
@@ -1707,7 +1707,7 @@
                         return ApiClient.updatePluginConfiguration(NovaPluginId, config).then(function () {
                             return fetchLiveVersionJson().then(function (serverCfg) {
                                 var liveCfg = serverCfg || {
-                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.7.0',
+                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.7.1',
                                     enabled: config.Enabled,
                                     enableSpotlight: config.EnableSpotlight,
                                     forceDarkTheme: config.ForceDarkTheme,

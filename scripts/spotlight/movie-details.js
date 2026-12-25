@@ -4855,10 +4855,13 @@
 	}
 
 	async function enhanceMovieDetailsPage(bypassCache = false) {
-		syncPreCheck();
-
 		const page = getActiveItemPage();
 		if (!page) return;
+		if (getNovaCfg().enabled === false) {
+			cleanUpCustomMovieLayout(page);
+			page.removeAttribute('data-enhanced-item-id');
+			return;
+		}
 		cleanupNativeBackgroundThemePlayer();
 
 		const itemId = resolveItemId();
@@ -5357,6 +5360,8 @@
 
 		} catch (err) {
 			console.warn('[Movie Details] Error enhancing page:', err);
+			cleanUpCustomMovieLayout(page);
+			page.removeAttribute('data-enhanced-item-id');
 		}
 	}
 
@@ -8781,6 +8786,14 @@
 
 		window.addEventListener('nova-config-updated', () => {
 			const c = getNovaCfg();
+			if (c.enabled === false) {
+				document.querySelectorAll('#itemDetailPage, .itemDetailPage').forEach((p) => {
+					cleanUpCustomMovieLayout(p);
+					p.removeAttribute('data-enhanced-item-id');
+				});
+			} else {
+				triggerEnhance();
+			}
 			if (c.enabled === false || c.enableHoverTrailers === false || isNovaLiteMode()) {
 				clearHoverCardTimers();
 				hoveredCardEl = null;

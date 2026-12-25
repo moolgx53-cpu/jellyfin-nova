@@ -19,7 +19,7 @@
     window.__novaBootInitialized = true;
 
     var cfg = Object.assign({}, window.__NOVA_CONFIG__ || {});
-    var VER = String(cfg.version || '1.0.7.0');
+    var VER = String(cfg.version || '1.0.7.1');
     var ENABLED = cfg.enabled !== false;
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
     var FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
@@ -317,7 +317,7 @@
             cfg = Object.assign({}, cfg, nextCfg);
         }
 
-        VER = String(cfg.version || VER || '1.0.7.0');
+        VER = String(cfg.version || VER || '1.0.7.1');
         ENABLED = cfg.enabled !== false;
         ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
         FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
