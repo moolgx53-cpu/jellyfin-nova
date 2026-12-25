@@ -15,6 +15,7 @@
     var cfg = window.__NOVA_CONFIG__ || {};
     var VER = String(cfg.version || '1.0.0.0');
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
+    var ENABLE_TOP10 = cfg.enableTop10Row !== false;
     var FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
     var ENABLE_CUSTOM_VIDEO_OSD = cfg.enableCustomVideoOsd !== false;
 
@@ -49,6 +50,26 @@
     cfg.isLiteMode = IS_LITE_MODE;
     window.__NOVA_CONFIG__ = cfg;
 
+    function enableLiteModeFlags() {
+        IS_LITE_MODE = true;
+        cfg.isLiteMode = true;
+        window.__NOVA_CONFIG__ = cfg;
+        try {
+            var rootEl = document.documentElement;
+            if (rootEl) rootEl.classList.add('nova-lite-mode');
+            if (document.body) document.body.classList.add('nova-lite-mode');
+        } catch (e) { }
+    }
+
+    function checkLateTvLayoutForAutoLite() {
+        if (PERF_MODE !== 'auto' || IS_LITE_MODE) return;
+        try {
+            if (document.body && document.body.classList.contains('layout-tv')) {
+                enableLiteModeFlags();
+            }
+        } catch (e) { }
+    }
+
     try {
         var rootEl = document.documentElement;
         rootEl.style.setProperty('--nova-accent', ACCENT_COLOR);
@@ -59,6 +80,7 @@
                 rootEl.classList.add('nova-native-osd');
                 if (document.body) document.body.classList.add('nova-native-osd');
             }
+            checkLateTvLayoutForAutoLite();
             if (IS_LITE_MODE) {
                 rootEl.classList.add('nova-lite-mode');
                 if (document.body) document.body.classList.add('nova-lite-mode');
@@ -67,6 +89,9 @@
         applyBodyFlags();
         if (!document.body) {
             document.addEventListener('DOMContentLoaded', applyBodyFlags, { once: true });
+        }
+        if (PERF_MODE === 'auto' && !IS_LITE_MODE) {
+            document.addEventListener('viewshow', checkLateTvLayoutForAutoLite, { once: true, passive: true });
         }
     } catch (e) { }
 
@@ -123,17 +148,7 @@
         style.id = 'nova-spotlight-layout-style';
         style.textContent =
             '#indexPage.homePage { padding: 0 !important; outline: 0; }\n' +
-            '.featurediframe {\n' +
-            '  width: 100%; display: block; border: 0; margin: 0; padding: 0;\n' +
-            '  height: 840px;\n' +
-            '  scrollbar-width: none !important; -ms-overflow-style: none !important;\n' +
-            '}\n' +
-            '.featurediframe::-webkit-scrollbar { display: none !important; }\n' +
-            '@media (min-width: 1400px) { .featurediframe { height: 850px; } }\n' +
-            '@media (min-width: 1920px) { .featurediframe { height: 860px; } }\n' +
-            '@media (max-width: 1024px) { .featurediframe { height: 740px; } }\n' +
-            '@media (max-width: 768px) { .featurediframe { height: 630px; } }\n' +
-            '@media (max-width: 600px) { .featurediframe { height: 560px; } }\n' +
+            '#nova-spotlight-root { width: 100%; display: block; position: relative; margin: 0; padding: 0; }\n' +
             '@media (max-width: 768px) {\n' +
             '  .sectionTabs,\n' +
             '  .headerTabs,\n' +
@@ -157,6 +172,9 @@
             ['library-banner.css', 'ui/library-banner.css?v=' + VER],
             ['movie-details.css', 'ui/movie-details.css?v=' + VER]
         ];
+        if (ENABLE_SPOTLIGHT) {
+            styles.push(['spotlight.css', 'ui/spotlight.css?v=' + VER]);
+        }
         for (var i = 0; i < styles.length; i++) {
             var key = styles[i][0];
             var href = styles[i][1];
@@ -168,35 +186,31 @@
                 head.appendChild(link);
             }
         }
+        if (ENABLE_SPOTLIGHT && !document.querySelector('script[src*="spotlight.js"]')) {
+            var spScript = document.createElement('script');
+            spScript.src = 'ui/spotlight.js?v=' + VER;
+            spScript.defer = true;
+            head.appendChild(spScript);
+        }
     }
 
-    // 4. Inject Spotlight iframe into #indexPage #homeTab and keep tab visibility synced
+    // 4. Mount native inline Spotlight inside #indexPage #homeTab and keep tab visibility synced
     function mountSpotlightIframe() {
         if (!ENABLE_SPOTLIGHT) return;
 
         var homeTabs = document.querySelectorAll('#indexPage #homeTab, .homePage #homeTab');
         for (var i = 0; i < homeTabs.length; i++) {
             var homeTab = homeTabs[i];
-            var iframe = homeTab.querySelector('iframe.featurediframe');
+            var root = homeTab.querySelector('#nova-spotlight-root');
 
-            if (!iframe) {
-                iframe = document.createElement('iframe');
-                iframe.className = 'featurediframe';
-                iframe.setAttribute('src', 'ui/spotlight.html?v=' + VER);
-                iframe.setAttribute('frameborder', '0');
-                iframe.setAttribute('allowtransparency', 'true');
-
-                var sections = homeTab.querySelector('.sections');
-                if (sections && sections.parentNode === homeTab) {
-                    homeTab.insertBefore(iframe, sections);
-                } else {
-                    homeTab.insertBefore(iframe, homeTab.firstChild);
-                }
+            if (!root && typeof window.__novaMountSpotlight === 'function') {
+                root = window.__novaMountSpotlight(homeTab);
             }
+            if (!root) continue;
 
             if (homeTab.dataset.novaTabObserved !== 'true') {
                 homeTab.dataset.novaTabObserved = 'true';
-                (function (tab, frame) {
+                (function (tab, spotRoot) {
                     var parentPage = tab.closest('.page, [data-role="page"]');
                     if (parentPage) {
                         var allTabs = parentPage.querySelectorAll('.tabContent, .pageTabContent');
@@ -214,7 +228,10 @@
 
                     var syncDisplay = function () {
                         var active = tab.classList.contains('is-active');
-                        frame.style.display = active ? 'block' : 'none';
+                        spotRoot.style.display = active ? 'block' : 'none';
+                        try {
+                            spotRoot.dispatchEvent(new CustomEvent('nova-spotlight-visibility', { detail: { visible: active } }));
+                        } catch (e) { }
                     };
 
                     syncDisplay();
@@ -224,7 +241,7 @@
                             attributeFilter: ['class']
                         });
                     } catch (e) { }
-                })(homeTab, iframe);
+                })(homeTab, root);
             }
         }
     }
@@ -237,49 +254,53 @@
 
     boot();
 
-    try {
-        var timer = null;
-        var obs = null;
-        var checkAndDisconnectIfBound = function () {
-            if (!obs) return;
-            var boundTab = document.querySelector('#indexPage #homeTab[data-nova-tab-observed="true"]');
-            if (boundTab) {
-                obs.disconnect();
-                obs = null;
-            }
-        };
-
-        var scheduleMount = function () {
-            if (timer) return;
-            timer = setTimeout(function () {
-                timer = null;
-                mountSpotlightIframe();
-                checkAndDisconnectIfBound();
-            }, 60);
-        };
-
-        obs = new MutationObserver(function (mutations) {
-            for (var i = 0; i < mutations.length; i++) {
-                var m = mutations[i];
-                if (!m.addedNodes || !m.addedNodes.length) continue;
-                var target = m.target;
-                if (target && target.nodeType === 1 && target.closest && target.closest('#videoOsdPage, .videoOsdBottom, .videoSubtitles, .videoSubtitlesInner, .itemsContainer, .scrollSlider, .abyss-custom-osd-bar, .abyss-gesture-hud')) {
-                    continue;
+    if (ENABLE_SPOTLIGHT) {
+        try {
+            var timer = null;
+            var obs = null;
+            var checkAndDisconnectIfBound = function () {
+                if (!obs) return;
+                var boundTab = document.querySelector('#indexPage #homeTab[data-nova-tab-observed="true"]');
+                if (boundTab) {
+                    obs.disconnect();
+                    obs = null;
                 }
-                for (var j = 0; j < m.addedNodes.length; j++) {
-                    if (m.addedNodes[j].nodeType === 1) {
-                        scheduleMount();
-                        return;
+            };
+
+            var scheduleMount = function () {
+                if (timer) return;
+                timer = setTimeout(function () {
+                    timer = null;
+                    mountSpotlightIframe();
+                    checkAndDisconnectIfBound();
+                }, 60);
+            };
+
+            obs = new MutationObserver(function (mutations) {
+                for (var i = 0; i < mutations.length; i++) {
+                    var m = mutations[i];
+                    if (!m.addedNodes || !m.addedNodes.length) continue;
+                    var target = m.target;
+                    if (target && target.nodeType === 1 && target.closest && target.closest('#videoOsdPage, .videoOsdBottom, .videoSubtitles, .videoSubtitlesInner, .itemsContainer, .scrollSlider, .abyss-custom-osd-bar, .abyss-gesture-hud')) {
+                        continue;
+                    }
+                    for (var j = 0; j < m.addedNodes.length; j++) {
+                        if (m.addedNodes[j].nodeType === 1) {
+                            scheduleMount();
+                            return;
+                        }
                     }
                 }
-            }
-        });
-        obs.observe(document.documentElement, { childList: true, subtree: true });
-        checkAndDisconnectIfBound();
+            });
+            obs.observe(document.documentElement, { childList: true, subtree: true });
+            checkAndDisconnectIfBound();
 
-        window.addEventListener('hashchange', scheduleMount, { passive: true });
-        document.addEventListener('viewshow', scheduleMount, { passive: true });
-        document.addEventListener('pageshow', scheduleMount, { passive: true });
+            window.addEventListener('hashchange', scheduleMount, { passive: true });
+            document.addEventListener('viewshow', scheduleMount, { passive: true });
+            document.addEventListener('pageshow', scheduleMount, { passive: true });
+            document.addEventListener('DOMContentLoaded', boot, { once: true });
+        } catch (e) { }
+    } else {
         document.addEventListener('DOMContentLoaded', boot, { once: true });
-    } catch (e) { }
+    }
 })();

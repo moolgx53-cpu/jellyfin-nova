@@ -5,15 +5,19 @@
 # make executable: chmod +x config/custom-cont-init.d/abyss-spotlight.sh
 # mount in compose: ./config/custom-cont-init.d:/custom-cont-init.d
 
-REPO="AumGupta/abyss-jellyfin"
+REPO="moolgx53-cpu/jellyfin-nova"
 BRANCH="main"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 WEB_DIR="/usr/share/jellyfin/web"
 UI_DIR="${WEB_DIR}/ui"
+ASSET_VER="1.0.6.0"
 
 SPOTLIGHT_FILES=(
+    "abyss.css"
+    "scripts/spotlight/abyss-state.js"
     "scripts/spotlight/spotlight.html"
     "scripts/spotlight/spotlight.css"
+    "scripts/spotlight/spotlight.js"
     "scripts/spotlight/library-banner.js"
     "scripts/spotlight/library-banner.css"
     "scripts/spotlight/movie-details.js"
@@ -22,8 +26,11 @@ SPOTLIGHT_FILES=(
 )
 
 UI_ASSET_FILES=(
+    "abyss.css"
+    "abyss-state.js"
     "spotlight.html"
     "spotlight.css"
+    "spotlight.js"
     "library-banner.js"
     "library-banner.css"
     "movie-details.js"
@@ -68,13 +75,11 @@ done
 
 INDEX_FILE="${WEB_DIR}/index.html"
 if [ -f "$INDEX_FILE" ]; then
-    if ! grep -q "library-banner.js" "$INDEX_FILE" 2>/dev/null; then
-        sed -i 's|</body>|<link rel="stylesheet" href="ui/library-banner.css?v=1.6.1"><script src="ui/library-banner.js?v=1.4.3" defer></script></body>|' "$INDEX_FILE"
-    fi
-    if ! grep -q "movie-details.js" "$INDEX_FILE" 2>/dev/null; then
-        sed -i 's|</body>|<link rel="stylesheet" href="ui/movie-details.css?v=1.3.0"><script src="ui/movie-details.js?v=1.3.0" defer></script></body>|' "$INDEX_FILE"
-    fi
-    log "Patched index.html with global UI scripts"
+    sed -i -E 's|<link[^>]*href="ui/(abyss|library-banner|movie-details)\.css[^"]*"[^>]*>||g' "$INDEX_FILE"
+    sed -i -E 's|<script[^>]*src="ui/(abyss-state|library-banner|movie-details)\.js[^"]*"[^>]*>[[:space:]]*</script>||g' "$INDEX_FILE"
+    sed -i "s|</head>|<link rel=\"stylesheet\" href=\"ui/abyss.css?v=${ASSET_VER}\"><link rel=\"stylesheet\" href=\"ui/library-banner.css?v=${ASSET_VER}\"><link rel=\"stylesheet\" href=\"ui/movie-details.css?v=${ASSET_VER}\"></head>|" "$INDEX_FILE"
+    sed -i "s|</body>|<script src=\"ui/abyss-state.js?v=${ASSET_VER}\" defer></script><script src=\"ui/library-banner.js?v=${ASSET_VER}\" defer></script><script src=\"ui/movie-details.js?v=${ASSET_VER}\" defer></script></body>|" "$INDEX_FILE"
+    log "Patched index.html with global stylesheets & scripts"
 fi
 
 CHUNK_FILE=$(find "$WEB_DIR" -maxdepth 1 -name "home-html.*.chunk.js" | head -1)

@@ -26,6 +26,7 @@
 </head>
 
 <body>
+<div id="nova-spotlight-root" class="nova-spotlight-root">
 
 	<div id="hero-wrapper">
 		<div id="backdrop">
@@ -82,6 +83,7 @@
 		<div id="top10-row" class="top10-row"></div>
 	</div>
 	<div id="empty" style="display:none">Nothing to show</div>
+</div>
 
 	<!-- Update notification -->
 	<div id="update-toast" style="display:none" role="status" aria-live="polite">
@@ -168,6 +170,14 @@
 			}
 
 			function getAuth() {
+				try {
+					const api = window.top?.ApiClient || window.parent?.ApiClient || window.ApiClient;
+					if (api && typeof api.accessToken === 'function') {
+						const tok = api.accessToken();
+						const uid = typeof api.getCurrentUserId === 'function' ? api.getCurrentUserId() : api._currentUserId;
+						if (tok && uid) return { token: tok, userId: uid };
+					}
+				} catch { }
 				try {
 					const creds = JSON.parse(localStorage.getItem('jellyfin_credentials'));
 					const s = creds?.Servers?.[0];
@@ -515,8 +525,6 @@
 				});
 			}
 
-			const TMDB_KEYS = ['15d2ea6d0dc1d476efbca3ecc9292b9a', 'b0b533e49e29a9e32a67e4e0ae2b1e2a', 'c1894d03e913a52199b51909772d1f97'];
-			const deadTmdbKeys = new Set();
 			const dailyPosterCache = {};
 
 			async function getDailyPosterUrl(item) {
@@ -525,37 +533,29 @@
 
 				const tmdbId = item.ProviderIds?.Tmdb || item.ProviderIds?.tmdb || item.ProviderIds?.TMDB;
 				const defaultPoster = `${base}/Items/${item.Id}/Images/Primary?quality=85&fillWidth=300`;
-				if (!tmdbId) return defaultPoster;
+				if (!tmdbId || novaCfg.enableExternalMetadataProxy !== true) {
+					dailyPosterCache[item.Id] = defaultPoster;
+					return defaultPoster;
+				}
 
 				const dateSeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
-				const isMovie = (item.Type === 'Movie' || item.MediaType === 'Video');
-				const endpoint = isMovie ? `movie/${tmdbId}` : `tv/${tmdbId}`;
+				const mediaType = item.Type === 'Movie' ? 'movie' : 'tv';
 
-				for (const key of TMDB_KEYS) {
-					if (deadTmdbKeys.has(key)) continue;
-					try {
-						const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/images?api_key=${key}`);
-						if (res.status === 401 || res.status === 403 || res.status === 429) {
-							deadTmdbKeys.add(key);
-							continue;
+				try {
+					const res = await fetch(
+						`${base}/NovaUI/api/tmdb-images?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}&kind=posters`,
+						{ headers }
+					);
+					if (res.ok) {
+						const data = await res.json();
+						const urls = Array.isArray(data?.urls) ? data.urls : [];
+						if (urls.length > 0) {
+							const fullUrl = urls[dateSeed % urls.length];
+							dailyPosterCache[item.Id] = fullUrl;
+							return fullUrl;
 						}
-						if (res.ok) {
-							const data = await res.json();
-							const posters = data?.posters;
-							if (posters && posters.length > 1) {
-								const posterIdx = dateSeed % posters.length;
-								const posterPath = posters[posterIdx]?.file_path;
-								if (posterPath) {
-									const fullUrl = `https://image.tmdb.org/t/p/w500${posterPath}`;
-									dailyPosterCache[item.Id] = fullUrl;
-									return fullUrl;
-								}
-							}
-							break;
-						}
-						if (res.status === 404) break;
-					} catch (e) { }
-				}
+					}
+				} catch (e) { }
 
 				dailyPosterCache[item.Id] = defaultPoster;
 				return defaultPoster;
@@ -677,20 +677,23 @@
 						bImg.src = rawBackdropUrl;
 					});
 
-					// Verify if logo exists
-					const logoUrl = await new Promise(resolve => {
-						const lImg = new Image();
-						lImg.onload = () => resolve(rawLogoUrl);
-						lImg.onerror = () => resolve(null);
-						lImg.src = rawLogoUrl;
-					});
+					// Verify if logo exists only when item metadata reports a Logo tag (avoids 404 probes)
+					const hasKnownLogoTag = Boolean(item.ImageTags?.Logo || item.ParentLogoImageTag);
+					const logoUrl = hasKnownLogoTag
+						? await new Promise(resolve => {
+							const lImg = new Image();
+							lImg.onload = () => resolve(rawLogoUrl);
+							lImg.onerror = () => resolve(null);
+							lImg.src = rawLogoUrl;
+						})
+						: null;
 
 					// 1. Check Local Trailers (only if HTML5 video supports MP4 H.264, otherwise also resolve YouTube fallback)
 					const canPlayMp4 = Boolean(document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"'));
 					let streamUrl = null;
 					if (token && userId && targetId && canPlayMp4) {
 						try {
-							const res = await fetch(`${base}/Users/${userId}/Items/${targetId}/LocalTrailers?api_key=${encodeURIComponent(token)}`, { headers });
+							const res = await fetch(`${base}/Users/${userId}/Items/${targetId}/LocalTrailers`, { headers });
 							if (res.ok) {
 								const trailers = await res.json();
 								if (Array.isArray(trailers) && trailers.length > 0 && trailers[0].Id) {
@@ -709,7 +712,7 @@
 					let fullItem = item;
 					if (!streamUrl && !trailerUrl && token && userId && targetId) {
 						try {
-							const res = await fetch(`${base}/Users/${userId}/Items/${targetId}?api_key=${encodeURIComponent(token)}`, { headers });
+							const res = await fetch(`${base}/Users/${userId}/Items/${targetId}`, { headers });
 							if (res.ok) {
 								fullItem = await res.json();
 								if (fullItem?.RemoteTrailers && fullItem.RemoteTrailers.length > 0) {
@@ -727,37 +730,24 @@
 						}
 					}
 
-					// 3. Fallback: Query TMDB /videos
-					if (!streamUrl && !youtubeId) {
+					// 3. Fallback: Query server-side cached TMDB trailer proxy (if configured)
+					if (!streamUrl && !youtubeId && novaCfg.enableExternalMetadataProxy === true) {
 						const tmdbId = fullItem?.ProviderIds?.Tmdb || fullItem?.ProviderIds?.tmdb || fullItem?.ProviderIds?.TMDB ||
 							item?.ProviderIds?.Tmdb || item?.ProviderIds?.tmdb || item?.ProviderIds?.TMDB;
 						if (tmdbId) {
-							const isMovie = (fullItem?.Type === 'Movie' || (!isEp && item.Type === 'Movie'));
-							const endpoint = isMovie ? `movie/${tmdbId}` : `tv/${tmdbId}`;
-							for (const key of TMDB_KEYS) {
-								if (deadTmdbKeys.has(key)) continue;
-								try {
-									const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/videos?api_key=${key}`);
-									if (res.status === 401 || res.status === 403 || res.status === 429) {
-										deadTmdbKeys.add(key);
-										continue;
+							const mediaType = (fullItem?.Type === 'Movie' || (!isEp && item.Type === 'Movie')) ? 'movie' : 'tv';
+							try {
+								const res = await fetch(
+									`${base}/NovaUI/api/tmdb-videos?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}`,
+									{ headers }
+								);
+								if (res.ok) {
+									const data = await res.json();
+									if (data?.youtubeId) {
+										youtubeId = String(data.youtubeId);
 									}
-									if (res.ok) {
-										const data = await res.json();
-										const vids = (data?.results || []).filter(v => v.site === 'YouTube' && v.key);
-										const best =
-											vids.find(v => v.type === 'Trailer' && v.official) ||
-											vids.find(v => v.type === 'Trailer') ||
-											vids.find(v => v.type === 'Teaser') ||
-											vids[0];
-										if (best?.key) {
-											youtubeId = best.key;
-										}
-										break;
-									}
-									if (res.status === 404) break;
-								} catch (e) { }
-							}
+								}
+							} catch (e) { }
 						}
 					}
 
@@ -1182,10 +1172,12 @@
 
 			let currentActiveLayerKey = 'a';
 			let backdropResetTimer = null;
+			let renderSeq = 0;
 
 			async function renderItem(index) {
 				const item = items[index];
 				if (!item) return;
+				const myRenderSeq = ++renderSeq;
 
 				const isEp = item.Type === 'Episode';
 				const detailId = isEp ? (item.SeriesId || item.Id) : item.Id;
@@ -1204,7 +1196,7 @@
 
 				let didSwapBackdrop = false;
 				const swapBackdrop = (url) => {
-					if (didSwapBackdrop) return;
+					if (didSwapBackdrop || myRenderSeq !== renderSeq) return;
 					didSwapBackdrop = true;
 					nextImg.src = url;
 					nextImg.classList.add('active');
@@ -1255,11 +1247,13 @@
 				} else {
 					const logoPreloader = new Image();
 					logoPreloader.onload = () => {
+						if (myRenderSeq !== renderSeq) return;
 						logoEl.src = logoUrl;
 						logoEl.style.display = 'block';
 						titleEl.style.display = 'none';
 					};
 					logoPreloader.onerror = () => {
+						if (myRenderSeq !== renderSeq) return;
 						logoEl.style.display = 'none';
 						titleEl.style.display = 'block';
 						titleEl.textContent = isEp ? item.SeriesName : item.Name;
@@ -1358,8 +1352,11 @@
 
 					clickzone.onclick = triggerNav;
 					clickzone.ontouchend = (e) => {
-						const diffX = Math.abs(touchEndX - touchStartX);
-						const diffY = Math.abs(touchEndY - touchStartY);
+						const endTouch = e.changedTouches && e.changedTouches[0];
+						const endX = endTouch ? endTouch.screenX : touchEndX;
+						const endY = endTouch ? endTouch.screenY : touchEndY;
+						const diffX = Math.abs(endX - touchStartX);
+						const diffY = Math.abs(endY - touchStartY);
 						if (diffX < 15 && diffY < 15) {
 							triggerNav(e);
 						}
@@ -1487,7 +1484,7 @@
 				const handlePopState = () => closePlayer(false);
 				const handleHashChange = () => closePlayer(false);
 				const handleKeyDown = (e) => {
-					if (e.key === 'Escape' || e.key === 'BackSpace') closePlayer(true);
+					if (e.key === 'Escape' || e.key === 'Backspace') closePlayer(true);
 				};
 
 				playerOverlay._closePlayer = closePlayer;
@@ -1512,7 +1509,7 @@
 				// 1. Try Local Trailers via Jellyfin ApiClient / PlaybackManager
 				if (token && userId && targetId) {
 					try {
-						const res = await fetch(`${base}/Users/${userId}/Items/${targetId}/LocalTrailers?api_key=${token}`, { headers });
+						const res = await fetch(`${base}/Users/${userId}/Items/${targetId}/LocalTrailers`, { headers });
 						if (res.ok) {
 							const trailers = await res.json();
 							if (Array.isArray(trailers) && trailers.length) {
@@ -1541,7 +1538,7 @@
 				let fullItem = item;
 				if (!trailerUrl && token && userId && targetId) {
 					try {
-						const res = await fetch(`${base}/Users/${userId}/Items/${targetId}?api_key=${token}`, { headers });
+						const res = await fetch(`${base}/Users/${userId}/Items/${targetId}`, { headers });
 						if (res.ok) {
 							fullItem = await res.json();
 							if (fullItem?.RemoteTrailers && fullItem.RemoteTrailers.length > 0) {
@@ -1559,37 +1556,24 @@
 					}
 				}
 
-				// 3. Fallback: Query TMDB /videos for official YouTube trailer key
-				if (!youtubeId) {
+				// 3. Fallback: Query server-side cached TMDB trailer proxy (if configured)
+				if (!youtubeId && novaCfg.enableExternalMetadataProxy === true) {
 					const tmdbId = fullItem?.ProviderIds?.Tmdb || fullItem?.ProviderIds?.tmdb || fullItem?.ProviderIds?.TMDB ||
 						item?.ProviderIds?.Tmdb || item?.ProviderIds?.tmdb || item?.ProviderIds?.TMDB;
 					if (tmdbId) {
-						const isMovie = (fullItem?.Type === 'Movie' || (!isEp && item.Type === 'Movie'));
-						const endpoint = isMovie ? `movie/${tmdbId}` : `tv/${tmdbId}`;
-						for (const key of TMDB_KEYS) {
-							if (deadTmdbKeys.has(key)) continue;
-							try {
-								const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/videos?api_key=${key}`);
-								if (res.status === 401 || res.status === 403 || res.status === 429) {
-									deadTmdbKeys.add(key);
-									continue;
+						const mediaType = (fullItem?.Type === 'Movie' || (!isEp && item.Type === 'Movie')) ? 'movie' : 'tv';
+						try {
+							const res = await fetch(
+								`${base}/NovaUI/api/tmdb-videos?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}`,
+								{ headers }
+							);
+							if (res.ok) {
+								const data = await res.json();
+								if (data?.youtubeId) {
+									youtubeId = String(data.youtubeId);
 								}
-								if (res.ok) {
-									const data = await res.json();
-									const vids = (data?.results || []).filter(v => v.site === 'YouTube' && v.key);
-									const best =
-										vids.find(v => v.type === 'Trailer' && v.official) ||
-										vids.find(v => v.type === 'Trailer') ||
-										vids.find(v => v.type === 'Teaser') ||
-										vids[0];
-									if (best?.key) {
-										youtubeId = best.key;
-									}
-									break;
-								}
-								if (res.status === 404) break;
-							} catch (e) { }
-						}
+							}
+						} catch (e) { }
 					}
 				}
 
@@ -1616,13 +1600,13 @@
 				let topItems = [];
 				const api = window.parent?.ApiClient || window.top?.ApiClient || window.ApiClient;
 				const uid = userId || (api && typeof api.getCurrentUserId === 'function' ? api.getCurrentUserId() : api?._currentUserId) || '';
-				const FIELDS = 'PrimaryImageAspectRatio,BasicSyncInfo,Overview,Path,OfficialRating,CommunityRating,CriticRating,RunTimeTicks,ParentIndexNumber,IndexNumber,UserData';
+				const FIELDS = 'CommunityRating,CriticRating,UserData';
 
 				let raw = [];
 				if (api && typeof api.getItems === 'function') {
 					try {
 						const data = await api.getItems(uid || undefined, {
-							Limit: 40,
+							Limit: 30,
 							Recursive: true,
 							SortBy: 'DateCreated',
 							SortOrder: 'Descending',
@@ -1638,7 +1622,7 @@
 				if (!raw.length && uid) {
 					try {
 						const res = await fetch(
-							`${base}/Users/${uid}/Items?Limit=40&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie,Series&Fields=${FIELDS}`,
+							`${base}/Users/${uid}/Items?Limit=30&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie,Series&Fields=${FIELDS}`,
 							{ headers }
 						);
 						if (res.ok) {
@@ -1651,7 +1635,7 @@
 				if (!raw.length) {
 					try {
 						const res = await fetch(
-							`${base}/Items?Limit=40&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie,Series&Fields=${FIELDS}`,
+							`${base}/Items?Limit=30&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie,Series&Fields=${FIELDS}`,
 							{ headers }
 						);
 						if (res.ok) {

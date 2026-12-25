@@ -293,6 +293,33 @@
                         </div>
                     </div>
 
+                    <div class="nova-cfg-card">
+                        <h3>External Ratings &amp; Trailer Proxy (Optional)</h3>
+                        <div class="fieldDescription" style="margin-bottom:0.85em;">
+                            API keys are stored securely on your Jellyfin server and never exposed to browsers. Results are cached in server memory for 24 hours across all clients. Leave empty to rely solely on Jellyfin's built-in metadata and local/remote trailers.
+                        </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="chkEnableExternalMetadataProxy" type="checkbox" is="emby-checkbox" />
+                                <span>Enable Server-Side OMDb / TMDB Proxy</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                Uncheck for strict LAN-only / offline environments with zero outbound metadata requests.
+                            </div>
+                        </div>
+
+                        <div class="inputContainer" style="margin-top:0.5em;">
+                            <label class="inputLabel inputLabelUnfocused" for="inpOmdbApiKey">OMDb API Key (for live IMDb ratings)</label>
+                            <input id="inpOmdbApiKey" type="password" autocomplete="off" is="emby-input" placeholder="Optional OMDb API key" />
+                        </div>
+
+                        <div class="inputContainer" style="margin-top:0.5em;">
+                            <label class="inputLabel inputLabelUnfocused" for="inpTmdbApiKey">TMDB API Key (for fallback trailers &amp; backdrops)</label>
+                            <input id="inpTmdbApiKey" type="password" autocomplete="off" is="emby-input" placeholder="Optional TMDB v3 API key" />
+                        </div>
+                    </div>
+
                     <div class="nova-cfg-actions">
                         <button is="emby-button" type="submit" class="raised button-submit emby-button">
                             <span>Save</span>
@@ -422,6 +449,10 @@
                     if (['off', 'auto', 'on'].indexOf(perf) === -1) perf = 'off';
                     document.querySelector('#selPerformanceMode').value = perf;
 
+                    document.querySelector('#chkEnableExternalMetadataProxy').checked = cfg.EnableExternalMetadataProxy !== false;
+                    document.querySelector('#inpOmdbApiKey').value = String(cfg.OmdbApiKey || '').trim();
+                    document.querySelector('#inpTmdbApiKey').value = String(cfg.TmdbApiKey || '').trim();
+
                     toggleCollectionWrap();
                     loadCollectionsDropdown(colId);
                 }
@@ -485,7 +516,10 @@
                             AccentColor: DEFAULT_ACCENT,
                             SpotlightSource: 'latest',
                             SpotlightCollectionId: '',
-                            PerformanceMode: 'off'
+                            PerformanceMode: 'off',
+                            EnableExternalMetadataProxy: true,
+                            OmdbApiKey: '',
+                            TmdbApiKey: ''
                         });
                     });
                 }
@@ -517,6 +551,9 @@
                         config.SpotlightSource = document.querySelector('#selSpotlightSource').value || 'latest';
                         config.SpotlightCollectionId = String(document.querySelector('#inpSpotlightCollectionId').value || document.querySelector('#selSpotlightCollection').value || '').trim();
                         config.PerformanceMode = document.querySelector('#selPerformanceMode').value || 'off';
+                        config.EnableExternalMetadataProxy = document.querySelector('#chkEnableExternalMetadataProxy').checked;
+                        config.OmdbApiKey = String(document.querySelector('#inpOmdbApiKey').value || '').trim();
+                        config.TmdbApiKey = String(document.querySelector('#inpTmdbApiKey').value || '').trim();
 
                         ApiClient.updatePluginConfiguration(NovaPluginId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);

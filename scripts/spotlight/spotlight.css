@@ -1,23 +1,41 @@
-* {
+/* Strictly scoped Spotlight root (safe for native inline mount inside Jellyfin #homeTab AND legacy spotlight.html) */
+#nova-spotlight-root {
+	--ease: cubic-bezier(0.16, 1, 0.3, 1);
+	position: relative;
+	width: 100%;
+	font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	background: transparent;
+	color: #fff;
+	overflow: visible;
 	margin: 0;
 	padding: 0;
+	-webkit-font-smoothing: antialiased;
+	touch-action: pan-y;
+	box-sizing: border-box;
+}
+
+#nova-spotlight-root *,
+#nova-spotlight-root *::before,
+#nova-spotlight-root *::after {
 	box-sizing: border-box;
 	-webkit-tap-highlight-color: transparent !important;
 	-webkit-touch-callout: none !important;
 }
 
-body,
-#hero-wrapper,
-#backdrop,
-#content,
-.top10-container,
-.top10-slider,
-.top10-card,
-.top10-header-wrap,
-img,
-svg,
-a,
-button {
+#nova-spotlight-root .sp-hero-wrapper,
+#nova-spotlight-root #hero-wrapper,
+#nova-spotlight-root .sp-backdrop,
+#nova-spotlight-root #backdrop,
+#nova-spotlight-root .sp-content,
+#nova-spotlight-root #content,
+#nova-spotlight-root .sp-top10-container,
+#nova-spotlight-root #top10-container,
+#nova-spotlight-root .top10-card,
+#nova-spotlight-root .top10-header-wrap,
+#nova-spotlight-root img,
+#nova-spotlight-root svg,
+#nova-spotlight-root a,
+#nova-spotlight-root button {
 	-webkit-user-select: none !important;
 	-moz-user-select: none !important;
 	-ms-user-select: none !important;
@@ -25,38 +43,15 @@ button {
 	-webkit-user-drag: none !important;
 }
 
-:root {
-	/* --ease: ease-out; */
-	--ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-html,
-body {
-	font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-	background: transparent;
-	overflow: hidden !important;
-	width: 100vw;
-	height: 100vh;
-	max-height: 100vh;
-	margin: 0;
-	padding: 0;
-	color: #fff;
-	-webkit-font-smoothing: antialiased;
-	touch-action: pan-y;
-	scrollbar-width: none !important;
-	-ms-overflow-style: none !important;
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-.top10-row::-webkit-scrollbar {
+#nova-spotlight-root .top10-row::-webkit-scrollbar {
 	display: none !important;
 	width: 0 !important;
 	height: 0 !important;
 	background: transparent !important;
 }
 
-#hero-wrapper {
+#nova-spotlight-root #hero-wrapper,
+#nova-spotlight-root .sp-hero-wrapper {
 	position: relative;
 	width: 100%;
 	height: 64vh;
@@ -65,7 +60,8 @@ body::-webkit-scrollbar,
 	overflow: hidden;
 }
 
-#backdrop {
+#nova-spotlight-root #backdrop,
+#nova-spotlight-root .sp-backdrop {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -79,7 +75,7 @@ body::-webkit-scrollbar,
 	background: #000000;
 }
 
-.backdrop-layer {
+#nova-spotlight-root .backdrop-layer {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -96,11 +92,12 @@ body::-webkit-scrollbar,
 	transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 8.5s linear;
 }
 
-.backdrop-layer.active {
+#nova-spotlight-root .backdrop-layer.active {
 	opacity: 1;
 }
 
-#backdrop::after {
+#nova-spotlight-root #backdrop::after,
+#nova-spotlight-root .sp-backdrop::after {
 	content: '';
 	position: absolute;
 	top: 0;
@@ -117,7 +114,8 @@ body::-webkit-scrollbar,
 		linear-gradient(to right, #000000 0%, transparent 25%, transparent 70%, #000000 100%);
 }
 
-#content {
+#nova-spotlight-root #content,
+#nova-spotlight-root .sp-content {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -137,11 +135,13 @@ body::-webkit-scrollbar,
 	pointer-events: none;
 }
 
-#content.visible {
+#nova-spotlight-root #content.visible,
+#nova-spotlight-root .sp-content.visible {
 	opacity: 1;
 }
 
-#logo {
+#nova-spotlight-root #logo,
+#nova-spotlight-root .sp-logo {
 	max-width: 26vw !important;
 	max-height: 80px !important;
 	width: auto !important;
@@ -166,7 +166,8 @@ body::-webkit-scrollbar,
 	}
 }
 
-#title {
+#nova-spotlight-root #title,
+#nova-spotlight-root .sp-title {
 	font-size: clamp(2rem, 4vw, 3.5rem);
 	font-weight: 700;
 	letter-spacing: -0.03em;
@@ -178,7 +179,8 @@ body::-webkit-scrollbar,
 	animation-delay: 0.3s;
 }
 
-#episode-label {
+#nova-spotlight-root #episode-label,
+#nova-spotlight-root .sp-episode-label {
 	font-size: x-large;
 	font-weight: 700;
 	color: rgba(255, 255, 255, 0.9);
@@ -188,7 +190,8 @@ body::-webkit-scrollbar,
 	animation-delay: 0.4s;
 }
 
-#meta {
+#nova-spotlight-root #meta,
+#nova-spotlight-root .sp-meta {
 	display: flex;
 	align-items: center;
 	margin-bottom: 10px;
@@ -210,7 +213,7 @@ body::-webkit-scrollbar,
 	}
 }
 
-.meta-pill {
+#nova-spotlight-root .meta-pill {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
@@ -226,12 +229,13 @@ body::-webkit-scrollbar,
 	white-space: nowrap;
 }
 
-.meta-pill svg {
+#nova-spotlight-root .meta-pill svg {
 	flex-shrink: 0;
 	opacity: 0.8;
 }
 
-#progress-wrap {
+#nova-spotlight-root #progress-wrap,
+#nova-spotlight-root .sp-progress-wrap {
 	width: min(380px, 40vw);
 	height: 3px;
 	background: rgba(255, 255, 255, 0.2);
@@ -243,14 +247,16 @@ body::-webkit-scrollbar,
 	animation-delay: 0.1s;
 }
 
-#progress-bar {
+#nova-spotlight-root #progress-bar,
+#nova-spotlight-root .sp-progress-bar {
 	height: 100%;
-	background: rgba(255, 255, 255, 0.85);
+	background: var(--nova-accent, #00d26a);
 	border-radius: 2px;
 	transition: width 0.6s var(--ease);
 }
 
-#plot {
+#nova-spotlight-root #plot,
+#nova-spotlight-root .sp-plot {
 	font-size: 0.92rem;
 	font-weight: 500;
 	color: rgba(255, 255, 255, 0.85);
@@ -265,7 +271,8 @@ body::-webkit-scrollbar,
 	animation-delay: 0.65s;
 }
 
-#buttons {
+#nova-spotlight-root #buttons,
+#nova-spotlight-root .sp-buttons {
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -274,7 +281,7 @@ body::-webkit-scrollbar,
 	animation-delay: 0.75s;
 }
 
-.btn {
+#nova-spotlight-root .btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -292,7 +299,7 @@ body::-webkit-scrollbar,
 	box-sizing: border-box;
 }
 
-.btn-play {
+#nova-spotlight-root .btn-play {
 	font-size: large;
 	height: 44px;
 	padding: 0 22px;
@@ -305,13 +312,13 @@ body::-webkit-scrollbar,
 	pointer-events: auto !important;
 }
 
-.btn-play:hover {
+#nova-spotlight-root .btn-play:hover {
 	background: #fff;
 	transform: scale(1.03);
 	box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
 }
 
-.btn-trailer {
+#nova-spotlight-root .btn-trailer {
 	font-size: large;
 	height: 44px;
 	padding: 0 22px;
@@ -326,25 +333,26 @@ body::-webkit-scrollbar,
 	pointer-events: auto !important;
 }
 
-.btn-trailer:hover {
+#nova-spotlight-root .btn-trailer:hover {
 	background: rgba(255, 255, 255, 0.24);
 	border-color: rgba(255, 255, 255, 0.5) !important;
 	transform: scale(1.03);
 	box-shadow: 0 0 20px rgba(255, 255, 255, 0.18);
 }
 
-.btn-info {
+#nova-spotlight-root .btn-info {
 	display: none !important;
 }
 
-.btn svg {
+#nova-spotlight-root .btn svg {
 	width: 24px;
 	height: 24px;
 	fill: currentColor;
 	flex-shrink: 0;
 }
 
-#carousel-dots {
+#nova-spotlight-root #carousel-dots,
+#nova-spotlight-root .sp-carousel-dots {
 	position: absolute !important;
 	bottom: 12px !important;
 	left: 50% !important;
@@ -362,7 +370,7 @@ body::-webkit-scrollbar,
 	box-shadow: none !important;
 }
 
-.dot {
+#nova-spotlight-root .dot {
 	position: relative !important;
 	border: none !important;
 	outline: none !important;
@@ -377,7 +385,7 @@ body::-webkit-scrollbar,
 }
 
 /* Expanded invisible hit area for effortless clicking on small/dimmed dots */
-.dot::before {
+#nova-spotlight-root .dot::before {
 	content: '' !important;
 	position: absolute !important;
 	top: -14px !important;
@@ -389,35 +397,35 @@ body::-webkit-scrollbar,
 	z-index: 2 !important;
 }
 
-.dot:hover {
+#nova-spotlight-root .dot:hover {
 	background: #ffffff !important;
 	opacity: 1 !important;
 	transform: scale(1.45) !important;
 	box-shadow: 0 0 16px rgba(255, 255, 255, 0.9), 0 2px 8px rgba(0, 0, 0, 0.5) !important;
 }
 
-.dot-active {
+#nova-spotlight-root .dot-active {
 	width: 24px !important;
 	height: 8px !important;
 	border-radius: 10px !important;
-	background: linear-gradient(135deg, #ffffff 0%, rgba(240, 240, 255, 0.95) 100%) !important;
+	background: var(--nova-accent, #00d26a) !important;
 	opacity: 1 !important;
 	box-shadow: 0 0 14px rgba(255, 255, 255, 0.75), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
 }
 
-.dot-active:hover {
+#nova-spotlight-root .dot-active:hover {
 	transform: scale(1.15) !important;
 	box-shadow: 0 0 20px rgba(255, 255, 255, 0.95), 0 3px 10px rgba(0, 0, 0, 0.6) !important;
 }
 
-.dot-near {
+#nova-spotlight-root .dot-near {
 	width: 8px !important;
 	height: 8px !important;
 	opacity: 0.75 !important;
 	background: rgba(255, 255, 255, 0.7) !important;
 }
 
-.dot-far {
+#nova-spotlight-root .dot-far {
 	width: 7px !important;
 	height: 7px !important;
 	margin: 0 3px !important;
@@ -425,7 +433,7 @@ body::-webkit-scrollbar,
 	background: rgba(255, 255, 255, 0.45) !important;
 }
 
-.dot-hidden {
+#nova-spotlight-root .dot-hidden {
 	width: 5px !important;
 	height: 5px !important;
 	margin: 0 3.5px !important;
@@ -434,7 +442,7 @@ body::-webkit-scrollbar,
 }
 
 /* ================= HERO NAVIGATION ARROWS ================= */
-.nav-arrow {
+#nova-spotlight-root .nav-arrow {
 	position: absolute !important;
 	top: 50% !important;
 	transform: translateY(-50%) !important;
@@ -456,7 +464,7 @@ body::-webkit-scrollbar,
 	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5) !important;
 }
 
-.nav-arrow:hover {
+#nova-spotlight-root .nav-arrow:hover {
 	opacity: 1 !important;
 	background: rgba(255, 255, 255, 0.28) !important;
 	border-color: rgba(255, 255, 255, 0.85) !important;
@@ -464,31 +472,35 @@ body::-webkit-scrollbar,
 	box-shadow: 0 0 25px rgba(255, 255, 255, 0.35), 0 10px 30px rgba(0, 0, 0, 0.7) !important;
 }
 
-#nav-arrow-left {
+#nova-spotlight-root #nav-arrow-left,
+#nova-spotlight-root .sp-nav-left {
 	left: 24px !important;
 }
 
-#nav-arrow-right {
+#nova-spotlight-root #nav-arrow-right,
+#nova-spotlight-root .sp-nav-right {
 	right: 24px !important;
 }
 
 @media (max-width: 768px) {
-	.nav-arrow {
+	#nova-spotlight-root .nav-arrow {
 		width: 36px !important;
 		height: 36px !important;
 	}
 
-	#nav-arrow-left {
+	#nova-spotlight-root #nav-arrow-left,
+#nova-spotlight-root .sp-nav-left {
 		left: 10px !important;
 	}
 
-	#nav-arrow-right {
+	#nova-spotlight-root #nav-arrow-right,
+#nova-spotlight-root .sp-nav-right {
 		right: 10px !important;
 	}
 }
 
 
-#update-toast {
+#nova-spotlight-root #update-toast {
 	position: absolute;
 	bottom: 20px;
 	right: 20px;
@@ -500,13 +512,13 @@ body::-webkit-scrollbar,
 	pointer-events: none;
 }
 
-#update-toast.visible {
+#nova-spotlight-root #update-toast.visible {
 	opacity: 1;
 	transform: translateY(0);
 	pointer-events: auto;
 }
 
-#update-toast-inner {
+#nova-spotlight-root #update-toast-inner {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -519,12 +531,12 @@ body::-webkit-scrollbar,
 	max-width: 340px;
 }
 
-#update-icon {
+#nova-spotlight-root #update-icon {
 	flex-shrink: 0;
 	color: rgba(255, 255, 255, 0.55);
 }
 
-#update-text {
+#nova-spotlight-root #update-text {
 	font-size: 0.75rem;
 	font-weight: 500;
 	color: rgba(255, 255, 255, 0.75);
@@ -532,7 +544,7 @@ body::-webkit-scrollbar,
 	flex: 1;
 }
 
-#update-link {
+#nova-spotlight-root #update-link {
 	font-size: 0.75rem;
 	font-weight: 600;
 	color: rgba(255, 255, 255, 0.9);
@@ -543,12 +555,12 @@ body::-webkit-scrollbar,
 	transition: color 0.2s ease, border-color 0.2s ease;
 }
 
-#update-link:hover {
+#nova-spotlight-root #update-link:hover {
 	color: #fff;
 	border-color: rgba(255, 255, 255, 0.7);
 }
 
-#update-dismiss {
+#nova-spotlight-root #update-dismiss {
 	flex-shrink: 0;
 	width: 24px;
 	height: 24px;
@@ -564,13 +576,14 @@ body::-webkit-scrollbar,
 	margin-left: 2px;
 }
 
-#update-dismiss:hover {
+#nova-spotlight-root #update-dismiss:hover {
 	background: rgba(255, 255, 255, 0.14);
 	color: rgba(255, 255, 255, 0.85);
 }
 
 
-#empty {
+#nova-spotlight-root #empty,
+#nova-spotlight-root .sp-empty {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -585,7 +598,8 @@ body::-webkit-scrollbar,
 	z-index: 3;
 }
 
-#clickzone {
+#nova-spotlight-root #clickzone,
+#nova-spotlight-root .sp-clickzone {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -599,27 +613,31 @@ body::-webkit-scrollbar,
 }
 
 @media (max-width: 600px) and (orientation: portrait) {
-	#episode-label {
+	#nova-spotlight-root #episode-label,
+#nova-spotlight-root .sp-episode-label {
 		font-size: large;
 		font-weight: bold;
 	}
 
-	#carousel-dots {
+	#nova-spotlight-root #carousel-dots,
+#nova-spotlight-root .sp-carousel-dots {
 		bottom: 0px;
 	}
 
-	#update-toast {
+	#nova-spotlight-root #update-toast {
 		bottom: 12px;
 		right: 12px;
 		max-width: calc(100vw - 24px);
 	}
 
-	#plot {
+	#nova-spotlight-root #plot,
+#nova-spotlight-root .sp-plot {
 		max-width: 90vw;
 		margin-bottom: 10px;
 	}
 
-	#logo {
+	#nova-spotlight-root #logo,
+#nova-spotlight-root .sp-logo {
 		max-width: 85vw !important;
 		max-height: 75px !important;
 		margin-bottom: 4px !important;
@@ -627,38 +645,43 @@ body::-webkit-scrollbar,
 }
 
 @media (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-	#episode-label {
+	#nova-spotlight-root #episode-label,
+#nova-spotlight-root .sp-episode-label {
 		font-size: large;
 		font-weight: bold;
 	}
 
-	#carousel-dots {
+	#nova-spotlight-root #carousel-dots,
+#nova-spotlight-root .sp-carousel-dots {
 		bottom: 0px;
 	}
 
-	#update-toast {
+	#nova-spotlight-root #update-toast {
 		bottom: 8px;
 		right: 12px;
 	}
 
-	#plot {
+	#nova-spotlight-root #plot,
+#nova-spotlight-root .sp-plot {
 		max-width: 90vw;
 		margin-bottom: 8px;
 	}
 
-	#logo {
+	#nova-spotlight-root #logo,
+#nova-spotlight-root .sp-logo {
 		max-width: 35vw !important;
 		max-height: 60px !important;
 		margin-bottom: 4px !important;
 	}
 
-	#buttons {
+	#nova-spotlight-root #buttons,
+#nova-spotlight-root .sp-buttons {
 		gap: 8px !important;
 		flex-wrap: nowrap !important;
 	}
 
-	.btn-play,
-	.btn-trailer {
+	#nova-spotlight-root .btn-play,
+#nova-spotlight-root .btn-trailer {
 		height: 34px !important;
 		padding: 0 15px !important;
 		font-size: 0.8rem !important;
@@ -666,8 +689,8 @@ body::-webkit-scrollbar,
 		margin-right: 0 !important;
 	}
 
-	.btn-play svg,
-	.btn-trailer svg {
+	#nova-spotlight-root .btn-play svg,
+#nova-spotlight-root .btn-trailer svg {
 		width: 17px !important;
 		height: 17px !important;
 	}
@@ -676,7 +699,8 @@ body::-webkit-scrollbar,
 /* ==========================================================================
    TOP 10 TRENDING MEDIA CAROUSEL COMPONENT
    ========================================================================== */
-#top10-container {
+#nova-spotlight-root #top10-container,
+#nova-spotlight-root .sp-top10-container {
 	position: relative;
 	z-index: 5;
 	padding: 4px 4.3vw 8px 4.3vw;
@@ -684,14 +708,14 @@ body::-webkit-scrollbar,
 	background: transparent;
 }
 
-.top10-header-wrap {
+#nova-spotlight-root .top10-header-wrap {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	margin-bottom: 16px;
 }
 
-.top10-heading {
+#nova-spotlight-root .top10-heading {
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -701,24 +725,24 @@ body::-webkit-scrollbar,
 	letter-spacing: -0.02em;
 }
 
-.top10-tag {
-	background: #e50914;
+#nova-spotlight-root .top10-tag {
+	background: var(--nova-accent, #00d26a);
 	color: #ffffff;
 	font-size: 0.72rem;
 	font-weight: 800;
 	padding: 3px 9px;
 	border-radius: 4px;
 	letter-spacing: 1px;
-	box-shadow: 0 4px 12px rgba(229, 9, 20, 0.4);
+	box-shadow: 0 4px 12px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.4);
 	display: inline-block;
 }
 
-.top10-arrows {
+#nova-spotlight-root .top10-arrows {
 	display: flex;
 	gap: 8px;
 }
 
-.top10-arrow {
+#nova-spotlight-root .top10-arrow {
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
@@ -732,13 +756,13 @@ body::-webkit-scrollbar,
 	transition: background 0.3s var(--ease), transform 0.3s var(--ease), border-color 0.3s var(--ease);
 }
 
-.top10-arrow:hover {
+#nova-spotlight-root .top10-arrow:hover {
 	background: rgba(255, 255, 255, 0.25);
 	border-color: rgba(255, 255, 255, 0.5);
 	transform: scale(1.1);
 }
 
-.top10-row {
+#nova-spotlight-root .top10-row {
 	display: flex;
 	gap: 20px;
 	overflow-x: auto;
@@ -749,11 +773,11 @@ body::-webkit-scrollbar,
 	-webkit-overflow-scrolling: touch;
 }
 
-.top10-row::-webkit-scrollbar {
+#nova-spotlight-root .top10-row::-webkit-scrollbar {
 	display: none;
 }
 
-.top10-card {
+#nova-spotlight-root .top10-card {
 	display: flex;
 	align-items: flex-end;
 	flex-shrink: 0;
@@ -763,11 +787,11 @@ body::-webkit-scrollbar,
 	transition: transform 0.35s var(--ease);
 }
 
-.top10-card:hover {
+#nova-spotlight-root .top10-card:hover {
 	transform: translateY(-6px) scale(1.03);
 }
 
-.top10-num {
+#nova-spotlight-root .top10-num {
 	font-family: 'Impact', 'Bebas Neue', 'Arial Black', sans-serif;
 	font-size: 9.5rem;
 	font-weight: 900;
@@ -783,13 +807,13 @@ body::-webkit-scrollbar,
 	transition: -webkit-text-stroke 0.35s var(--ease), color 0.35s var(--ease), transform 0.35s var(--ease);
 }
 
-.top10-card:hover .top10-num {
+#nova-spotlight-root .top10-card:hover .top10-num {
 	-webkit-text-stroke: 4.5px #ffffff;
 	color: #12121c;
 	transform: scale(1.03);
 }
 
-.top10-poster-wrap {
+#nova-spotlight-root .top10-poster-wrap {
 	position: relative;
 	width: 145px;
 	height: 215px;
@@ -801,19 +825,19 @@ body::-webkit-scrollbar,
 	transition: border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
 }
 
-.top10-card:hover .top10-poster-wrap {
+#nova-spotlight-root .top10-card:hover .top10-poster-wrap {
 	border-color: rgba(255, 255, 255, 0.6);
 	box-shadow: 0 14px 35px rgba(0, 0, 0, 0.85), 0 0 24px rgba(255, 255, 255, 0.35);
 }
 
-.top10-poster {
+#nova-spotlight-root .top10-poster {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
 	display: block;
 }
 
-.top10-card-overlay {
+#nova-spotlight-root .top10-card-overlay {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -829,11 +853,11 @@ body::-webkit-scrollbar,
 	padding: 12px;
 }
 
-.top10-card:hover .top10-card-overlay {
+#nova-spotlight-root .top10-card:hover .top10-card-overlay {
 	opacity: 1;
 }
 
-.top10-overlay-title {
+#nova-spotlight-root .top10-overlay-title {
 	font-size: 0.88rem;
 	font-weight: 700;
 	color: #ffffff;
@@ -844,7 +868,7 @@ body::-webkit-scrollbar,
 	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
-.top10-overlay-meta {
+#nova-spotlight-root .top10-overlay-meta {
 	display: flex;
 	align-items: center;
 	gap: 4px;
@@ -852,7 +876,7 @@ body::-webkit-scrollbar,
 	flex-wrap: wrap;
 }
 
-.top10-meta-badge {
+#nova-spotlight-root .top10-meta-badge {
 	font-size: 0.65rem;
 	font-weight: 700;
 	padding: 2px 6px;
@@ -861,17 +885,17 @@ body::-webkit-scrollbar,
 	color: #ffffff;
 }
 
-.top10-meta-badge.red {
-	background: #e50914;
+#nova-spotlight-root .top10-meta-badge.red {
+	background: var(--nova-accent, #00d26a);
 }
 
-.top10-overlay-actions {
+#nova-spotlight-root .top10-overlay-actions {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 }
 
-.top10-btn {
+#nova-spotlight-root .top10-btn {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -881,7 +905,7 @@ body::-webkit-scrollbar,
 	transition: transform 0.2s var(--ease), background 0.2s var(--ease);
 }
 
-.top10-btn-play {
+#nova-spotlight-root .top10-btn-play {
 	background: #ffffff;
 	color: #111111;
 	padding: 5px 10px;
@@ -891,12 +915,12 @@ body::-webkit-scrollbar,
 	flex: 1;
 }
 
-.top10-btn-play:hover {
+#nova-spotlight-root .top10-btn-play:hover {
 	background: rgba(255, 255, 255, 0.85);
 	transform: scale(1.05);
 }
 
-.top10-btn-info {
+#nova-spotlight-root .top10-btn-info {
 	width: 26px;
 	height: 26px;
 	border-radius: 50%;
@@ -904,44 +928,45 @@ body::-webkit-scrollbar,
 	color: #ffffff;
 }
 
-.top10-btn-info:hover {
+#nova-spotlight-root .top10-btn-info:hover {
 	background: rgba(255, 255, 255, 0.4);
 	transform: scale(1.08);
 }
 
 @media (max-width: 768px) {
-	#top10-container {
+	#nova-spotlight-root #top10-container,
+#nova-spotlight-root .sp-top10-container {
 		padding: 10px 12px 14px 12px !important;
 		margin: 0 !important;
 	}
 
-	.top10-heading {
+	#nova-spotlight-root .top10-heading {
 		font-size: 0.98rem !important;
 		margin-bottom: 8px !important;
 	}
 
-	.top10-tag {
+	#nova-spotlight-root .top10-tag {
 		font-size: 0.62rem !important;
 		padding: 2px 5px !important;
 	}
 
-	.top10-arrows {
+	#nova-spotlight-root .top10-arrows {
 		display: none !important;
 	}
 
-	.top10-row {
+	#nova-spotlight-root .top10-row {
 		gap: 8px !important;
 		padding: 22px 6px 14px 6px !important;
 		margin-top: -10px !important;
 	}
 
-	.top10-poster-wrap {
+	#nova-spotlight-root .top10-poster-wrap {
 		width: 92px !important;
 		height: 136px !important;
 		border-radius: 8px !important;
 	}
 
-	.top10-num {
+	#nova-spotlight-root .top10-num {
 		font-size: 5.8rem !important;
 		margin-right: -18px !important;
 		-webkit-text-stroke: 3px rgba(255, 255, 255, 0.85) !important;
@@ -951,7 +976,8 @@ body::-webkit-scrollbar,
 /* ==========================================================================
    3D FEATURE SHOWCASE CAROUSEL (3D PERSPECTIVE CARDS)
    ========================================================================== */
-#showcase-3d-wrapper {
+#nova-spotlight-root #showcase-3d-wrapper,
+#nova-spotlight-root .sp-showcase-3d-wrapper {
 	position: absolute;
 	right: 4.5vw;
 	top: 48%;
@@ -967,11 +993,12 @@ body::-webkit-scrollbar,
 	transition: z-index 0s;
 }
 
-#showcase-3d-wrapper.has-expanded-card {
+#nova-spotlight-root #showcase-3d-wrapper.has-expanded-card,
+#nova-spotlight-root .sp-showcase-3d-wrapper.has-expanded-card {
 	z-index: 30;
 }
 
-.showcase-3d-card {
+#nova-spotlight-root .showcase-3d-card {
 	position: absolute;
 	width: 205px;
 	height: 310px;
@@ -988,7 +1015,7 @@ body::-webkit-scrollbar,
 	cursor: pointer;
 }
 
-.showcase-3d-card>img.showcase-poster-img {
+#nova-spotlight-root .showcase-3d-card>img.showcase-poster-img {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -996,16 +1023,16 @@ body::-webkit-scrollbar,
 	transition: opacity 0.36s ease;
 }
 
-.showcase-3d-card.is-trailer-expanded>img.showcase-poster-img {
+#nova-spotlight-root .showcase-3d-card.is-trailer-expanded>img.showcase-poster-img {
 	opacity: 0;
 }
 
-.showcase-3d-card.is-center:hover {
+#nova-spotlight-root .showcase-3d-card.is-center:hover {
 	border-color: #ffffff;
 	box-shadow: 0 0 35px rgba(255, 255, 255, 0.45), 0 22px 55px rgba(0, 0, 0, 0.9);
 }
 
-.showcase-3d-card.is-center.is-trailer-expanded {
+#nova-spotlight-root .showcase-3d-card.is-center.is-trailer-expanded {
 	width: min(490px, 44vw) !important;
 	transform: translateX(-55px) scale(1) rotateY(0deg) !important;
 	border-color: rgba(255, 255, 255, 0.38) !important;
@@ -1013,13 +1040,14 @@ body::-webkit-scrollbar,
 	z-index: 25 !important;
 }
 
-#showcase-3d-wrapper.has-expanded-card .showcase-3d-card:not(.is-center) {
+#nova-spotlight-root #showcase-3d-wrapper.has-expanded-card .showcase-3d-card:not(.is-center),
+#nova-spotlight-root .sp-showcase-3d-wrapper.has-expanded-card .showcase-3d-card:not(.is-center) {
 	opacity: 0 !important;
 	pointer-events: none !important;
 }
 
 /* Subtle 2-second countdown timer bar on hover */
-.showcase-hover-timer {
+#nova-spotlight-root .showcase-hover-timer {
 	position: absolute;
 	left: 14px;
 	right: 14px;
@@ -1036,23 +1064,23 @@ body::-webkit-scrollbar,
 	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
-.showcase-hover-timer-fill {
+#nova-spotlight-root .showcase-hover-timer-fill {
 	width: 100%;
 	height: 100%;
 	border-radius: 999px;
-	background: linear-gradient(90deg, rgba(255, 255, 255, 0.72) 0%, #ffffff 100%);
+	background: var(--nova-accent, #00d26a);
 	box-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
 	transform: scaleX(0);
 	transform-origin: left center;
-	will-change: transform;
 }
 
-.showcase-3d-card.is-center.is-timer-counting .showcase-hover-timer {
+#nova-spotlight-root .showcase-3d-card.is-center.is-timer-counting .showcase-hover-timer {
 	opacity: 1;
 	transform: translateY(0);
 }
 
-.showcase-3d-card.is-center.is-timer-counting .showcase-hover-timer-fill {
+#nova-spotlight-root .showcase-3d-card.is-center.is-timer-counting .showcase-hover-timer-fill {
+	will-change: transform;
 	animation: showcaseHoverTimerProgress 2s linear forwards;
 }
 
@@ -1067,7 +1095,7 @@ body::-webkit-scrollbar,
 }
 
 /* Expanded 16:9 trailer stage inside the showcase card */
-.showcase-trailer-stage {
+#nova-spotlight-root .showcase-trailer-stage {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -1085,12 +1113,12 @@ body::-webkit-scrollbar,
 	pointer-events: none;
 }
 
-.showcase-3d-card.is-trailer-expanded .showcase-trailer-stage {
+#nova-spotlight-root .showcase-3d-card.is-trailer-expanded .showcase-trailer-stage {
 	opacity: 1;
 	pointer-events: auto;
 }
 
-.showcase-trailer-backdrop {
+#nova-spotlight-root .showcase-trailer-backdrop {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -1105,7 +1133,7 @@ body::-webkit-scrollbar,
 	display: block;
 }
 
-.showcase-trailer-video-wrap {
+#nova-spotlight-root .showcase-trailer-video-wrap {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -1122,11 +1150,11 @@ body::-webkit-scrollbar,
 	background: #000000;
 }
 
-.showcase-trailer-video-wrap.is-playing {
+#nova-spotlight-root .showcase-trailer-video-wrap.is-playing {
 	opacity: 1;
 }
 
-.showcase-trailer-video {
+#nova-spotlight-root .showcase-trailer-video {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -1134,7 +1162,7 @@ body::-webkit-scrollbar,
 	pointer-events: none;
 }
 
-.showcase-trailer-iframe {
+#nova-spotlight-root .showcase-trailer-iframe {
 	position: absolute;
 	top: 50%;
 	left: 50%;
@@ -1145,7 +1173,7 @@ body::-webkit-scrollbar,
 	pointer-events: none;
 }
 
-.showcase-trailer-bar {
+#nova-spotlight-root .showcase-trailer-bar {
 	position: absolute;
 	left: 0;
 	right: 0;
@@ -1161,14 +1189,14 @@ body::-webkit-scrollbar,
 	pointer-events: none;
 }
 
-.showcase-trailer-brand {
+#nova-spotlight-root .showcase-trailer-brand {
 	display: flex;
 	align-items: flex-end;
 	min-width: 0;
 	flex: 1;
 }
 
-.showcase-trailer-logo {
+#nova-spotlight-root .showcase-trailer-logo {
 	max-width: 155px;
 	max-height: 36px;
 	width: auto;
@@ -1179,7 +1207,7 @@ body::-webkit-scrollbar,
 	display: block;
 }
 
-.showcase-trailer-title {
+#nova-spotlight-root .showcase-trailer-title {
 	font-size: 0.94rem;
 	font-weight: 700;
 	color: #ffffff;
@@ -1190,7 +1218,7 @@ body::-webkit-scrollbar,
 	max-width: 240px;
 }
 
-.showcase-trailer-actions {
+#nova-spotlight-root .showcase-trailer-actions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -1198,7 +1226,7 @@ body::-webkit-scrollbar,
 	flex-shrink: 0;
 }
 
-.showcase-trailer-btn {
+#nova-spotlight-root .showcase-trailer-btn {
 	width: 32px;
 	height: 32px;
 	border-radius: 50%;
@@ -1215,26 +1243,27 @@ body::-webkit-scrollbar,
 	padding: 0;
 }
 
-.showcase-trailer-btn:hover {
+#nova-spotlight-root .showcase-trailer-btn:hover {
 	transform: scale(1.1);
 	background: rgba(255, 255, 255, 0.24);
 	border-color: rgba(255, 255, 255, 0.65);
 }
 
-.showcase-trailer-btn.is-play {
+#nova-spotlight-root .showcase-trailer-btn.is-play {
 	background: rgba(255, 255, 255, 0.95);
 	color: #0a0a0f;
 	border-color: transparent;
 }
 
-.showcase-trailer-btn.is-play:hover {
+#nova-spotlight-root .showcase-trailer-btn.is-play:hover {
 	background: #ffffff;
 	color: #000000;
 	box-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
 }
 
 @media (max-width: 1180px) and (min-width: 769px) {
-	#showcase-3d-wrapper {
+	#nova-spotlight-root #showcase-3d-wrapper,
+#nova-spotlight-root .sp-showcase-3d-wrapper {
 		right: 2.5vw;
 		transform: translateY(-50%) scale(0.82);
 		transform-origin: right center;
@@ -1242,40 +1271,46 @@ body::-webkit-scrollbar,
 }
 
 @media (max-width: 768px) {
-	#showcase-3d-wrapper {
+	#nova-spotlight-root #showcase-3d-wrapper,
+#nova-spotlight-root .sp-showcase-3d-wrapper {
 		display: none !important;
 	}
 }
 
 /* ================= HIGH-DENSITY MOBILE COMPACT STYLES (MOBILE ONLY) ================= */
 @media (max-width: 768px) {
-	#hero-wrapper {
+	#nova-spotlight-root #hero-wrapper,
+#nova-spotlight-root .sp-hero-wrapper {
 		height: 48vh !important;
 		min-height: 320px !important;
 		max-height: 380px !important;
 	}
 
-	#content {
+	#nova-spotlight-root #content,
+#nova-spotlight-root .sp-content {
 		padding: 16px 12px 12px 12px !important;
 	}
 
-	#logo {
+	#nova-spotlight-root #logo,
+#nova-spotlight-root .sp-logo {
 		max-width: 55vw !important;
 		max-height: 46px !important;
 		margin-bottom: 6px !important;
 	}
 
-	#title {
+	#nova-spotlight-root #title,
+#nova-spotlight-root .sp-title {
 		font-size: 1.2rem !important;
 		margin-bottom: 4px !important;
 	}
 
-	#meta {
+	#nova-spotlight-root #meta,
+#nova-spotlight-root .sp-meta {
 		gap: 4px !important;
 		margin-bottom: 6px !important;
 	}
 
-	.meta-pill {
+	#nova-spotlight-root .meta-pill {
 		padding: 2px 6px !important;
 		font-size: 0.65rem !important;
 		font-weight: 600 !important;
@@ -1283,12 +1318,13 @@ body::-webkit-scrollbar,
 		box-shadow: none !important;
 	}
 
-	.meta-pill svg {
+	#nova-spotlight-root .meta-pill svg {
 		width: 12px !important;
 		height: 12px !important;
 	}
 
-	#plot {
+	#nova-spotlight-root #plot,
+#nova-spotlight-root .sp-plot {
 		font-size: 0.75rem !important;
 		line-height: 1.25 !important;
 		display: -webkit-box !important;
@@ -1298,15 +1334,16 @@ body::-webkit-scrollbar,
 		margin-bottom: 8px !important;
 	}
 
-	#buttons {
+	#nova-spotlight-root #buttons,
+#nova-spotlight-root .sp-buttons {
 		display: flex !important;
 		align-items: center !important;
 		gap: 8px !important;
 		flex-wrap: nowrap !important;
 	}
 
-	.btn-play,
-	.btn-trailer {
+	#nova-spotlight-root .btn-play,
+#nova-spotlight-root .btn-trailer {
 		height: 32px !important;
 		padding: 0 14px !important;
 		font-size: 0.78rem !important;
@@ -1315,17 +1352,18 @@ body::-webkit-scrollbar,
 		gap: 5px !important;
 	}
 
-	.btn-play svg,
-	.btn-trailer svg {
+	#nova-spotlight-root .btn-play svg,
+#nova-spotlight-root .btn-trailer svg {
 		width: 16px !important;
 		height: 16px !important;
 	}
 
-	.nav-arrow {
+	#nova-spotlight-root .nav-arrow {
 		display: none !important;
 	}
 
-	#carousel-dots {
+	#nova-spotlight-root #carousel-dots,
+#nova-spotlight-root .sp-carousel-dots {
 		bottom: 6px !important;
 		padding: 0 !important;
 		transform: translateX(-50%) !important;
@@ -1334,7 +1372,7 @@ body::-webkit-scrollbar,
 		box-shadow: none !important;
 	}
 
-	.dot {
+	#nova-spotlight-root .dot {
 		margin: 0 2.5px !important;
 		width: 6px !important;
 		height: 6px !important;
@@ -1343,68 +1381,135 @@ body::-webkit-scrollbar,
 
 /* ================= QT5WEBENGINE / CHROMIUM <87 FLEXBOX GAP FALLBACKS ================= */
 @supports not (inset: 0) {
-	#meta>.meta-pill+.meta-pill {
+	#nova-spotlight-root #meta>.meta-pill+.meta-pill,
+#nova-spotlight-root .sp-meta>.meta-pill+.meta-pill {
 		margin-left: 6px;
 	}
 
-	.meta-pill>svg {
+	#nova-spotlight-root .meta-pill>svg {
 		margin-right: 5px;
 	}
 
-	#buttons>.btn+.btn {
+	#nova-spotlight-root #buttons>.btn+.btn,
+#nova-spotlight-root .sp-buttons>.btn+.btn {
 		margin-left: 12px !important;
 	}
 
-	.btn>svg {
+	#nova-spotlight-root .btn>svg {
 		margin-right: 7px;
 	}
 
-	.top10-heading>.top10-tag {
+	#nova-spotlight-root .top10-heading>.top10-tag {
 		margin-right: 12px;
 	}
 
-	.top10-arrows>.top10-arrow+.top10-arrow {
+	#nova-spotlight-root .top10-arrows>.top10-arrow+.top10-arrow {
 		margin-left: 8px;
 	}
 
-	.top10-row>.top10-card+.top10-card {
+	#nova-spotlight-root .top10-row>.top10-card+.top10-card {
 		margin-left: 20px;
 	}
 
-	.top10-overlay-meta>*+* {
+	#nova-spotlight-root .top10-overlay-meta>*+* {
 		margin-left: 4px;
 	}
 
-	.top10-overlay-actions>*+* {
+	#nova-spotlight-root .top10-overlay-actions>*+* {
 		margin-left: 6px;
 	}
 
-	.showcase-trailer-actions>.showcase-trailer-btn+.showcase-trailer-btn {
+	#nova-spotlight-root .showcase-trailer-actions>.showcase-trailer-btn+.showcase-trailer-btn {
 		margin-left: 8px;
 	}
 
 	/* Eliminate expensive real-time Gaussian blur readbacks in Qt5WebEngine (Chromium 83) */
-	.meta-pill,
-	.btn-trailer,
-	.nav-arrow,
-	#carousel-dots,
-	#update-toast-inner,
-	.showcase-hover-timer,
-	.showcase-trailer-btn,
-	.top10-meta-badge {
+	#nova-spotlight-root .meta-pill,
+#nova-spotlight-root .btn-trailer,
+#nova-spotlight-root .nav-arrow,
+#nova-spotlight-root #carousel-dots,
+#nova-spotlight-root .sp-carousel-dots,
+#nova-spotlight-root #update-toast-inner,
+#nova-spotlight-root .showcase-hover-timer,
+#nova-spotlight-root .showcase-trailer-btn,
+#nova-spotlight-root .top10-meta-badge {
 		backdrop-filter: none !important;
 		-webkit-backdrop-filter: none !important;
 	}
 
-	.meta-pill {
+	#nova-spotlight-root .meta-pill {
 		background: rgba(32, 32, 38, 0.88) !important;
 	}
 
-	.btn-trailer {
+	#nova-spotlight-root .btn-trailer {
 		background: rgba(38, 38, 46, 0.86) !important;
 	}
 
-	.nav-arrow {
+	#nova-spotlight-root .nav-arrow {
 		background: rgba(28, 28, 34, 0.85) !important;
 	}
+}
+
+/* ================= PERFORMANCE CONTAINMENT & NOVA LITE MODE ================= */
+#nova-spotlight-root #hero-wrapper,
+#nova-spotlight-root .sp-hero-wrapper,
+#nova-spotlight-root #top10-container,
+#nova-spotlight-root .sp-top10-container {
+	contain: layout style paint;
+}
+
+html.nova-lite-mode #nova-spotlight-root .meta-pill,
+html.nova-lite-mode #nova-spotlight-root .btn-trailer,
+html.nova-lite-mode #nova-spotlight-root .nav-arrow,
+html.nova-lite-mode #nova-spotlight-root #carousel-dots,
+html.nova-lite-mode #nova-spotlight-root .sp-carousel-dots,
+html.nova-lite-mode #nova-spotlight-root #update-toast-inner,
+html.nova-lite-mode #nova-spotlight-root .showcase-hover-timer,
+html.nova-lite-mode #nova-spotlight-root .showcase-trailer-btn,
+html.nova-lite-mode #nova-spotlight-root .top10-meta-badge,
+html.nova-lite-mode #nova-spotlight-root .top10-arrow {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+}
+
+html.nova-lite-mode #nova-spotlight-root .meta-pill {
+	background: rgba(28, 28, 36, 0.92) !important;
+}
+
+html.nova-lite-mode #nova-spotlight-root .btn-trailer {
+	background: rgba(34, 34, 44, 0.92) !important;
+}
+
+html.nova-lite-mode #nova-spotlight-root .nav-arrow,
+html.nova-lite-mode #nova-spotlight-root .top10-arrow {
+	background: rgba(24, 24, 32, 0.9) !important;
+}
+
+html.nova-lite-mode #nova-spotlight-root #logo,
+html.nova-lite-mode #nova-spotlight-root .sp-logo,
+html.nova-lite-mode #nova-spotlight-root .showcase-trailer-logo {
+	filter: none !important;
+}
+
+html.nova-lite-mode #nova-spotlight-root .showcase-3d-card,
+html.nova-lite-mode #nova-spotlight-root .top10-poster-wrap,
+html.nova-lite-mode #nova-spotlight-root .dot,
+html.nova-lite-mode #nova-spotlight-root #progress-bar,
+html.nova-lite-mode #nova-spotlight-root .sp-progress-bar {
+	transition: opacity 0.2s ease !important;
+	animation: none !important;
+	will-change: auto !important;
+}
+
+html.nova-lite-mode #nova-spotlight-root #logo,
+html.nova-lite-mode #nova-spotlight-root .sp-logo,
+html.nova-lite-mode #nova-spotlight-root #title,
+html.nova-lite-mode #nova-spotlight-root .sp-title,
+html.nova-lite-mode #nova-spotlight-root #meta,
+html.nova-lite-mode #nova-spotlight-root .sp-meta,
+html.nova-lite-mode #nova-spotlight-root #plot,
+html.nova-lite-mode #nova-spotlight-root .sp-plot,
+html.nova-lite-mode #nova-spotlight-root #buttons,
+html.nova-lite-mode #nova-spotlight-root .sp-buttons {
+	animation: none !important;
 }

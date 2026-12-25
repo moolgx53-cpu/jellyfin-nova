@@ -8,9 +8,9 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.6.0</Version>
+    <AssemblyVersion>1.0.6.0</AssemblyVersion>
+    <FileVersion>1.0.6.0</FileVersion>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
@@ -27,6 +27,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Configuration\configPage.html" LogicalName="Jellyfin.Plugin.Nova.Configuration.configPage.html" />
     <EmbeddedResource Include="Assets\nova-boot.js" LogicalName="Jellyfin.Plugin.Nova.Assets.nova-boot.js" />
+    <EmbeddedResource Include="Assets\material-icons-round.woff2" LogicalName="Jellyfin.Plugin.Nova.Assets.material-icons-round.woff2" />
     <EmbeddedResource Include="..\..\abyss.css" LogicalName="Jellyfin.Plugin.Nova.Assets.abyss.css" />
     <EmbeddedResource Include="..\..\scripts\spotlight\library-banner.css" LogicalName="Jellyfin.Plugin.Nova.Assets.library-banner.css" />
     <EmbeddedResource Include="..\..\scripts\spotlight\library-banner.js" LogicalName="Jellyfin.Plugin.Nova.Assets.library-banner.js" />
@@ -35,6 +36,7 @@
     <EmbeddedResource Include="..\..\scripts\spotlight\abyss-state.js" LogicalName="Jellyfin.Plugin.Nova.Assets.abyss-state.js" />
     <EmbeddedResource Include="..\..\scripts\spotlight\spotlight.html" LogicalName="Jellyfin.Plugin.Nova.Assets.spotlight.html" />
     <EmbeddedResource Include="..\..\scripts\spotlight\spotlight.css" LogicalName="Jellyfin.Plugin.Nova.Assets.spotlight.css" />
+    <EmbeddedResource Include="..\..\scripts\spotlight\spotlight.js" LogicalName="Jellyfin.Plugin.Nova.Assets.spotlight.js" />
   </ItemGroup>
 
 </Project>

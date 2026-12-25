@@ -66,4 +66,19 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets the performance / lite mode: off, auto, or on.
     /// </summary>
     public string PerformanceMode { get; set; } = "off";
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the server-side cached OMDb/TMDB metadata proxy is enabled.
+    /// </summary>
+    public bool EnableExternalMetadataProxy { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets an optional OMDb API key (kept server-side only; never exposed to web clients).
+    /// </summary>
+    public string OmdbApiKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets an optional TMDB API key (kept server-side only; never exposed to web clients).
+    /// </summary>
+    public string TmdbApiKey { get; set; } = string.Empty;
 }

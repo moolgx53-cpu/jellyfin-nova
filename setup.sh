@@ -6,14 +6,18 @@ set -euo pipefail
 # https://github.com/AumGupta/abyss-jellyfin
 # ==============================================================================
 
-REPO="AumGupta/abyss-jellyfin"
+REPO="moolgx53-cpu/jellyfin-nova"
 BRANCH="main"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 REPO_URL="https://github.com/${REPO}"
+ASSET_VER="1.0.6.0"
 
 SPOTLIGHT_FILES=(
+    "abyss.css"
+    "scripts/spotlight/abyss-state.js"
     "scripts/spotlight/spotlight.html"
     "scripts/spotlight/spotlight.css"
+    "scripts/spotlight/spotlight.js"
     "scripts/spotlight/library-banner.js"
     "scripts/spotlight/library-banner.css"
     "scripts/spotlight/movie-details.js"
@@ -22,8 +26,11 @@ SPOTLIGHT_FILES=(
 )
 
 UI_ASSET_FILES=(
+    "abyss.css"
+    "abyss-state.js"
     "spotlight.html"
     "spotlight.css"
+    "spotlight.js"
     "library-banner.js"
     "library-banner.css"
     "movie-details.js"
@@ -427,24 +434,32 @@ print(json.dumps(d))
         ok "Copied: ${f}"
     done
 
-    # Patch index.html for global script loading
+    # Patch index.html for global stylesheet (<head>) and script (<body>) loading
     local index_file="${web_dir}/index.html"
     if [[ -f "$index_file" ]]; then
-        python3 - "$index_file" <<'PYEOF'
+        python3 - "$index_file" "$ASSET_VER" <<'PYEOF'
 import sys, re
-path = sys.argv[1]
+path, ver = sys.argv[1], sys.argv[2]
 with open(path, 'r', encoding='utf-8') as f:
     content = f.read()
-if 'library-banner.js' not in content:
-    content = content.replace('</body>', '<link rel="stylesheet" href="ui/library-banner.css?v=1.6.1"><script src="ui/library-banner.js?v=1.4.3" defer></script></body>')
-if 'movie-details.js' not in content:
-    content = content.replace('</body>', '<link rel="stylesheet" href="ui/movie-details.css?v=1.3.0"><script src="ui/movie-details.js?v=1.3.0" defer></script></body>')
-else:
-    content = re.sub(r'movie-details\.(js|css)\?v=[\d.]+', r'movie-details.\1?v=1.3.0', content)
+content = re.sub(r'<link[^>]*href="ui/(?:abyss|library-banner|movie-details)\.css[^"]*"[^>]*>', '', content)
+content = re.sub(r'<script[^>]*src="ui/(?:abyss-state|library-banner|movie-details)\.js[^"]*"[^>]*>\s*</script>', '', content)
+head_tags = (
+    f'<link rel="stylesheet" href="ui/abyss.css?v={ver}">'
+    f'<link rel="stylesheet" href="ui/library-banner.css?v={ver}">'
+    f'<link rel="stylesheet" href="ui/movie-details.css?v={ver}"></head>'
+)
+body_tags = (
+    f'<script src="ui/abyss-state.js?v={ver}" defer></script>'
+    f'<script src="ui/library-banner.js?v={ver}" defer></script>'
+    f'<script src="ui/movie-details.js?v={ver}" defer></script></body>'
+)
+content = content.replace('</head>', head_tags, 1)
+content = content.replace('</body>', body_tags, 1)
 with open(path, 'w', encoding='utf-8') as f:
     f.write(content)
 PYEOF
-        ok "Patched index.html with global scripts."
+        ok "Patched index.html with global stylesheets & scripts."
     fi
 
     # Find chunk file
@@ -608,8 +623,8 @@ import sys, re
 path = sys.argv[1]
 with open(path, 'r', encoding='utf-8') as f:
     content = f.read()
-cleaned = re.sub(r'<link[^>]*href="ui/(?:library-banner|movie-details)\.css[^"]*"[^>]*>', '', content)
-cleaned = re.sub(r'<script[^>]*src="ui/(?:library-banner|movie-details)\.js[^"]*"[^>]*></script>', '', cleaned)
+cleaned = re.sub(r'<link[^>]*href="ui/(?:abyss|library-banner|movie-details)\.css[^"]*"[^>]*>', '', content)
+cleaned = re.sub(r'<script[^>]*src="ui/(?:abyss-state|library-banner|movie-details)\.js[^"]*"[^>]*>\s*</script>', '', cleaned)
 if cleaned != content:
     with open(path, 'w', encoding='utf-8') as f:
         f.write(cleaned)

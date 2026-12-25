@@ -99,7 +99,7 @@
     }
 
     function setFeaturedIframeState() {
-        var hasFeaturedIframe = Boolean(document.querySelector('.featurediframe'));
+        var hasFeaturedIframe = Boolean(document.querySelector('#nova-spotlight-root, .featurediframe'));
         body.classList.toggle('abyss-has-featurediframe', hasFeaturedIframe);
     }
 
@@ -119,9 +119,25 @@
         for (var i = 0; i < links.length; i++) {
             var el = links[i];
             if (el.tagName === 'LINK') {
-                el.disabled = true;
-                if (el.parentNode) el.parentNode.removeChild(el);
-            } else if (el.textContent && el.textContent.indexOf('cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin') !== -1) {
+                try {
+                    var sheet = el.sheet;
+                    var rules = sheet && sheet.cssRules;
+                    if (rules) {
+                        var hasAbyssImport = false;
+                        for (var r = 0; r < rules.length; r++) {
+                            var ruleText = rules[r].cssText || '';
+                            if (ruleText.indexOf('abyss-jellyfin') !== -1 || ruleText.indexOf('abyss.css') !== -1) {
+                                hasAbyssImport = true;
+                                break;
+                            }
+                        }
+                        if (hasAbyssImport) {
+                            el.disabled = true;
+                            if (el.parentNode) el.parentNode.removeChild(el);
+                        }
+                    }
+                } catch (e) { }
+            } else if (el.textContent && (el.textContent.indexOf('abyss-jellyfin') !== -1 || el.textContent.indexOf('abyss.css') !== -1)) {
                 el.textContent = '';
             }
         }
@@ -151,33 +167,65 @@
     applyAll();
 
     try {
-        var observer = new MutationObserver(function (mutations) {
+        var watchedTargets = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+        var attrObserver = new MutationObserver(scheduleApply);
+
+        var bindAttrWatchers = function () {
+            var targets = document.querySelectorAll('#indexPage, #videoOsdPage, #itemDetailPage, .page, .nowPlayingBar');
+            for (var i = 0; i < targets.length; i++) {
+                var el = targets[i];
+                if (watchedTargets) {
+                    if (watchedTargets.has(el)) continue;
+                    watchedTargets.add(el);
+                } else if (el.dataset && el.dataset.abyssStateWatched === '1') {
+                    continue;
+                } else if (el.dataset) {
+                    el.dataset.abyssStateWatched = '1';
+                }
+                attrObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+            }
+        };
+
+        bindAttrWatchers();
+
+        var domObserver = new MutationObserver(function (mutations) {
+            var needsBind = false;
+            var needsApply = false;
             for (var i = 0; i < mutations.length; i++) {
                 var m = mutations[i];
                 var t = m.target;
                 if (!t || t.nodeType !== 1) continue;
-                if (m.type === 'attributes') {
-                    if (t.id === 'indexPage' || t.id === 'videoOsdPage' || t.id === 'itemDetailPage' || t === body || (t.classList && (t.classList.contains('page') || t.classList.contains('nowPlayingBar')))) {
-                        scheduleApply();
-                        return;
-                    }
-                    continue;
-                }
                 if (t.closest && t.closest('.abyss-custom-osd-bar, .abyss-gesture-hud, .abyss-card-trailer-stage, .library-hero-banner, #videoOsdPage, .videoOsdBottom, .videoSubtitles, .videoSubtitlesInner, .nowPlayingBar, .itemsContainer, .scrollSlider, .card')) {
                     continue;
                 }
-                scheduleApply();
-                return;
+                if (m.addedNodes && m.addedNodes.length) {
+                    for (var j = 0; j < m.addedNodes.length; j++) {
+                        var n = m.addedNodes[j];
+                        if (!n || n.nodeType !== 1) continue;
+                        if (n.id === 'indexPage' || n.id === 'videoOsdPage' || n.id === 'itemDetailPage' || n.id === 'nova-spotlight-root' ||
+                            (n.classList && (n.classList.contains('page') || n.classList.contains('nowPlayingBar') || n.classList.contains('featurediframe') || n.classList.contains('verticalSection'))) ||
+                            (n.querySelector && n.querySelector('#indexPage, #videoOsdPage, #itemDetailPage, #nova-spotlight-root, .page, .nowPlayingBar, .featurediframe, #selectTheme, #selectDashboardTheme, [data-type="CollectionFolder"]'))) {
+                            needsBind = true;
+                            needsApply = true;
+                            break;
+                        }
+                    }
+                } else if (m.removedNodes && m.removedNodes.length) {
+                    needsApply = true;
+                }
+                if (needsBind && needsApply) break;
             }
+            if (needsBind) bindAttrWatchers();
+            if (needsApply) scheduleApply();
         });
-        observer.observe(body, {
+        domObserver.observe(body, {
             childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ['class']
+            subtree: true
         });
     } catch (e) { }
 
     window.addEventListener('hashchange', scheduleApply, { passive: true });
     window.addEventListener('popstate', scheduleApply, { passive: true });
+    document.addEventListener('viewshow', scheduleApply, { passive: true });
+    document.addEventListener('pageshow', scheduleApply, { passive: true });
 })();

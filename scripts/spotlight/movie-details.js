@@ -37,7 +37,49 @@
 	}
 
 	function toGalleryThumbUrl(url) {
-		return url ? url.replace(/fillWidth=\d+/i, 'fillWidth=480').replace(/quality=\d+/i, 'quality=80') : '';
+		if (!url) return '';
+		return url
+			.replace(/fillWidth=\d+/i, 'fillWidth=480')
+			.replace(/maxWidth=\d+/i, 'maxWidth=480')
+			.replace(/quality=\d+/i, 'quality=80')
+			.replace(/image\.tmdb\.org\/t\/p\/w(?:1280|original)/i, 'image.tmdb.org/t/p/w500');
+	}
+
+	function getResponsiveBackdropWidth() {
+		if (isNovaLiteMode()) return 720;
+		const w = typeof window !== 'undefined' ? (window.innerWidth || 1280) : 1280;
+		const dpr = Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, 1.5);
+		return Math.min(1400, Math.max(720, Math.round(w * dpr)));
+	}
+
+	const apiDataCache = new Map();
+	const API_CACHE_TTL_MS = 90000;
+
+	function getCachedApiData(key) {
+		const entry = apiDataCache.get(key);
+		if (!entry) return undefined;
+		if ((Date.now() - entry.ts) > API_CACHE_TTL_MS) {
+			apiDataCache.delete(key);
+			return undefined;
+		}
+		return entry.val;
+	}
+
+	function setCachedApiData(key, val) {
+		lruSetMap(apiDataCache, key, { val, ts: Date.now() }, 80);
+	}
+
+	async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
+		if (typeof AbortController === 'undefined') {
+			return fetch(url, options);
+		}
+		const ctrl = new AbortController();
+		const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+		try {
+			return await fetch(url, { ...options, signal: ctrl.signal });
+		} finally {
+			clearTimeout(timer);
+		}
 	}
 
 	const _codecProbeVid = document.createElement('video');
@@ -507,10 +549,6 @@
 		return null;
 	}
 
-	function syncPreCheck() {
-		// No-op: theme classes are applied only when custom layout is constructed
-	}
-
 	async function fetchItemDetails(itemId, bypassCache = false) {
 		if (!bypassCache) {
 			try {
@@ -541,7 +579,7 @@
 		if (token && userId) {
 			try {
 				const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
-				const res = await fetch(`${base}/Users/${userId}/Items/${itemId}?api_key=${token}`, { headers });
+				const res = await fetch(`${base}/Users/${userId}/Items/${itemId}`, { headers });
 				if (res.ok) {
 					const item = await res.json();
 					lruSetObj(itemCache, itemId, item, 100);
@@ -551,7 +589,7 @@
 
 			try {
 				const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
-				const res = await fetch(`${base}/Items/${itemId}?api_key=${token}`, { headers });
+				const res = await fetch(`${base}/Items/${itemId}`, { headers });
 				if (res.ok) {
 					const item = await res.json();
 					lruSetObj(itemCache, itemId, item, 100);
@@ -566,6 +604,9 @@
 	async function fetchSimilarMovies(itemId) {
 		const { token, userId } = getAuth();
 		if (!token || !userId) return [];
+		const cacheKey = `sim_${userId}_${itemId}`;
+		const cached = getCachedApiData(cacheKey);
+		if (cached !== undefined) return cached;
 		const base = getBaseUrl();
 
 		try {
@@ -573,16 +614,21 @@
 			if (api && typeof api.getSimilarItems === 'function') {
 				const res = await api.getSimilarItems(itemId, { Limit: 10, UserId: userId });
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
+				if (items.length) {
+					setCachedApiData(cacheKey, items);
+					return items;
+				}
 			}
 		} catch (e) { }
 
 		try {
 			const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
-			const res = await fetch(`${base}/Items/${itemId}/Similar?UserId=${userId}&Limit=10&api_key=${token}`, { headers });
+			const res = await fetch(`${base}/Items/${itemId}/Similar?UserId=${userId}&Limit=10`, { headers });
 			if (res.ok) {
 				const data = await res.json();
-				return Array.isArray(data) ? data : (data.Items || []);
+				const items = Array.isArray(data) ? data : (data.Items || []);
+				setCachedApiData(cacheKey, items);
+				return items;
 			}
 		} catch (e) { }
 
@@ -590,10 +636,7 @@
 	}
 
 	const liveRatingCache = {};
-	const OMDB_KEYS = ['b7da8d63', 'c8ef58ed', '35285496', 'trilogy', 'fa0303b7', '72bc447a', '94101e4a', 'cb4713a5', '82920253', '59345229', 'a39a9558', '2b62d3a9'];
-	const TMDB_KEYS = ['15d2ea6d0dc1d476efbca3ecc9292b9a', 'b0b533e49e29a9e32a67e4e0ae2b1e2a', 'c1894d03e913a52199b51909772d1f97'];
-	const deadOmdbKeys = new Set();
-	const deadTmdbKeys = new Set();
+	const liveRatingInFlight = new Map();
 
 	function normalizeImdbId(rawId) {
 		if (!rawId) return null;
@@ -612,136 +655,60 @@
 		let tmdbId = item.ProviderIds?.Tmdb || item.ProviderIds?.tmdb || item.ProviderIds?.TMDB;
 		const englishTitle = item.OriginalTitle || item.Name;
 		const year = item.ProductionYear || (item.PremiereDate ? new Date(item.PremiereDate).getFullYear() : '');
-		const isMovie = (item.Type === 'Movie' || item.MediaType === 'Video');
+		const isMovie = item.Type === 'Movie';
 
 		let cleanImdbId = normalizeImdbId(rawImdbId);
 		const cacheKey = `v5_${cleanImdbId || tmdbId || `${englishTitle}_${year}`}`;
 		if (Object.prototype.hasOwnProperty.call(liveRatingCache, cacheKey)) return liveRatingCache[cacheKey];
+		if (liveRatingInFlight.has(cacheKey)) return liveRatingInFlight.get(cacheKey);
 
-		// Stage 1: Resolve IMDb ID from TMDb external_ids if missing
-		if (!cleanImdbId && tmdbId) {
-			for (const key of TMDB_KEYS) {
-				if (deadTmdbKeys.has(key)) continue;
-				try {
-					const endpoint = isMovie ? `movie/${tmdbId}` : `tv/${tmdbId}`;
-					const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/external_ids?api_key=${key}`);
-					if (res.status === 401 || res.status === 403 || res.status === 429) {
-						deadTmdbKeys.add(key);
-						continue;
-					}
-					if (res.ok) {
-						const extData = await res.json();
-						if (extData && extData.imdb_id) {
-							cleanImdbId = normalizeImdbId(extData.imdb_id);
+		const workPromise = (async () => {
+			if (getNovaCfg().enableExternalMetadataProxy === true) {
+				const { token } = getAuth();
+				const base = getBaseUrl();
+				if (token && base) {
+					try {
+						const qs = new URLSearchParams();
+						if (cleanImdbId) qs.set('imdbId', cleanImdbId);
+						if (tmdbId) qs.set('tmdbId', String(tmdbId));
+						if (englishTitle) qs.set('title', englishTitle);
+						if (year) qs.set('year', String(year));
+						qs.set('type', isMovie ? 'movie' : 'series');
+						const res = await fetchWithTimeout(`${base}/NovaUI/api/rating?${qs.toString()}`, {
+							headers: { 'X-Emby-Token': token, 'Accept': 'application/json' }
+						}, 3500);
+						if (res.ok) {
+							const data = await res.json();
+							if (data && data.score) {
+								const hit = { score: String(data.score), source: data.source || 'IMDb' };
+								lruSetObj(liveRatingCache, cacheKey, hit, 100);
+								return hit;
+							}
 						}
-						break;
-					}
-					if (res.status === 404) break;
-				} catch (e) { }
+					} catch (e) { }
+				}
 			}
-		}
 
-		// Stage 3: Query OMDb API with clean IMDb ID + type
-		let imdbQueryAnswered = false;
-		if (cleanImdbId) {
-			for (const key of OMDB_KEYS) {
-				if (deadOmdbKeys.has(key)) continue;
-				try {
-					const typeParam = isMovie ? '&type=movie' : '&type=series';
-					const res = await fetch(`https://www.omdbapi.com/?i=${cleanImdbId}${typeParam}&apikey=${key}`);
-					if (res.status === 401 || res.status === 403 || res.status === 429) {
-						deadOmdbKeys.add(key);
-						continue;
-					}
-					if (res.ok) {
-						const data = await res.json();
-						if (data && data.Response === 'True' && data.imdbRating && data.imdbRating !== 'N/A') {
-							const val = parseFloat(data.imdbRating).toFixed(1);
-							const hit = { score: val, source: 'IMDb' };
-							lruSetObj(liveRatingCache, cacheKey, hit, 100);
-							return hit;
-						}
-						const errMsg = String(data?.Error || '').toLowerCase();
-						if (errMsg.includes('limit') || errMsg.includes('key')) {
-							deadOmdbKeys.add(key);
-							continue;
-						}
-						imdbQueryAnswered = true;
-						break;
-					}
-				} catch (e) { }
+			// Fallback: Jellyfin CommunityRating
+			if (typeof item.CommunityRating === 'number' && item.CommunityRating > 0) {
+				const fallback = { score: item.CommunityRating.toFixed(1), source: 'TMDb' };
+				lruSetObj(liveRatingCache, cacheKey, fallback, 100);
+				return fallback;
 			}
-		}
 
-		// Stage 4: Query OMDb by English Title & Year with strict type parameter
-		if (englishTitle && !imdbQueryAnswered) {
-			for (const key of OMDB_KEYS) {
-				if (deadOmdbKeys.has(key)) continue;
-				try {
-					const typeParam = isMovie ? '&type=movie' : '&type=series';
-					const url = `https://www.omdbapi.com/?t=${encodeURIComponent(englishTitle)}${year ? `&y=${year}` : ''}${typeParam}&apikey=${key}`;
-					const res = await fetch(url);
-					if (res.status === 401 || res.status === 403 || res.status === 429) {
-						deadOmdbKeys.add(key);
-						continue;
-					}
-					if (res.ok) {
-						const data = await res.json();
-						if (data && data.Response === 'True' && data.imdbRating && data.imdbRating !== 'N/A') {
-							const val = parseFloat(data.imdbRating).toFixed(1);
-							const hit = { score: val, source: 'IMDb' };
-							lruSetObj(liveRatingCache, cacheKey, hit, 100);
-							return hit;
-						}
-						const errMsg = String(data?.Error || '').toLowerCase();
-						if (errMsg.includes('limit') || errMsg.includes('key')) {
-							deadOmdbKeys.add(key);
-							continue;
-						}
-						break;
-					}
-				} catch (e) { }
-			}
-		}
+			lruSetObj(liveRatingCache, cacheKey, null, 100);
+			return null;
+		})();
 
-		// Stage 5: TMDb API vote_average (Label accurately as TMDb)
-		if (tmdbId) {
-			for (const key of TMDB_KEYS) {
-				if (deadTmdbKeys.has(key)) continue;
-				try {
-					const endpoint = isMovie ? `movie/${tmdbId}` : `tv/${tmdbId}`;
-					const res = await fetch(`https://api.themoviedb.org/3/${endpoint}?api_key=${key}`);
-					if (res.status === 401 || res.status === 403 || res.status === 429) {
-						deadTmdbKeys.add(key);
-						continue;
-					}
-					if (res.ok) {
-						const data = await res.json();
-						if (data && typeof data.vote_average === 'number' && data.vote_average > 0) {
-							const val = data.vote_average.toFixed(1);
-							const hit = { score: val, source: 'TMDb' };
-							lruSetObj(liveRatingCache, cacheKey, hit, 100);
-							return hit;
-						}
-						break;
-					}
-					if (res.status === 404) break;
-				} catch (e) { }
-			}
+		liveRatingInFlight.set(cacheKey, workPromise);
+		try {
+			return await workPromise;
+		} finally {
+			liveRatingInFlight.delete(cacheKey);
 		}
-
-		// Stage 6: Jellyfin CommunityRating
-		if (typeof item.CommunityRating === 'number' && item.CommunityRating > 0) {
-			const fallback = { score: item.CommunityRating.toFixed(1), source: 'TMDb' };
-			lruSetObj(liveRatingCache, cacheKey, fallback, 100);
-			return fallback;
-		}
-
-		lruSetObj(liveRatingCache, cacheKey, null, 100);
-		return null;
 	}
 
-	function getImageUrl(item, type, base, token) {
+	function getImageUrl(item, type, base, token, customWidth = null) {
 		if (!item || !item.Id) return '';
 		const tag = item.ImageTags?.[type] ||
 			(type === 'Primary' ? (item.SeriesPrimaryImageTag || item.PrimaryImageTag) : null) ||
@@ -749,17 +716,18 @@
 			(type === 'Backdrop' ? (item.BackdropImageTags?.[0] || item.ParentBackdropImageTags?.[0] || item.ImageTags?.Backdrop) : null);
 
 		const tagParam = tag ? `&tag=${tag}` : '';
+		const fillWidth = customWidth || (type === 'Backdrop' ? getResponsiveBackdropWidth() : (type === 'Logo' ? 500 : 400));
 
 		const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
 		if (tag && api && typeof api.getScaledImageUrl === 'function') {
 			try {
-				const u = api.getScaledImageUrl(item.Id, { type: type, quality: 85, fillWidth: type === 'Backdrop' ? 1400 : (type === 'Logo' ? 500 : 400), tag: tag });
+				const u = api.getScaledImageUrl(item.Id, { type: type, quality: 85, fillWidth: fillWidth, tag: tag });
 				if (u) return u;
 			} catch (e) { }
 		}
 
 		if (tag || type === 'Primary' || (type === 'Backdrop' && (item.BackdropImageTags?.length || item.ParentBackdropImageTags?.length))) {
-			return `${base}/Items/${item.Id}/Images/${type}?quality=85&fillWidth=${type === 'Backdrop' ? 1400 : (type === 'Logo' ? 500 : 400)}${tagParam}&api_key=${token}`;
+			return `${base}/Items/${item.Id}/Images/${type}?quality=85&fillWidth=${fillWidth}${tagParam}&api_key=${token}`;
 		}
 		return '';
 	}
@@ -767,17 +735,19 @@
 	function getStrictBackdropUrls(item, base, token) {
 		if (!item || !item.Id) return [];
 		const urls = [];
+		const bw = getResponsiveBackdropWidth();
+		const bq = isNovaLiteMode() ? 78 : 88;
 		const authSuffix = token ? `&api_key=${token}` : '';
 		if (Array.isArray(item.BackdropImageTags) && item.BackdropImageTags.length) {
 			item.BackdropImageTags.forEach((tag, idx) => {
-				urls.push(`${base}/Items/${item.Id}/Images/Backdrop/${idx}?quality=90&fillWidth=1400&tag=${tag}${authSuffix}`);
+				urls.push(`${base}/Items/${item.Id}/Images/Backdrop/${idx}?quality=${bq}&fillWidth=${bw}&tag=${tag}${authSuffix}`);
 			});
 		} else if (item.ImageTags?.Backdrop) {
-			urls.push(`${base}/Items/${item.Id}/Images/Backdrop?quality=90&fillWidth=1400&tag=${item.ImageTags.Backdrop}${authSuffix}`);
+			urls.push(`${base}/Items/${item.Id}/Images/Backdrop?quality=${bq}&fillWidth=${bw}&tag=${item.ImageTags.Backdrop}${authSuffix}`);
 		} else if (Array.isArray(item.ParentBackdropImageTags) && item.ParentBackdropImageTags.length) {
 			const parentId = item.ParentBackdropItemId || item.SeriesId || item.Id;
 			item.ParentBackdropImageTags.forEach((tag, idx) => {
-				urls.push(`${base}/Items/${parentId}/Images/Backdrop/${idx}?quality=90&fillWidth=1400&tag=${tag}${authSuffix}`);
+				urls.push(`${base}/Items/${parentId}/Images/Backdrop/${idx}?quality=${bq}&fillWidth=${bw}&tag=${tag}${authSuffix}`);
 			});
 		}
 		return urls;
@@ -785,12 +755,14 @@
 
 	function getBackdropUrls(item, base, token) {
 		const urls = getStrictBackdropUrls(item, base, token);
+		const bw = getResponsiveBackdropWidth();
+		const bq = isNovaLiteMode() ? 78 : 88;
 		const authSuffix = token ? `&api_key=${token}` : '';
 		if (item?.ImageTags?.Thumb) {
-			urls.push(`${base}/Items/${item.Id}/Images/Thumb?quality=90&fillWidth=1400&tag=${item.ImageTags.Thumb}${authSuffix}`);
+			urls.push(`${base}/Items/${item.Id}/Images/Thumb?quality=${bq}&fillWidth=${bw}&tag=${item.ImageTags.Thumb}${authSuffix}`);
 		}
 		if (urls.length === 0 && item?.ImageTags?.Primary) {
-			urls.push(`${base}/Items/${item.Id}/Images/Primary?quality=90&fillWidth=1400&tag=${item.ImageTags.Primary}${authSuffix}`);
+			urls.push(`${base}/Items/${item.Id}/Images/Primary?quality=${bq}&fillWidth=${bw}&tag=${item.ImageTags.Primary}${authSuffix}`);
 		}
 		return urls;
 	}
@@ -800,27 +772,21 @@
 		if (localBackdrops.length > 0) return localBackdrops;
 
 		const tmdbId = item.ProviderIds?.Tmdb || item.ProviderIds?.tmdb || item.ProviderIds?.TMDB;
-		if (tmdbId) {
-			const isMovie = (item.Type === 'Movie' || item.MediaType === 'Video');
-			const endpoint = isMovie ? `movie/${tmdbId}` : `tv/${tmdbId}`;
-			for (const key of TMDB_KEYS) {
-				if (deadTmdbKeys.has(key)) continue;
-				try {
-					const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/images?api_key=${key}`);
-					if (res.status === 401 || res.status === 403 || res.status === 429) {
-						deadTmdbKeys.add(key);
-						continue;
+		if (tmdbId && token && getNovaCfg().enableExternalMetadataProxy === true) {
+			const mediaType = item.Type === 'Movie' ? 'movie' : 'tv';
+			try {
+				const res = await fetchWithTimeout(
+					`${base}/NovaUI/api/tmdb-images?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}&kind=backdrops`,
+					{ headers: { 'X-Emby-Token': token, 'Accept': 'application/json' } },
+					3500
+				);
+				if (res.ok) {
+					const data = await res.json();
+					if (Array.isArray(data?.urls) && data.urls.length > 0) {
+						return data.urls;
 					}
-					if (res.ok) {
-						const data = await res.json();
-						if (data && data.backdrops && data.backdrops.length > 0) {
-							return data.backdrops.map(b => `https://image.tmdb.org/t/p/w1280${b.file_path}`);
-						}
-						break;
-					}
-					if (res.status === 404) break;
-				} catch (e) { }
-			}
+				}
+			} catch (e) { }
 		}
 
 		const singleBackdrop = getImageUrl(item, 'Backdrop', base, token);
@@ -866,7 +832,10 @@
 		if (!urls || !urls.length) return;
 		let currentIndex = startIndex || 0;
 
-		document.querySelectorAll('.movie-gallery-modal').forEach(m => m.remove());
+		document.querySelectorAll('.movie-gallery-modal').forEach(m => {
+			try { m._closeModal?.(false); } catch (e) { }
+			m.remove();
+		});
 
 		const modal = document.createElement('div');
 		modal.className = 'movie-gallery-modal';
@@ -876,7 +845,7 @@
 			${urls.length > 1 ? `<div class="gallery-modal-btn gallery-modal-prev" id="gallery-modal-prev">❮</div>` : ''}
 			${urls.length > 1 ? `<div class="gallery-modal-btn gallery-modal-next" id="gallery-modal-next">❯</div>` : ''}
 			<div class="gallery-modal-img-wrap">
-				<img id="gallery-modal-img" src="${urls[currentIndex]}" alt="" />
+				<img id="gallery-modal-img" src="${escapeHtml(urls[currentIndex])}" alt="" />
 			</div>
 		`;
 
@@ -904,6 +873,7 @@
 				try { window.history.back(); } catch (e) { }
 			}
 		};
+		modal._closeModal = closeModal;
 
 		const handlePopState = () => {
 			closeModal(false);
@@ -1279,6 +1249,9 @@
 	}
 
 	function isThemeVideosEnabled() {
+		if (getNovaCfg().enableHeroThemeVideo === false || isNovaLiteMode()) {
+			return false;
+		}
 		try {
 			if (localStorage.getItem('abyss_disable_theme_videos') === 'true') {
 				return false;
@@ -1298,7 +1271,6 @@
 		const { token, userId } = getAuth();
 		const base = getBaseUrl();
 		const headers = token ? { 'X-Emby-Token': token, 'Authorization': `MediaBrowser Client="Jellyfin Web", Token="${token}"`, 'Accept': 'application/json' } : { 'Accept': 'application/json' };
-		const authQuery = token ? `api_key=${token}` : '';
 
 		// 1. ApiClient methods (Fastest path - single request, caches both hit and miss)
 		try {
@@ -1327,8 +1299,8 @@
 
 		// 2. Single direct HTTP endpoint fallback if ApiClient unavailable or failed
 		const endpoint = userId
-			? `${base}/Users/${userId}/Items/${itemId}/ThemeMedia?InheritFromParent=true&${authQuery}`
-			: `${base}/Items/${itemId}/ThemeMedia?InheritFromParent=true&${authQuery}`;
+			? `${base}/Users/${userId}/Items/${itemId}/ThemeMedia?InheritFromParent=true`
+			: `${base}/Items/${itemId}/ThemeMedia?InheritFromParent=true`;
 
 		try {
 			const res = await fetch(endpoint, { headers });
@@ -1696,6 +1668,9 @@
 	async function fetchPersonMovies(personId) {
 		const { token, userId } = getAuth();
 		if (!token || !userId) return [];
+		const cacheKey = `pm_${userId}_${personId}`;
+		const cached = getCachedApiData(cacheKey);
+		if (cached !== undefined) return cached;
 		const base = getBaseUrl();
 
 		try {
@@ -1710,17 +1685,22 @@
 					Limit: 20
 				});
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
+				if (items.length) {
+					setCachedApiData(cacheKey, items);
+					return items;
+				}
 			}
 		} catch (e) { }
 
 		try {
 			const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
-			const url = `${base}/Users/${userId}/Items?PersonIds=${personId}&IncludeItemTypes=Movie,Series&Recursive=true&SortBy=PremiereDate,SortName&SortOrder=Descending&Limit=20&api_key=${token}`;
+			const url = `${base}/Users/${userId}/Items?PersonIds=${personId}&IncludeItemTypes=Movie,Series&Recursive=true&SortBy=PremiereDate,SortName&SortOrder=Descending&Limit=20`;
 			const res = await fetch(url, { headers });
 			if (res.ok) {
 				const data = await res.json();
-				return Array.isArray(data) ? data : (data.Items || []);
+				const items = Array.isArray(data) ? data : (data.Items || []);
+				setCachedApiData(cacheKey, items);
+				return items;
 			}
 		} catch (e) { }
 
@@ -1858,27 +1838,7 @@
 		return null;
 	}
 
-	async function fetchTmdbPersonDetails(tmdbId) {
-		if (!tmdbId) return null;
-		const cacheKey = 'tmdb_' + tmdbId;
-		if (personRoleCache[cacheKey]) return personRoleCache[cacheKey];
-
-		for (const key of TMDB_KEYS) {
-			if (deadTmdbKeys.has(key)) continue;
-			try {
-				const res = await fetch(`https://api.themoviedb.org/3/person/${tmdbId}?api_key=${key}`);
-				if (res.status === 401 || res.status === 403 || res.status === 429) {
-					deadTmdbKeys.add(key);
-					continue;
-				}
-				if (res.ok) {
-					const data = await res.json();
-					lruSetObj(personRoleCache, cacheKey, data, 100);
-					return data;
-				}
-				if (res.status === 404) break;
-			} catch (e) { }
-		}
+	async function fetchTmdbPersonDetails() {
 		return null;
 	}
 
@@ -1932,7 +1892,10 @@
 
 	function openJellyfinTrailerPlayer(item, youtubeId, searchFallback) {
 		const existingPlayer = document.body.querySelector('.abyss-trailer-player-overlay');
-		if (existingPlayer) existingPlayer.remove();
+		if (existingPlayer) {
+			try { existingPlayer._closePlayer?.(false); } catch (e) { }
+			existingPlayer.remove();
+		}
 
 		const playerOverlay = document.createElement('div');
 		playerOverlay.className = 'abyss-trailer-player-overlay';
@@ -2028,10 +1991,12 @@
 		}
 
 		const handleKeyDown = (e) => {
-			if (e.key === 'Escape' || e.key === 'BackSpace') {
+			if (e.key === 'Escape' || e.key === 'Backspace') {
 				closePlayer(true);
 			}
 		};
+
+		playerOverlay._closePlayer = closePlayer;
 
 		window.addEventListener('keydown', handleKeyDown);
 		window.addEventListener('popstate', handlePopState);
@@ -2042,11 +2007,12 @@
 		const { token, userId } = getAuth();
 		const base = getBaseUrl();
 		const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
+		const headers = token ? { 'X-Emby-Token': token, 'Accept': 'application/json' } : { 'Accept': 'application/json' };
 
 		// 1. Try Local Trailers via Jellyfin ApiClient play()
 		if (token && userId) {
 			try {
-				const res = await fetch(`${base}/Users/${userId}/Items/${itemId}/LocalTrailers?api_key=${token}`);
+				const res = await fetch(`${base}/Users/${userId}/Items/${itemId}/LocalTrailers`, { headers });
 				if (res.ok) {
 					const trailers = await res.json();
 					if (trailers && trailers.length) {
@@ -2072,7 +2038,7 @@
 
 		if (!trailerUrl && token && userId) {
 			try {
-				const res = await fetch(`${base}/Users/${userId}/Items/${itemId}?api_key=${token}`);
+				const res = await fetch(`${base}/Users/${userId}/Items/${itemId}`, { headers });
 				if (res.ok) {
 					const fullItem = await res.json();
 					if (fullItem?.RemoteTrailers && fullItem.RemoteTrailers.length > 0) {
@@ -2130,7 +2096,7 @@
 		if (token && userId) {
 			try {
 				const method = newFav ? 'POST' : 'DELETE';
-				const url = `${base}/Users/${userId}/FavoriteItems/${itemId}?api_key=${encodeURIComponent(token)}`;
+				const url = `${base}/Users/${userId}/FavoriteItems/${itemId}`;
 				const res = await fetch(url, {
 					method,
 					headers: {
@@ -2151,8 +2117,7 @@
 	function syncAllFavoriteUI(itemId, newFav) {
 		if (!itemId) return;
 
-		window.__abyssFavoriteCache[itemId] = newFav;
-		try { sessionStorage.setItem('abyss_fav_' + itemId, newFav ? 'true' : 'false'); } catch (e) { }
+		lruSetObj(window.__abyssFavoriteCache, itemId, newFav, 200);
 
 		if (itemCache[itemId] && itemCache[itemId].UserData) {
 			itemCache[itemId].UserData.IsFavorite = newFav;
@@ -2167,7 +2132,8 @@
 
 		// 1. Movie Details Page Custom Buttons (Synchronous Instant Binding)
 		const favStr = newFav ? 'true' : 'false';
-		const detailsBtns = document.querySelectorAll('#movie-btn-fav, .movie-btn-fav, [data-movie-id="' + itemId + '"] #movie-btn-fav');
+		const safeItemId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(String(itemId)) : String(itemId).replace(/["\\]/g, '');
+		const detailsBtns = document.querySelectorAll(`#movie-btn-fav, .movie-btn-fav, [data-movie-id="${safeItemId}"] #movie-btn-fav`);
 		detailsBtns.forEach(btn => {
 			if (btn.getAttribute('data-is-fav') === favStr && btn.classList.contains('is-fav') === Boolean(newFav)) return;
 			btn.setAttribute('data-is-fav', favStr);
@@ -2199,9 +2165,9 @@
 			btn.classList.toggle('is-favorite', newFav);
 			const svg = btn.querySelector('svg');
 			if (svg) {
-				svg.setAttribute('fill', newFav ? '#e50914' : 'currentColor');
-				svg.style.setProperty('fill', newFav ? '#e50914' : 'currentColor', 'important');
-				svg.style.setProperty('color', newFav ? '#e50914' : 'currentColor', 'important');
+				svg.setAttribute('fill', 'currentColor');
+				svg.style.setProperty('fill', newFav ? 'var(--nova-accent, #00d26a)' : 'currentColor', 'important');
+				svg.style.setProperty('color', newFav ? 'var(--nova-accent, #00d26a)' : 'currentColor', 'important');
 			}
 		});
 
@@ -2214,29 +2180,6 @@
 				btn.setAttribute('data-isfavorite', favStr);
 			}
 		});
-	}
-
-	function enforceInstantFavoriteBinding() {
-		if (document.hidden) return;
-		const isRelevantPage = Boolean(
-			document.querySelector('#videoOsdPage:not(.hide), .videoOsdPage:not(.hide), #itemDetailPage:not(.hide), .itemDetailPage:not(.hide), #movieDetailsPage:not(.hide)')
-		);
-		if (!isRelevantPage) return;
-
-		const itemId = window.__abyssCurrentPlayingMovieId || resolveItemId() || (window.appRouter?.currentRouteInfo?.params?.id);
-		if (!itemId) return;
-
-		let isFav = window.__abyssFavoriteCache[itemId];
-		if (isFav === undefined) {
-			try {
-				const sess = sessionStorage.getItem('abyss_fav_' + itemId);
-				if (sess !== null) isFav = (sess === 'true');
-			} catch (e) { }
-		}
-
-		if (isFav !== undefined) {
-			syncAllFavoriteUI(itemId, isFav);
-		}
 	}
 
 	async function toggleFavorite(itemId, item, favBtn, page) {
@@ -2275,7 +2218,7 @@
 		allPlayedBtns.forEach(btn => {
 			btn.setAttribute('data-is-played', newPlayed ? 'true' : 'false');
 			btn.classList.toggle('is-played', newPlayed);
-			btn.style.color = newPlayed ? '#22c55e' : '#ffffff';
+			btn.style.color = newPlayed ? 'var(--nova-accent, #00d26a)' : '#ffffff';
 			btn.style.background = 'rgba(255, 255, 255, 0.1)';
 			btn.style.borderColor = 'transparent';
 			btn.style.boxShadow = 'none';
@@ -2291,10 +2234,11 @@
 			}
 		});
 
-		// Trigger native button if present
+		// Sync visual state on native played button without clicking it (prevents double API toggle)
 		const nativePlayedBtn = page.querySelector('.btnPlayed, button[data-action="played"], .btnTogglePlayed, .headerRight .btnPlayed');
 		if (nativePlayedBtn) {
-			try { nativePlayedBtn.click(); } catch (e) { }
+			nativePlayedBtn.classList.toggle('is-played', newPlayed);
+			nativePlayedBtn.setAttribute('data-played', newPlayed ? 'true' : 'false');
 		}
 
 		// API Call
@@ -2317,7 +2261,10 @@
 		if (token && userId) {
 			try {
 				const method = newPlayed ? 'POST' : 'DELETE';
-				await fetch(`${base}/Users/${userId}/PlayedItems/${itemId}?api_key=${token}`, { method });
+				await fetch(`${base}/Users/${userId}/PlayedItems/${itemId}`, {
+					method,
+					headers: { 'X-Emby-Token': token, 'Accept': 'application/json' }
+				});
 			} catch (e) { }
 		}
 	}
@@ -2328,42 +2275,50 @@
 			if (pageUser && pageUser.Policy) return pageUser;
 		} catch (e) { }
 
+		const { token, userId } = getAuth();
+		if (userId) {
+			const cachedUser = getCachedApiData(`user_${userId}`);
+			if (cachedUser) return cachedUser;
+		}
+
 		const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
 		if (api) {
 			try {
 				if (typeof api.getCurrentUser === 'function') {
 					const user = await api.getCurrentUser();
-					if (user && user.Policy) return user;
+					if (user && user.Policy) {
+						if (userId) setCachedApiData(`user_${userId}`, user);
+						return user;
+					}
 				}
 			} catch (e) { }
 
 			try {
-				const { token, userId } = getAuth();
 				if (token && userId) {
 					const base = getBaseUrl();
-					const res = await fetch(`${base}/Users/${userId}?api_key=${token}`);
+					const res = await fetch(`${base}/Users/${userId}`, {
+						headers: { 'X-Emby-Token': token, 'Accept': 'application/json' }
+					});
 					if (res.ok) {
 						const user = await res.json();
-						if (user && user.Policy) return user;
+						if (user && user.Policy) {
+							setCachedApiData(`user_${userId}`, user);
+							return user;
+						}
 					}
 				}
 			} catch (e) { }
 		}
 
 		return {
-			Id: getAuth().userId,
+			Id: userId,
 			Policy: {
-				IsAdministrator: true,
-				EnableCollectionManagement: true,
-				EnableLiveTvManagement: true,
-				EnableContentDownloading: true
+				IsAdministrator: false,
+				EnableCollectionManagement: false,
+				EnableLiveTvManagement: false,
+				EnableContentDownloading: false
 			}
 		};
-	}
-
-	function getWebpackRequire() {
-		hookWebpack();
-		return window.__webpack_require__ || window.__webpackRequire || window.__jellyfinRequire || null;
 	}
 
 	async function showMovieContextMenu(targetBtn, item, e) {
@@ -2429,7 +2384,7 @@
 		}
 	}
 
-	async function renderPersonCustomLayout(page, item, itemId) {
+	async function renderPersonCustomLayout(page, item, itemId, mySeq) {
 		const { token } = getAuth();
 		const base = getBaseUrl();
 
@@ -2453,16 +2408,17 @@
 
 		// Detect role from Jellyfin People arrays (most reliable source)
 		const roleName = await getPersonRoleNameAsync(item, itemId);
+		if (mySeq !== undefined && (mySeq !== enhanceSeq || resolveItemId() !== itemId || !page.isConnected)) return;
 		const knownFor = roleName === 'ACTRESS' || roleName === 'ACTOR' ? 'Acting' : roleName === 'DIRECTOR' ? 'Directing' : roleName === 'WRITER' ? 'Writing' : roleName === 'COMPOSER' ? 'Music' : roleName === 'PRODUCER' ? 'Producing' : 'Acting';
 
 		// External Databases (IMDb, TMDB)
 		let dbLinks = [];
 		if (item.ProviderIds) {
 			if (item.ProviderIds.Imdb) {
-				dbLinks.push(`<a href="https://www.imdb.com/name/${item.ProviderIds.Imdb}" target="_blank" rel="noopener" style="color:#e5e7eb;text-decoration:underline;">IMDb</a>`);
+				dbLinks.push(`<a href="https://www.imdb.com/name/${encodeURIComponent(item.ProviderIds.Imdb)}" target="_blank" rel="noopener" style="color:#e5e7eb;text-decoration:underline;">IMDb</a>`);
 			}
 			if (item.ProviderIds.Tmdb) {
-				dbLinks.push(`<a href="https://www.themoviedb.org/person/${item.ProviderIds.Tmdb}" target="_blank" rel="noopener" style="color:#e5e7eb;text-decoration:underline;">TMDB</a>`);
+				dbLinks.push(`<a href="https://www.themoviedb.org/person/${encodeURIComponent(item.ProviderIds.Tmdb)}" target="_blank" rel="noopener" style="color:#e5e7eb;text-decoration:underline;">TMDB</a>`);
 			}
 		}
 		const dbHtml = dbLinks.length ? dbLinks.join(', ') : 'IMDb, TMDB';
@@ -2472,21 +2428,22 @@
 
 		// Movies grid fetching
 		const movies = await fetchPersonMovies(itemId);
+		if (mySeq !== undefined && (mySeq !== enhanceSeq || resolveItemId() !== itemId || !page.isConnected)) return;
 		let moviesGridHtml = '';
 		if (movies.length) {
 			movies.forEach(m => {
-				const mPoster = getImageUrl(m, 'Backdrop', base, token) || getImageUrl(m, 'Primary', base, token);
+				const mPoster = getImageUrl(m, 'Backdrop', base, token, 480) || getImageUrl(m, 'Primary', base, token, 360);
 				const mYear = m.ProductionYear || (m.PremiereDate ? new Date(m.PremiereDate).getFullYear() : '');
 				moviesGridHtml += `
-					<div class="person-movie-card group" data-movie-id="${m.Id}">
+					<div class="person-movie-card group" data-movie-id="${escapeHtml(m.Id)}">
 						<div class="person-card-img-wrap">
-							<img src="${mPoster}" alt="${escapeHtml(m.Name)}" class="person-card-img" onError="this.style.backgroundColor='#1a1a1a'" />
+							<img src="${escapeHtml(mPoster)}" alt="${escapeHtml(m.Name)}" loading="lazy" class="person-card-img" onError="this.style.backgroundColor='#1a1a1a'" />
 							<div class="person-card-overlay">
 								<span>Play Movie</span>
 							</div>
 						</div>
 						<h3 class="person-card-title">${escapeHtml(m.Name)}</h3>
-						<p class="person-card-year">${mYear}</p>
+						<p class="person-card-year">${escapeHtml(mYear)}</p>
 					</div>
 				`;
 			});
@@ -2661,7 +2618,7 @@
 		return [];
 	}
 
-	async function renderCollectionCustomLayout(page, item, itemId) {
+	async function renderCollectionCustomLayout(page, item, itemId, mySeq) {
 		const { token, userId } = getAuth();
 		const base = getBaseUrl();
 
@@ -2997,7 +2954,7 @@
 							<svg width="14" height="14" fill="${isFav ? '#ef4444' : 'none'}" stroke="${isFav ? '#ef4444' : 'currentColor'}" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 							<span class="btn-text">${isFav ? 'Favorited' : 'Add to Favorites'}</span>
 						</button>
-						<button class="left-btn ${isAllPlayed ? 'is-played' : ''}" id="collection-btn-played" data-is-played="${isAllPlayed}" type="button" title="${isAllPlayed ? 'Played' : 'Mark as Played'}" style="${isAllPlayed ? 'color:#22c55e;' : ''}">
+						<button class="left-btn ${isAllPlayed ? 'is-played' : ''}" id="collection-btn-played" data-is-played="${isAllPlayed}" type="button" title="${isAllPlayed ? 'Played' : 'Mark as Played'}" style="${isAllPlayed ? 'color:var(--nova-accent, #00d26a);' : ''}">
 							<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
 							<span class="btn-text">${isAllPlayed ? 'Played' : 'Mark as Played'}</span>
 						</button>
@@ -3020,7 +2977,7 @@
 					${tagline ? `<p class="tagline-text">"${escapeHtml(tagline)}"</p>` : ''}
 
 					<div class="meta-row">
-						<div class="meta-item" style="color:#ffffff;background:rgba(229,9,20,0.2);border:1px solid rgba(229,9,20,0.5);padding:2px 8px;border-radius:4px;font-weight:600;">
+						<div class="meta-item" style="color:#ffffff;background:rgba(var(--nova-accent-rgb, 0, 210, 106),0.2);border:1px solid rgba(var(--nova-accent-rgb, 0, 210, 106),0.5);padding:2px 8px;border-radius:4px;font-weight:600;">
 							<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 							${movieCount} ${movieCount === 1 ? 'Movie' : 'Movies'}
 						</div>
@@ -3036,8 +2993,8 @@
 								IMDb <span class="movie-imdb-score-val">${rating}</span>
 							</div>
 						` : ''}
-						${yearSpan ? `<span>${yearSpan}</span>` : ''}
-						${genres ? `<span class="genre-pill">${genres}</span>` : ''}
+						${yearSpan ? `<span>${escapeHtml(yearSpan)}</span>` : ''}
+						${genres ? `<span class="genre-pill">${escapeHtml(genres)}</span>` : ''}
 					</div>
 
 					<div class="details-cast-grid">
@@ -3048,7 +3005,7 @@
 								<div class="detail-list-row"><span class="detail-list-label">Directors:</span><span class="detail-list-val">${directorsHtml}</span></div>
 								<div class="detail-list-row"><span class="detail-list-label">Studios:</span><span class="detail-list-val">${escapeHtml(studios)}</span></div>
 								<div class="detail-list-row"><span class="detail-list-label">Release Span:</span><span class="detail-list-val">${yearSpan || 'N/A'}</span></div>
-								${movieCount > 0 ? `<div class="detail-list-row"><span class="detail-list-label">Watched:</span><span class="detail-list-val" style="color:${watchedCount === movieCount ? '#22c55e' : '#ffffff'};">${watchedCount} of ${movieCount} completed</span></div>` : ''}
+								${movieCount > 0 ? `<div class="detail-list-row"><span class="detail-list-label">Watched:</span><span class="detail-list-val" style="color:${watchedCount === movieCount ? 'var(--nova-accent, #00d26a)' : '#ffffff'};">${watchedCount} of ${movieCount} completed</span></div>` : ''}
 							</div>
 						</div>
 
@@ -3091,6 +3048,8 @@
 		`;
 
 		customWrap.innerHTML = heroHtml + mainGridHtml + moviesSectionHtml;
+
+		if (mySeq !== undefined && (mySeq !== enhanceSeq || resolveItemId() !== itemId || !page.isConnected)) return;
 
 		// Prepend custom wrapper at top of item page
 		page.insertBefore(customWrap, page.firstChild);
@@ -3204,7 +3163,7 @@
 				});
 				playedBtn.classList.toggle('is-played', !!newPlayed);
 				playedBtn.setAttribute('data-is-played', newPlayed ? 'true' : 'false');
-				playedBtn.style.color = newPlayed ? '#22c55e' : '#ffffff';
+				playedBtn.style.color = newPlayed ? 'var(--nova-accent, #00d26a)' : '#ffffff';
 				const textSpan = playedBtn.querySelector('.btn-text');
 				if (textSpan) textSpan.innerText = newPlayed ? 'Played' : 'Mark as Played';
 			});
@@ -3279,7 +3238,11 @@
 	async function fetchSeriesSeasons(seriesId) {
 		const { token, userId } = getAuth();
 		if (!token || !userId) return [];
+		const cacheKey = `seasons_${userId}_${seriesId}`;
+		const cached = getCachedApiData(cacheKey);
+		if (cached !== undefined) return cached;
 		const base = getBaseUrl();
+		const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
 
 		try {
 			const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
@@ -3289,7 +3252,10 @@
 					Fields: 'ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,AirDays,PremiereDate,ProductionYear'
 				});
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
+				if (items.length) {
+					setCachedApiData(cacheKey, items);
+					return items;
+				}
 			}
 			if (api && typeof api.getItems === 'function') {
 				const res = await api.getItems(userId, {
@@ -3300,15 +3266,20 @@
 					Fields: 'ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,AirDays,PremiereDate,ProductionYear'
 				});
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
+				if (items.length) {
+					setCachedApiData(cacheKey, items);
+					return items;
+				}
 			}
 		} catch (e) { }
 
 		try {
-			const res = await fetch(`${base}/Shows/${seriesId}/Seasons?userId=${userId}&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,AirDays,PremiereDate,ProductionYear&api_key=${token}`);
+			const res = await fetch(`${base}/Shows/${seriesId}/Seasons?userId=${userId}&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,AirDays,PremiereDate,ProductionYear`, { headers });
 			if (res.ok) {
 				const data = await res.json();
-				return Array.isArray(data) ? data : (data?.Items || []);
+				const items = Array.isArray(data) ? data : (data?.Items || []);
+				setCachedApiData(cacheKey, items);
+				return items;
 			}
 		} catch (e) { }
 
@@ -3318,7 +3289,11 @@
 	async function fetchSeriesNextUp(seriesId) {
 		const { token, userId } = getAuth();
 		if (!token || !userId) return null;
+		const cacheKey = `nextup_${userId}_${seriesId}`;
+		const cached = getCachedApiData(cacheKey);
+		if (cached !== undefined) return cached;
 		const base = getBaseUrl();
+		const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
 
 		try {
 			const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
@@ -3329,56 +3304,35 @@
 					Fields: 'ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,RunTimeTicks,MediaSources'
 				});
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items[0];
+				if (items.length) {
+					setCachedApiData(cacheKey, items[0]);
+					return items[0];
+				}
 			}
 		} catch (e) { }
 
 		try {
-			const res = await fetch(`${base}/Shows/NextUp?SeriesId=${seriesId}&UserId=${userId}&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,RunTimeTicks,MediaSources&api_key=${token}`);
+			const res = await fetch(`${base}/Shows/NextUp?SeriesId=${seriesId}&UserId=${userId}&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,UserData,Taglines,RunTimeTicks,MediaSources`, { headers });
 			if (res.ok) {
 				const data = await res.json();
 				const items = Array.isArray(data) ? data : (data?.Items || []);
-				if (items.length) return items[0];
+				const hit = items.length ? items[0] : null;
+				setCachedApiData(cacheKey, hit);
+				return hit;
 			}
 		} catch (e) { }
 
 		return null;
 	}
 
-	async function fetchSeriesEpisodes(seriesId) {
-		const { token, userId } = getAuth();
-		if (!token || !userId) return [];
-		const base = getBaseUrl();
-
-		try {
-			const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
-			if (api && typeof api.getItems === 'function') {
-				const res = await api.getItems(userId, {
-					ParentId: seriesId,
-					IncludeItemTypes: 'Episode',
-					Recursive: true,
-					Fields: 'UserData,ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,Taglines,RunTimeTicks,IndexNumber,ParentIndexNumber,SeasonId'
-				});
-				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
-			}
-		} catch (e) { }
-
-		try {
-			const res = await fetch(`${base}/Users/${userId}/Items?ParentId=${seriesId}&IncludeItemTypes=Episode&Recursive=true&Fields=UserData,ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,Overview,Taglines,RunTimeTicks,IndexNumber,ParentIndexNumber,SeasonId&api_key=${token}`);
-			if (res.ok) {
-				const data = await res.json();
-				return Array.isArray(data) ? data : (data?.Items || []);
-			}
-		} catch (e) { }
-
-		return [];
-	}
-
 	async function fetchSeasonEpisodes(seasonId, seriesId) {
 		const { token, userId } = getAuth();
 		if (!token || !userId) return [];
+		const cacheKey = `seps_${userId}_${seasonId}`;
+		const cached = getCachedApiData(cacheKey);
+		if (cached !== undefined) return cached;
 		const base = getBaseUrl();
+		const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
 
 		try {
 			const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
@@ -3389,7 +3343,10 @@
 					Fields: 'ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,CanDelete,MediaSourceCount,Overview,PrimaryImageTag,UserData,RunTimeTicks,IndexNumber,ParentIndexNumber,CommunityRating,CriticRating,PremiereDate,People'
 				});
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
+				if (items.length) {
+					setCachedApiData(cacheKey, items);
+					return items;
+				}
 			}
 			if (api && typeof api.getItems === 'function') {
 				const res = await api.getItems(userId, {
@@ -3400,32 +3357,39 @@
 					Fields: 'ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,CanDelete,MediaSourceCount,Overview,PrimaryImageTag,UserData,RunTimeTicks,IndexNumber,ParentIndexNumber,CommunityRating,CriticRating,PremiereDate,People'
 				});
 				const items = Array.isArray(res) ? res : (res?.Items || []);
-				if (items.length) return items;
+				if (items.length) {
+					setCachedApiData(cacheKey, items);
+					return items;
+				}
 			}
 		} catch (e) { }
 
 		if (seriesId) {
 			try {
-				const res = await fetch(`${base}/Shows/${seriesId}/Episodes?seasonId=${seasonId}&userId=${userId}&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,CanDelete,MediaSourceCount,Overview,PrimaryImageTag,UserData,RunTimeTicks,IndexNumber,ParentIndexNumber,CommunityRating,CriticRating,PremiereDate,People&api_key=${token}`);
+				const res = await fetch(`${base}/Shows/${seriesId}/Episodes?seasonId=${seasonId}&userId=${userId}&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,CanDelete,MediaSourceCount,Overview,PrimaryImageTag,UserData,RunTimeTicks,IndexNumber,ParentIndexNumber,CommunityRating,CriticRating,PremiereDate,People`, { headers });
 				if (res.ok) {
 					const data = await res.json();
-					return Array.isArray(data) ? data : (data?.Items || []);
+					const items = Array.isArray(data) ? data : (data?.Items || []);
+					setCachedApiData(cacheKey, items);
+					return items;
 				}
 			} catch (e) { }
 		}
 
 		try {
-			const res = await fetch(`${base}/Users/${userId}/Items?ParentId=${seasonId}&IncludeItemTypes=Episode&SortBy=IndexNumber,SortName&SortOrder=Ascending&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,CanDelete,MediaSourceCount,Overview,PrimaryImageTag,UserData,RunTimeTicks,IndexNumber,ParentIndexNumber,CommunityRating,CriticRating,PremiereDate,People&api_key=${token}`);
+			const res = await fetch(`${base}/Users/${userId}/Items?ParentId=${seasonId}&IncludeItemTypes=Episode&SortBy=IndexNumber,SortName&SortOrder=Ascending&Fields=ItemCounts,PrimaryImageAspectRatio,BasicSyncInfo,CanDelete,MediaSourceCount,Overview,PrimaryImageTag,UserData,RunTimeTicks,IndexNumber,ParentIndexNumber,CommunityRating,CriticRating,PremiereDate,People`, { headers });
 			if (res.ok) {
 				const data = await res.json();
-				return Array.isArray(data) ? data : (data?.Items || []);
+				const items = Array.isArray(data) ? data : (data?.Items || []);
+				setCachedApiData(cacheKey, items);
+				return items;
 			}
 		} catch (e) { }
 
 		return [];
 	}
 
-	async function renderSeriesCustomLayout(page, item, itemId) {
+	async function renderSeriesCustomLayout(page, item, itemId, mySeq) {
 		const { token, userId } = getAuth();
 		const base = getBaseUrl();
 
@@ -3802,7 +3766,7 @@
 							<svg width="14" height="14" fill="${isFav ? '#ef4444' : 'none'}" stroke="${isFav ? '#ef4444' : 'currentColor'}" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 							<span class="btn-text">${isFav ? 'Favorited' : 'Add to Favorites'}</span>
 						</button>
-						<button class="left-btn ${isPlayed ? 'is-played' : ''}" id="series-btn-played" data-is-played="${isPlayed}" type="button" title="${isPlayed ? 'Played' : 'Mark as Played'}" style="${isPlayed ? 'color:#22c55e;' : ''}">
+						<button class="left-btn ${isPlayed ? 'is-played' : ''}" id="series-btn-played" data-is-played="${isPlayed}" type="button" title="${isPlayed ? 'Played' : 'Mark as Played'}" style="${isPlayed ? 'color:var(--nova-accent, #00d26a);' : ''}">
 							<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
 							<span class="btn-text">${isPlayed ? 'Played' : 'Mark as Played'}</span>
 						</button>
@@ -3919,6 +3883,8 @@
 
 		customWrap.innerHTML = heroHtml + mainGridHtml + seasonsSectionHtml;
 
+		if (mySeq !== undefined && (mySeq !== enhanceSeq || resolveItemId() !== itemId || !page.isConnected)) return;
+
 		// Prepend custom wrapper at top of item page
 		page.insertBefore(customWrap, page.firstChild);
 
@@ -3990,7 +3956,7 @@
 				});
 				playedBtn.classList.toggle('is-played', !!newPlayed);
 				playedBtn.setAttribute('data-is-played', newPlayed ? 'true' : 'false');
-				playedBtn.style.color = newPlayed ? '#22c55e' : '#ffffff';
+				playedBtn.style.color = newPlayed ? 'var(--nova-accent, #00d26a)' : '#ffffff';
 				const textSpan = playedBtn.querySelector('.btn-text');
 				if (textSpan) textSpan.innerText = newPlayed ? 'Played' : 'Mark as Played';
 			});
@@ -4069,7 +4035,7 @@
 		});
 	}
 
-	async function renderSeasonCustomLayout(page, item, itemId) {
+	async function renderSeasonCustomLayout(page, item, itemId, mySeq) {
 		const { token, userId } = getAuth();
 		const base = getBaseUrl();
 		const seriesId = item.SeriesId || item.ParentId || (item.SeriesPrimaryImageTag && item.SeriesId);
@@ -4329,10 +4295,12 @@
 
 		customWrap.innerHTML = headerHtml + episodesSectionHtml + castHtml;
 
+		if (mySeq !== undefined && (mySeq !== enhanceSeq || resolveItemId() !== itemId || !page.isConnected)) return;
+
 		// Prepend to page
 		page.insertBefore(customWrap, page.firstChild);
 
-		page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-person-item-page', 'is-collection-item-page', 'is-series-item-page');
+		page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-person-item-page', 'is-collection-item-page', 'is-series-item-page', 'is-episode-item-page');
 		page.classList.add('is-season-item-page');
 		page.setAttribute('data-enhanced-item-id', itemId);
 
@@ -4368,13 +4336,9 @@
 				e.stopPropagation();
 				const newFav = !isFav;
 				isFav = newFav;
-				if (newFav) seasonFavBtn.classList.add('is-active-fav');
-				else seasonFavBtn.classList.remove('is-active-fav');
-
-				const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
-				if (api && typeof api.updateFavoriteStatus === 'function') {
-					try { await api.updateFavoriteStatus(userId, itemId, newFav); } catch (err) { }
-				}
+				seasonFavBtn.classList.toggle('is-active-fav', newFav);
+				syncAllFavoriteUI(itemId, newFav);
+				await sendFavoriteApiRequest(itemId, newFav);
 			});
 		}
 
@@ -4522,7 +4486,7 @@
 		});
 	}
 
-	async function renderEpisodeCustomLayout(page, item, itemId) {
+	async function renderEpisodeCustomLayout(page, item, itemId, mySeq) {
 		const { token, userId } = getAuth();
 		const base = getBaseUrl();
 
@@ -4796,6 +4760,8 @@
 			${castSectionHtml}
 		`;
 
+		if (mySeq !== undefined && (mySeq !== enhanceSeq || resolveItemId() !== itemId || !page.isConnected)) return;
+
 		page.appendChild(customWrap);
 
 		// Wire Event Listeners
@@ -4845,13 +4811,9 @@
 				e.stopPropagation();
 				const newFav = !isFav;
 				isFav = newFav;
-				if (newFav) favBtn.classList.add('is-active-fav');
-				else favBtn.classList.remove('is-active-fav');
-
-				const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
-				if (api && typeof api.updateFavoriteStatus === 'function') {
-					try { await api.updateFavoriteStatus(userId, itemId, newFav); } catch (err) { }
-				}
+				favBtn.classList.toggle('is-active-fav', newFav);
+				syncAllFavoriteUI(itemId, newFav);
+				await sendFavoriteApiRequest(itemId, newFav);
 			});
 		}
 
@@ -4930,7 +4892,7 @@
 				// PERSON / ACTOR ITEM
 				stopHeroThemeMedia(page);
 				page.querySelectorAll('.movie-custom-wrapper, .person-custom-wrapper, .collection-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper').forEach(el => el.remove());
-				await renderPersonCustomLayout(page, item, itemId);
+				await renderPersonCustomLayout(page, item, itemId, mySeq);
 				if (mySeq !== enhanceSeq || resolveItemId() !== itemId) return;
 				page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-collection-item-page', 'is-series-item-page', 'is-season-item-page', 'is-episode-item-page');
 				page.classList.add('is-person-item-page');
@@ -4942,7 +4904,7 @@
 				// COLLECTION / BOXSET ITEM
 				stopHeroThemeMedia(page);
 				page.querySelectorAll('.movie-custom-wrapper, .person-custom-wrapper, .collection-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper').forEach(el => el.remove());
-				await renderCollectionCustomLayout(page, item, itemId);
+				await renderCollectionCustomLayout(page, item, itemId, mySeq);
 				if (mySeq !== enhanceSeq || resolveItemId() !== itemId) return;
 				page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-person-item-page', 'is-series-item-page', 'is-season-item-page', 'is-episode-item-page');
 				page.classList.add('is-collection-item-page');
@@ -4954,7 +4916,7 @@
 				// TV SERIES ITEM
 				stopHeroThemeMedia(page);
 				page.querySelectorAll('.movie-custom-wrapper, .person-custom-wrapper, .collection-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper').forEach(el => el.remove());
-				await renderSeriesCustomLayout(page, item, itemId);
+				await renderSeriesCustomLayout(page, item, itemId, mySeq);
 				if (mySeq !== enhanceSeq || resolveItemId() !== itemId) return;
 				page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-person-item-page', 'is-collection-item-page', 'is-season-item-page', 'is-episode-item-page');
 				page.classList.add('is-series-item-page');
@@ -4966,7 +4928,7 @@
 				// TV SEASON ITEM (EPISODES LIST)
 				stopHeroThemeMedia(page);
 				page.querySelectorAll('.movie-custom-wrapper, .person-custom-wrapper, .collection-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper').forEach(el => el.remove());
-				await renderSeasonCustomLayout(page, item, itemId);
+				await renderSeasonCustomLayout(page, item, itemId, mySeq);
 				if (mySeq !== enhanceSeq || resolveItemId() !== itemId) return;
 				page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-person-item-page', 'is-collection-item-page', 'is-series-item-page', 'is-episode-item-page');
 				page.classList.add('is-season-item-page');
@@ -4978,7 +4940,7 @@
 				// TV EPISODE ITEM
 				stopHeroThemeMedia(page);
 				page.querySelectorAll('.movie-custom-wrapper, .person-custom-wrapper, .collection-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper').forEach(el => el.remove());
-				await renderEpisodeCustomLayout(page, item, itemId);
+				await renderEpisodeCustomLayout(page, item, itemId, mySeq);
 				if (mySeq !== enhanceSeq || resolveItemId() !== itemId) return;
 				page.classList.remove('is-not-movie', 'is-movie-item-page', 'is-person-item-page', 'is-collection-item-page', 'is-series-item-page', 'is-season-item-page');
 				page.classList.add('is-episode-item-page');
@@ -5201,7 +5163,7 @@
 								<svg width="14" height="14" fill="${isFav ? '#ef4444' : 'none'}" stroke="${isFav ? '#ef4444' : 'currentColor'}" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 								<span class="btn-text">${isFav ? 'Favorited' : 'Add to Favorites'}</span>
 							</button>
-							<button class="left-btn ${isPlayed ? 'is-played' : ''}" id="movie-btn-played" data-is-played="${isPlayed}" type="button" title="${isPlayed ? 'Played' : 'Mark as Played'}" style="${isPlayed ? 'color:#22c55e;' : ''}">
+							<button class="left-btn ${isPlayed ? 'is-played' : ''}" id="movie-btn-played" data-is-played="${isPlayed}" type="button" title="${isPlayed ? 'Played' : 'Mark as Played'}" style="${isPlayed ? 'color:var(--nova-accent, #00d26a);' : ''}">
 								<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
 								<span class="btn-text">${isPlayed ? 'Played' : 'Mark as Played'}</span>
 							</button>
@@ -5230,10 +5192,10 @@
 							</div>
 							<div class="meta-item" style="color:#eab308;">
 								<svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
-								IMDb <span class="movie-imdb-score-val">${rating}</span>
+								<span class="movie-imdb-label-text">IMDb</span> <span class="movie-imdb-score-val">${rating}</span>
 							</div>
-							<span>${year}</span>
-							${genres ? `<span class="genre-pill">${genres}</span>` : ''}
+							<span>${escapeHtml(year)}</span>
+							${genres ? `<span class="genre-pill">${escapeHtml(genres)}</span>` : ''}
 						</div>
 
 						<div class="details-cast-grid">
@@ -5272,7 +5234,7 @@
 			// Prepend custom wrapper at top of item page immediately!
 			page.insertBefore(customWrap, page.firstChild);
 
-			page.classList.remove('is-not-movie', 'is-person-item-page', 'is-collection-item-page', 'is-series-item-page');
+			page.classList.remove('is-not-movie', 'is-person-item-page', 'is-collection-item-page', 'is-series-item-page', 'is-season-item-page', 'is-episode-item-page');
 			page.classList.add('is-movie-item-page');
 			page.setAttribute('data-enhanced-item-id', itemId);
 
@@ -5767,12 +5729,6 @@
 
 	async function togglePlayerFavorite(customBar) {
 		const nativeRatingBtn = queryInActiveVideoOsd('#videoOsdPage .btnUserRating, #videoOsdPage .btnFavorite, .btnUserRating, .btnFavorite');
-		if (nativeRatingBtn) {
-			try {
-				nativeRatingBtn.click();
-			} catch (e) {}
-		}
-
 		const favBtn = customBar ? customBar.querySelector('.abyss-btn-fav') : getActiveCustomOsdBar()?.querySelector('.abyss-btn-fav');
 		const itemId = getPlayerCurrentItemId() || nativeRatingBtn?.getAttribute('data-id');
 		if (!itemId) return;
@@ -5782,38 +5738,21 @@
 			(favBtn ? favBtn.classList.contains('is-favorite') : false);
 
 		const newFav = !currentIsFav;
-		window.__abyssFavoriteCache[itemId] = newFav;
+		lruSetObj(window.__abyssFavoriteCache, itemId, newFav, 200);
 
 		if (favBtn) {
 			favBtn.classList.toggle('is-favorite', newFav);
 			const svg = favBtn.querySelector('svg');
 			if (svg) {
-				svg.setAttribute('fill', newFav ? '#e50914' : 'currentColor');
-				svg.style.color = newFav ? '#e50914' : 'currentColor';
+				svg.setAttribute('fill', 'currentColor');
+				svg.style.color = newFav ? 'var(--nova-accent, #00d26a)' : 'currentColor';
 			}
 		}
 
-		// 1. Show Toast Feedback
-		let pillHUD = document.getElementById('abyss-gesture-hud');
-		if (!pillHUD) {
-			pillHUD = document.createElement('div');
-			pillHUD.id = 'abyss-gesture-hud';
-			pillHUD.className = 'abyss-gesture-hud';
-			pillHUD.innerHTML = `<div class="abyss-hud-pill" id="abyss-hud-pill-content"></div>`;
-			document.body.appendChild(pillHUD);
-		}
-		const pillContent = document.getElementById('abyss-hud-pill-content');
-		if (pillContent && pillHUD) {
-			const iconColor = newFav ? '#e50914' : '#ffffff';
-			pillContent.innerHTML = `
-				<div class="abyss-hud-icon-wrap">
-					<svg viewBox="0 0 24 24" style="fill:${iconColor}; width:22px; height:22px;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-				</div>
-				<div class="abyss-hud-val-text">${newFav ? 'Added to Favorites' : 'Removed from Favorites'}</div>
-			`;
-			pillHUD.classList.add('abyss-hud-visible');
-			setTimeout(() => pillHUD.classList.remove('abyss-hud-visible'), 1200);
-		}
+		// 1. Show Toast Feedback cleanly via showPlayerToastHUD (preserves _hudMode cache)
+		const iconColor = newFav ? 'var(--nova-accent, #00d26a)' : '#ffffff';
+		const heartSvg = `<svg viewBox="0 0 24 24" style="fill:${iconColor}; width:22px; height:22px;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+		showPlayerToastHUD(heartSvg, newFav ? 'Added to Favorites' : 'Removed from Favorites');
 
 		// 2. Synchronize UI instantly across the entire application
 		syncAllFavoriteUI(itemId, newFav);
@@ -5833,8 +5772,8 @@
 			favBtn.classList.toggle('is-favorite', isFavOverride);
 			const svg = favBtn.querySelector('svg');
 			if (svg) {
-				svg.setAttribute('fill', isFavOverride ? '#e50914' : 'currentColor');
-				svg.style.color = isFavOverride ? '#e50914' : 'currentColor';
+				svg.setAttribute('fill', 'currentColor');
+				svg.style.color = isFavOverride ? 'var(--nova-accent, #00d26a)' : 'currentColor';
 			}
 			return;
 		}
@@ -5861,8 +5800,8 @@
 		favBtn.classList.toggle('is-favorite', isFav);
 		const svg = favBtn.querySelector('svg');
 		if (svg) {
-			svg.setAttribute('fill', isFav ? '#e50914' : 'currentColor');
-			svg.style.color = isFav ? '#e50914' : 'currentColor';
+			svg.setAttribute('fill', 'currentColor');
+			svg.style.color = isFav ? 'var(--nova-accent, #00d26a)' : 'currentColor';
 		}
 	}
 
@@ -6045,7 +5984,8 @@
 			}
 		} else if (v) {
 			isMuted = Boolean(v.muted);
-			const rawV = Math.max(0, Math.min(1, Number(v.volume) ?? 1));
+			const parsedV = Number(v.volume);
+			const rawV = Math.max(0, Math.min(1, Number.isFinite(parsedV) ? parsedV : 1));
 			// Jellyfin htmlVideoPlayer uses cubic curve: v.volume = (pct / 100)^3
 			volPct = Math.max(0, Math.min(100, Math.round(100 * Math.pow(rawV, 1 / 3))));
 		}
@@ -6369,6 +6309,8 @@
 		}, 350);
 	}
 
+	const boundVideoElsSet = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+
 	function bindVideoEvents() {
 		const isJmpNativeOnly = Boolean(window.api && window.api.player) && !getMainPlayerVideo();
 		if (isJmpNativeOnly) {
@@ -6384,11 +6326,13 @@
 			scheduleOsdSync();
 			return;
 		}
-		if (boundVideoEl === v) {
+		if (boundVideoEl === v || (boundVideoElsSet && boundVideoElsSet.has(v))) {
+			boundVideoEl = v;
 			scheduleOsdSync();
 			return;
 		}
 		boundVideoEl = v;
+		if (boundVideoElsSet) boundVideoElsSet.add(v);
 
 		v.addEventListener('timeupdate', scheduleOsdSync, { passive: true });
 		v.addEventListener('play', scheduleOsdSync, { passive: true });
@@ -6680,6 +6624,9 @@
 	}
 
 	function applyExactVideoPlayerDesign() {
+		if (getNovaCfg().enableCustomVideoOsd === false) {
+			return;
+		}
 		const active = isVideoOsdPageActive();
 		syncOsdHeaderVisibility();
 		if (!active) {
@@ -6693,10 +6640,6 @@
 				brightOv.style.opacity = '0';
 				brightOv.style.display = 'none';
 			}
-			return;
-		}
-
-		if (getNovaCfg().enableCustomVideoOsd === false) {
 			return;
 		}
 
@@ -7202,6 +7145,7 @@
 	}
 
 	function applyCompactTopHeader() {
+		if (getNovaCfg().enableCustomVideoOsd === false) return;
 		syncOsdHeaderVisibility();
 		const mainHeader = document.querySelector('.skinHeader');
 		if (mainHeader) {
@@ -7226,6 +7170,7 @@
 	let __abyssDocTouchWakeupBound = false;
 
 	function initMobileVideoGestures() {
+		if (getNovaCfg().enableCustomVideoOsd === false) return;
 		if (!isVideoOsdPageActive()) return;
 
 		// Document-level capture fallback so touching ANYWHERE on the screen (including .videoPlayerContainer or <video>)
@@ -7241,17 +7186,20 @@
 				}
 				wakeUpVideoOsd();
 			};
-			document.addEventListener('touchstart', onDocVideoWakeup, { capture: true, passive: true });
-			document.addEventListener('pointerdown', (e) => {
-				if (e.pointerType === 'touch' || e.pointerType === 'pen' || window.innerWidth <= 900) {
-					onDocVideoWakeup(e);
-				}
-			}, { capture: true, passive: true });
-			document.addEventListener('click', (e) => {
-				if (window.innerWidth <= 900 || ('ontouchstart' in window)) {
-					onDocVideoWakeup(e);
-				}
-			}, { capture: true, passive: true });
+			if (window.PointerEvent) {
+				document.addEventListener('pointerdown', (e) => {
+					if (e.pointerType === 'touch' || e.pointerType === 'pen' || window.innerWidth <= 900) {
+						onDocVideoWakeup(e);
+					}
+				}, { capture: true, passive: true });
+			} else {
+				document.addEventListener('touchstart', onDocVideoWakeup, { capture: true, passive: true });
+				document.addEventListener('click', (e) => {
+					if (window.innerWidth <= 900 || ('ontouchstart' in window)) {
+						onDocVideoWakeup(e);
+					}
+				}, { capture: true, passive: true });
+			}
 		}
 
 		const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 768);
@@ -7667,9 +7615,10 @@
 		if (btn) {
 			e.preventDefault();
 			e.stopPropagation();
-			const itemId = window.__abyssCurrentPlayingMovieId ||
+			const itemId = resolveItemId() ||
 				(window.appRouter?.currentRouteInfo?.params?.id) ||
-				(new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '').get('id'));
+				(new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '').get('id')) ||
+				window.__abyssCurrentPlayingMovieId;
 			if (itemId) {
 				toggleFavorite(itemId, itemCache[itemId] || {}, btn, document);
 			}
@@ -7740,6 +7689,18 @@
 				tabs[0].classList.add('is-active');
 			}
 		}
+		const nativeRoots = document.querySelectorAll('#nova-spotlight-root');
+		nativeRoots.forEach(spotRoot => {
+			const ownerPage = spotRoot.closest('.page, [data-role="page"]');
+			const ownerTab = spotRoot.closest('.tabContent, .pageTabContent');
+			const isOwnerHidden = Boolean(
+				(ownerPage && ownerPage.classList.contains('hide')) ||
+				(ownerTab && !ownerTab.classList.contains('is-active'))
+			);
+			try {
+				spotRoot.dispatchEvent(new CustomEvent('nova-spotlight-visibility', { detail: { visible: !isOwnerHidden } }));
+			} catch (e) { }
+		});
 		const iframes = document.querySelectorAll('iframe.featurediframe');
 		iframes.forEach(iframe => {
 			if (spotlightIframeIo && !iframe._abyssIoObserved) {
@@ -7791,38 +7752,28 @@
 	// Automatic cache-sync & duplicate-CSS cleanup for Jellyfin Desktop/Mobile Apps
 	async function checkAndApplyLiveVersionUpdate() {
 		try {
-			// 1. Strip duplicate external CDN Branding/Css immediately if present
+			// 1. Strip duplicate external CDN Abyss Branding/Css only (preserve user custom branding CSS)
 			document.querySelectorAll('link[rel="stylesheet"][href*="Branding/Css"], style#cssBranding').forEach(el => {
 				if (el.tagName === 'LINK') {
-					el.disabled = true;
-					el.remove();
-				} else if (el.textContent && el.textContent.includes('cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin')) {
+					try {
+						const rules = el.sheet && el.sheet.cssRules;
+						if (rules) {
+							for (let r = 0; r < rules.length; r++) {
+								const txt = rules[r].cssText || '';
+								if (txt.includes('abyss-jellyfin') || txt.includes('abyss.css')) {
+									el.disabled = true;
+									el.remove();
+									break;
+								}
+							}
+						}
+					} catch (e) { }
+				} else if (el.textContent && (el.textContent.includes('abyss-jellyfin') || el.textContent.includes('abyss.css'))) {
 					el.textContent = '';
 				}
 			});
 
-			// 2. Sync server in-memory BrandingOptions once so /Branding/Css stops serving external CDN CSS
-			if (!sessionStorage.getItem('abyss_branding_cleaned')) {
-				const { token } = getAuth();
-				const base = getBaseUrl();
-				if (token && base) {
-					sessionStorage.setItem('abyss_branding_cleaned', '1');
-					fetch(`${base}/Branding/Configuration`, {
-						headers: { 'X-Emby-Token': token, 'Accept': 'application/json' }
-					}).then(r => r.ok ? r.json() : null).then(cfg => {
-						if (cfg && typeof cfg.CustomCss === 'string' && cfg.CustomCss.includes('cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin')) {
-							cfg.CustomCss = cfg.CustomCss.replace(/@import\s+url\(['"]?https:\/\/cdn\.jsdelivr\.net\/gh\/AumGupta\/abyss-jellyfin[^)]+\)\s*;?/gi, '').trim();
-							fetch(`${base}/System/Configuration/branding`, {
-								method: 'POST',
-								headers: { 'X-Emby-Token': token, 'Content-Type': 'application/json' },
-								body: JSON.stringify(cfg)
-							}).catch(() => {});
-						}
-					}).catch(() => {});
-				}
-			}
-
-			// 3. Check live ui/version.json to hot-update Jellyfin App WebView assets
+			// 2. Check live ui/version.json to hot-update Jellyfin App WebView assets
 			const res = await fetch(`ui/version.json?t=${Date.now()}`, { cache: 'no-store' });
 			if (!res.ok) return;
 			const data = await res.json();
@@ -7833,7 +7784,8 @@
 			const cssSelectors = [
 				['link[href*="abyss.css"]', 'ui/abyss.css'],
 				['link[href*="library-banner.css"]', 'ui/library-banner.css'],
-				['link[href*="movie-details.css"]', 'ui/movie-details.css']
+				['link[href*="movie-details.css"]', 'ui/movie-details.css'],
+				['link[href*="spotlight.css"]', 'ui/spotlight.css']
 			];
 			cssSelectors.forEach(([sel, baseHref]) => {
 				const link = document.querySelector(sel);
@@ -7870,71 +7822,117 @@
 		}
 	});
 
-	// Unified reactive page & dialog observer for seamless SPA navigation
+	// Targeted reactive page & dialog observers (no global attribute subtree scanning)
 	let videoInitTimer = null;
+	let osdHeaderSyncScheduled = false;
+	const scheduleOsdHeaderSync = () => {
+		if (osdHeaderSyncScheduled || getNovaCfg().enableCustomVideoOsd === false) return;
+		osdHeaderSyncScheduled = true;
+		requestAnimationFrame(() => {
+			osdHeaderSyncScheduled = false;
+			syncOsdHeaderVisibility();
+		});
+	};
+
+	const watchedAttrTargets = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+	const targetAttrObserver = new MutationObserver((mutations) => {
+		let shouldTriggerPage = false;
+		let shouldInitVideo = false;
+		let shouldSyncSpotlight = false;
+
+		for (const m of mutations) {
+			const t = m.target;
+			if (!t) continue;
+			if (t.id === 'itemDetailPage' || t.classList?.contains('itemDetailPage')) {
+				if (t.classList.contains('hide') || t.getAttribute('data-enhanced-item-id') !== resolveItemId()) {
+					shouldTriggerPage = true;
+				}
+			} else if (t.id === 'indexPage' || t.id === 'homeTab') {
+				shouldSyncSpotlight = true;
+			} else if (t.id === 'videoOsdPage') {
+				shouldInitVideo = true;
+				scheduleOsdHeaderSync();
+			} else if (t.classList?.contains('videoOsdBottom') || t.classList?.contains('skinHeader')) {
+				scheduleOsdHeaderSync();
+			}
+		}
+
+		if (shouldSyncSpotlight) syncSpotlightIframeVersion();
+		if (shouldInitVideo && getNovaCfg().enableCustomVideoOsd !== false && !videoInitTimer) {
+			videoInitTimer = setTimeout(() => {
+				videoInitTimer = null;
+				applyExactVideoPlayerDesign();
+				initMobileVideoGestures();
+			}, 60);
+		}
+		if (shouldTriggerPage) triggerEnhance();
+	});
+
+	function bindTargetedAttrObservers() {
+		document.querySelectorAll('#itemDetailPage, .itemDetailPage, #indexPage, #homeTab, #videoOsdPage, .videoOsdBottom, .skinHeader').forEach(el => {
+			if (watchedAttrTargets) {
+				if (watchedAttrTargets.has(el)) return;
+				watchedAttrTargets.add(el);
+			}
+			targetAttrObserver.observe(el, { attributes: true, attributeFilter: ['class', 'data-itemid'] });
+		});
+	}
+
+	bindTargetedAttrObservers();
+
 	const mainPageObserver = new MutationObserver((mutations) => {
 		let shouldTriggerPage = false;
 		let shouldInitVideo = false;
 		let shouldRefreshAfterDialog = false;
 		let shouldSyncSpotlight = false;
+		let shouldRebindTargets = false;
 
 		for (const m of mutations) {
-			if (m.type === 'childList') {
-				if (m.removedNodes && m.removedNodes.length) {
-					for (const node of m.removedNodes) {
-						if (node.nodeType === 1) {
-							const isDialogContainer = node.classList?.contains('dialogContainer') || node.classList?.contains('dialog');
-							const isDialog = isDialogContainer ||
-								node.classList?.contains('editImagesDialog') ||
-								(isDialogContainer && node.querySelector?.('.editImagesDialog'));
-							if (isDialog) {
-								shouldRefreshAfterDialog = true;
-							}
+			if (m.removedNodes && m.removedNodes.length) {
+				for (const node of m.removedNodes) {
+					if (node.nodeType === 1) {
+						const isMetadataEditDialog =
+							node.classList?.contains('editImagesDialog') ||
+							node.classList?.contains('metadataEditor') ||
+							node.classList?.contains('itemEditorDialog') ||
+							node.classList?.contains('imageDownloaderDialog') ||
+							Boolean(node.querySelector?.('.editImagesDialog, .metadataEditor, .itemEditorDialog, .imageDownloaderDialog'));
+						if (isMetadataEditDialog) {
+							shouldRefreshAfterDialog = true;
 						}
 					}
 				}
-				if (m.addedNodes && m.addedNodes.length) {
-					if (m.target && m.target.closest && m.target.closest('.itemsContainer, .card, .scrollSlider, .library-hero-banner, .abyss-custom-osd-bar, .abyss-gesture-hud, .videoSubtitles, .videoSubtitlesInner, .mdl-slider-container, .movie-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper, .person-custom-wrapper')) {
-						continue;
-					}
-					for (const node of m.addedNodes) {
-						if (node.nodeType === 1) {
-							if (node.classList?.contains('card') || node.classList?.contains('abyss-card-trailer-stage')) {
-								continue;
-							}
-							const hasChildren = node.childElementCount > 0;
-							if (node.tagName === 'VIDEO' || node.id === 'videoOsdPage' || node.classList?.contains('videoOsdBottom') || (hasChildren && node.querySelector?.('#videoOsdPage, .videoOsdBottom, video.htmlvideoplayer'))) {
-								shouldInitVideo = true;
-							}
-							if (node.id === 'itemDetailPage' || node.classList?.contains('page') || node.classList?.contains('itemDetailPage') || (hasChildren && node.querySelector?.('#itemDetailPage, .itemDetailPage'))) {
-								shouldTriggerPage = true;
-							}
-							if (node.classList?.contains('featurediframe') || node.id === 'indexPage' || node.id === 'homeTab' || (hasChildren && node.querySelector?.('iframe.featurediframe'))) {
-								shouldSyncSpotlight = true;
-							}
+			}
+			if (m.addedNodes && m.addedNodes.length) {
+				if (m.target && m.target.closest && m.target.closest('.itemsContainer, .card, .scrollSlider, .library-hero-banner, .abyss-custom-osd-bar, .abyss-gesture-hud, .videoSubtitles, .videoSubtitlesInner, .mdl-slider-container, .movie-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper, .person-custom-wrapper')) {
+					continue;
+				}
+				for (const node of m.addedNodes) {
+					if (node.nodeType === 1) {
+						if (node.classList?.contains('card') || node.classList?.contains('abyss-card-trailer-stage')) {
+							continue;
+						}
+						const hasChildren = node.childElementCount > 0;
+						if (node.tagName === 'VIDEO' || node.id === 'videoOsdPage' || node.classList?.contains('videoOsdBottom') || (hasChildren && node.querySelector?.('#videoOsdPage, .videoOsdBottom, video.htmlvideoplayer'))) {
+							shouldInitVideo = true;
+							shouldRebindTargets = true;
+						}
+						if (node.id === 'itemDetailPage' || node.classList?.contains('page') || node.classList?.contains('itemDetailPage') || (hasChildren && node.querySelector?.('#itemDetailPage, .itemDetailPage'))) {
+							shouldTriggerPage = true;
+							shouldRebindTargets = true;
+						}
+						if (node.classList?.contains('featurediframe') || node.id === 'indexPage' || node.id === 'homeTab' || (hasChildren && node.querySelector?.('iframe.featurediframe'))) {
+							shouldSyncSpotlight = true;
+							shouldRebindTargets = true;
 						}
 					}
-				}
-			} else if (m.type === 'attributes') {
-				if (m.target.id === 'itemDetailPage' || m.target.classList?.contains('itemDetailPage')) {
-					if (m.target.classList.contains('hide') || m.target.getAttribute('data-enhanced-item-id') !== resolveItemId()) {
-						shouldTriggerPage = true;
-					}
-				} else if (m.target.id === 'indexPage' || m.target.id === 'homeTab') {
-					shouldSyncSpotlight = true;
-				} else if (m.target.id === 'videoOsdPage') {
-					shouldInitVideo = true;
-					syncOsdHeaderVisibility();
-				} else if (m.target.classList?.contains('videoOsdBottom') || m.target.classList?.contains('skinHeader')) {
-					syncOsdHeaderVisibility();
 				}
 			}
 		}
 
-		if (shouldSyncSpotlight) {
-			syncSpotlightIframeVersion();
-		}
-		if (shouldInitVideo) {
+		if (shouldRebindTargets) bindTargetedAttrObservers();
+		if (shouldSyncSpotlight) syncSpotlightIframeVersion();
+		if (shouldInitVideo && getNovaCfg().enableCustomVideoOsd !== false) {
 			if (!videoInitTimer) {
 				videoInitTimer = setTimeout(() => {
 					videoInitTimer = null;
@@ -7954,9 +7952,7 @@
 
 	mainPageObserver.observe(document.body, {
 		childList: true,
-		subtree: true,
-		attributes: true,
-		attributeFilter: ['class', 'data-itemid']
+		subtree: true
 	});
 
 	// Global item update listeners
@@ -7966,21 +7962,6 @@
 			events.on('itemupdated', () => triggerEnhance(true));
 		} catch (e) { }
 	}
-	// Lightweight fallback video playback watcher (skips when tab is hidden or already initialized)
-	setInterval(() => {
-		if (document.hidden) return;
-		if (isVideoOsdPageActive()) {
-			if (!getActiveCustomOsdBar() || !boundVideoEl || !boundVideoEl.isConnected) {
-				applyExactVideoPlayerDesign();
-			}
-			const osdContainer = getActiveVideoOsdPage();
-			if (osdContainer && osdContainer.dataset.abyssGesturesActive !== 'true') {
-				initMobileVideoGestures();
-			}
-		} else if (document.body.classList.contains('abyss-video-playing') || document.body.classList.contains('abyss-osd-hidden') || boundVideoEl) {
-			applyExactVideoPlayerDesign();
-		}
-	}, 1000);
 
 	// =========================================================================
 	// 2-SECOND HOVER CARD MORPH (PORTRAIT 2:3 -> WIDE 16:9 TRAILER PREVIEW)
@@ -8083,8 +8064,13 @@
 			}
 
 			// Preload backdrop image into RAM before the 2s mark (fallback to Primary on error)
+			let resolvedBackdropUrl = backdropUrl;
+			let resultObj = null;
 			const preImg = new Image();
-			preImg.onerror = () => { backdropUrl = primaryFallbackUrl; };
+			preImg.onerror = () => {
+				resolvedBackdropUrl = primaryFallbackUrl;
+				if (resultObj) resultObj.backdropUrl = primaryFallbackUrl;
+			};
 			preImg.src = backdropUrl;
 			if (logoUrl) {
 				const preLogo = new Image();
@@ -8096,7 +8082,7 @@
 			let streamUrl = null;
 			if (token && userId && canPlayMp4 && (!item || item.LocalTrailerCount === undefined || item.LocalTrailerCount > 0)) {
 				try {
-					const localRes = await fetch(`${base}/Users/${userId}/Items/${itemId}/LocalTrailers?api_key=${encodeURIComponent(token)}`, { headers });
+					const localRes = await fetch(`${base}/Users/${userId}/Items/${itemId}/LocalTrailers`, { headers });
 					if (localRes.ok) {
 						const localTrailers = await localRes.json();
 						if (Array.isArray(localTrailers) && localTrailers.length > 0 && localTrailers[0].Id) {
@@ -8116,49 +8102,37 @@
 				}
 			}
 
-			// 4. Fallback: Query TMDB /videos for official YouTube Trailer
-			if (!streamUrl && !youtubeId && item) {
+			// 4. Fallback: Query server-side cached TMDB trailer proxy (if configured)
+			if (!streamUrl && !youtubeId && item && token && getNovaCfg().enableExternalMetadataProxy === true) {
 				const tmdbId = item.ProviderIds?.Tmdb || item.ProviderIds?.tmdb || item.ProviderIds?.TMDB;
 				if (tmdbId) {
-					const isSeries = item.Type === 'Series';
-					const endpoint = isSeries ? `tv/${tmdbId}` : `movie/${tmdbId}`;
-					for (const key of TMDB_KEYS) {
-						if (deadTmdbKeys.has(key)) continue;
-						try {
-							const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/videos?api_key=${key}`);
-							if (res.status === 401 || res.status === 403 || res.status === 429) {
-								deadTmdbKeys.add(key);
-								continue;
+					const mediaType = item.Type === 'Series' ? 'tv' : 'movie';
+					try {
+						const res = await fetchWithTimeout(
+							`${base}/NovaUI/api/tmdb-videos?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}`,
+							{ headers },
+							3500
+						);
+						if (res.ok) {
+							const data = await res.json();
+							if (data?.youtubeId) {
+								youtubeId = String(data.youtubeId);
 							}
-							if (res.ok) {
-								const data = await res.json();
-								const vids = (data?.results || []).filter(v => v.site === 'YouTube' && v.key);
-								const best =
-									vids.find(v => v.type === 'Trailer' && v.official) ||
-									vids.find(v => v.type === 'Trailer') ||
-									vids.find(v => v.type === 'Teaser') ||
-									vids[0];
-								if (best?.key) {
-									youtubeId = best.key;
-								}
-								break;
-							}
-							if (res.status === 404) break;
-						} catch (e) { }
-					}
+						}
+					} catch (e) { }
 				}
 			}
 
-			const result = {
+			resultObj = {
 				itemId,
 				name: item?.Name || '',
-				backdropUrl,
+				backdropUrl: resolvedBackdropUrl,
 				logoUrl,
 				streamUrl,
 				youtubeId
 			};
-			lruSetMap(cardTrailerDataCache, itemId, result, 100);
-			return result;
+			lruSetMap(cardTrailerDataCache, itemId, resultObj, 100);
+			return resultObj;
 		})();
 
 		lruSetMap(cardTrailerDataCache, itemId, pendingPromise, 100);
@@ -8599,6 +8573,7 @@
 		document.addEventListener('scroll', () => {
 			if (!hoveredCardEl && !activeExpandedCardEl) return;
 			clearHoverCardTimers();
+			hoveredCardEl = null;
 			if (activeExpandedCardEl) {
 				collapseExpandedCard(activeExpandedCardEl);
 			}

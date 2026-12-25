@@ -7,6 +7,7 @@
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
     border: 1px solid rgba(245, 245, 247, 0.2) !important;
     backdrop-filter: blur(15px) !important;
+    -webkit-backdrop-filter: blur(15px) !important;
 }
 
 #jellyfin-enhanced-panel>div:first-of-type {
@@ -124,8 +125,16 @@
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
     border: 1px solid rgba(245, 245, 247, 0.2) !important;
     backdrop-filter: blur(15px) !important;
+    -webkit-backdrop-filter: blur(15px) !important;
 }
 
 .cardImageContainer .cardIndicators~.genre-overlay-container {
     margin-top: clamp(24px, 7vw, 38px);
+}
+
+html.nova-lite-mode #jellyfin-enhanced-panel,
+html.nova-lite-mode .je-bm-player-modal-container {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgba(18, 18, 24, 0.95) !important;
 }

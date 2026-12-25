@@ -6,7 +6,8 @@
 	if (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.enableLibraryBanner === false) return;
 
 	let cachedUserViews = null;
-	let isRendering = false;
+	let cachedUserViewsUid = '';
+	let renderSeq = 0;
 
 	function getBaseUrl() {
 		const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
@@ -76,9 +77,9 @@
 	}
 
 	async function getUserViews() {
-		if (cachedUserViews && cachedUserViews.length > 0) return cachedUserViews;
 		const { token, userId } = getAuth();
 		if (!token || !userId) return [];
+		if (cachedUserViews && cachedUserViews.length > 0 && cachedUserViewsUid === userId) return cachedUserViews;
 		const base = getBaseUrl();
 		try {
 			const api = window.ApiClient || window.parent?.ApiClient || window.top?.ApiClient;
@@ -86,6 +87,7 @@
 				const res = await api.getUserViews({}, userId);
 				if (res?.Items?.length) {
 					cachedUserViews = res.Items;
+					cachedUserViewsUid = userId;
 					return cachedUserViews;
 				}
 			}
@@ -93,11 +95,12 @@
 
 		try {
 			const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
-			const res = await fetch(`${base}/Users/${userId}/Views?api_key=${token}`, { headers });
+			const res = await fetch(`${base}/Users/${userId}/Views`, { headers });
 			if (res.ok) {
 				const data = await res.json();
 				if (data?.Items?.length) {
 					cachedUserViews = data.Items;
+					cachedUserViewsUid = userId;
 					return cachedUserViews;
 				}
 			}
@@ -184,6 +187,8 @@
 	}
 
 	async function updateLibraryBannerState() {
+		const mySeq = ++renderSeq;
+
 		if (isNonLibraryPage()) {
 			document.querySelectorAll('.library-hero-banner').forEach(b => {
 				if (!b.closest('.page.hide')) removeBannerEl(b);
@@ -200,7 +205,7 @@
 		}
 
 		const parentId = await resolveParentId(container);
-		if (!parentId) return;
+		if (mySeq !== renderSeq || !parentId) return;
 
 		const containerBanner = container.querySelector('.library-hero-banner');
 		if (containerBanner && containerBanner.getAttribute('data-parent-id') === parentId) {
@@ -214,12 +219,7 @@
 			if (container.contains(b) || !b.closest('.page.hide')) removeBannerEl(b);
 		});
 
-		if (isRendering) return;
-		isRendering = true;
-
 		try {
-			document.querySelectorAll('.library-hero-banner').forEach(b => b.remove());
-
 			const { token, userId } = getAuth();
 			if (!token || !userId) return;
 			const base = getBaseUrl();
@@ -229,10 +229,12 @@
 				fetchLibraryItems(parentId, base, token, userId)
 			]);
 
-			if (!items || !items.length) return;
+			if (mySeq !== renderSeq || !items || !items.length) return;
 
 			const currentContainer = getActivePageContainer();
-			if (!currentContainer) return;
+			if (!currentContainer || !currentContainer.isConnected) return;
+			const activeParentId = await resolveParentId(currentContainer);
+			if (mySeq !== renderSeq || (activeParentId && activeParentId !== parentId)) return;
 
 			const libraryName = libraryMeta?.Name || 'COLLECTION';
 
@@ -298,16 +300,34 @@
 			}
 		} catch (err) {
 			console.warn('[Library Banner] error:', err);
-		} finally {
-			isRendering = false;
 		}
 	}
 
 	const libraryCache = new Map();
+	const CACHE_TTL_MS = 5 * 60 * 1000;
+
+	function getCachedLibraryData(key) {
+		const entry = libraryCache.get(key);
+		if (!entry) return null;
+		if (Date.now() - entry.ts > CACHE_TTL_MS) {
+			libraryCache.delete(key);
+			return null;
+		}
+		return entry.val;
+	}
+
+	function setCachedLibraryData(key, val) {
+		if (libraryCache.size >= 40) {
+			const firstKey = libraryCache.keys().next().value;
+			if (firstKey !== undefined) libraryCache.delete(firstKey);
+		}
+		libraryCache.set(key, { val, ts: Date.now() });
+	}
 
 	async function fetchLibraryDetails(parentId, base, token, userId) {
-		const cacheKey = `meta_${parentId}`;
-		if (libraryCache.has(cacheKey)) return libraryCache.get(cacheKey);
+		const cacheKey = `meta_${userId}_${parentId}`;
+		const cached = getCachedLibraryData(cacheKey);
+		if (cached) return cached;
 
 		const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
 		try {
@@ -315,18 +335,18 @@
 			if (api && typeof api.getItem === 'function') {
 				const item = await api.getItem(userId, parentId);
 				if (item) {
-					libraryCache.set(cacheKey, item);
+					setCachedLibraryData(cacheKey, item);
 					return item;
 				}
 			}
 		} catch (e) { }
 
 		try {
-			const res = await fetch(`${base}/Users/${userId}/Items/${parentId}?api_key=${token}`, { headers });
+			const res = await fetch(`${base}/Users/${userId}/Items/${parentId}`, { headers });
 			if (res.ok) {
 				const data = await res.json();
 				if (data) {
-					libraryCache.set(cacheKey, data);
+					setCachedLibraryData(cacheKey, data);
 					return data;
 				}
 			}
@@ -336,11 +356,12 @@
 	}
 
 	async function fetchLibraryItems(parentId, base, token, userId) {
-		const cacheKey = `items_${parentId}`;
-		if (libraryCache.has(cacheKey)) return libraryCache.get(cacheKey);
+		const cacheKey = `items_${userId}_${parentId}`;
+		const cached = getCachedLibraryData(cacheKey);
+		if (cached) return cached;
 
 		const headers = { 'X-Emby-Token': token, 'Accept': 'application/json' };
-		const FIELDS = 'PrimaryImageAspectRatio,Overview,CommunityRating,DateCreated,ImageTags,BackdropImageTags,ParentBackdropImageTags,SeriesPrimaryImageTag,AlbumPrimaryImageTag';
+		const FIELDS = 'PrimaryImageAspectRatio,ImageTags,BackdropImageTags,ParentBackdropImageTags,SeriesPrimaryImageTag,AlbumPrimaryImageTag';
 		const ITEM_TYPES = 'Movie,Series,MusicAlbum,AudioBook,Audio,Video,Folder,MusicVideo,Book,BoxSet';
 
 		try {
@@ -368,26 +389,26 @@
 					items = Array.isArray(d) ? d : (d?.Items || []);
 				}
 				if (items.length) {
-					libraryCache.set(cacheKey, items);
+					setCachedLibraryData(cacheKey, items);
 					return items;
 				}
 			}
 		} catch (e) { }
 
 		try {
-			let res = await fetch(`${base}/Users/${userId}/Items?ParentId=${parentId}&Limit=10&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=${ITEM_TYPES}&Fields=${FIELDS}&api_key=${token}`, { headers });
+			let res = await fetch(`${base}/Users/${userId}/Items?ParentId=${parentId}&Limit=10&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=${ITEM_TYPES}&Fields=${FIELDS}`, { headers });
 			if (res.ok) {
 				const data = await res.json();
 				let items = Array.isArray(data) ? data : (data?.Items || []);
 				if (!items.length) {
-					const resFallback = await fetch(`${base}/Users/${userId}/Items?ParentId=${parentId}&Limit=10&Recursive=true&SortBy=DateCreated&SortOrder=Descending&Fields=${FIELDS}&api_key=${token}`, { headers });
+					const resFallback = await fetch(`${base}/Users/${userId}/Items?ParentId=${parentId}&Limit=10&Recursive=true&SortBy=DateCreated&SortOrder=Descending&Fields=${FIELDS}`, { headers });
 					if (resFallback.ok) {
 						const dataFallback = await resFallback.json();
 						items = Array.isArray(dataFallback) ? dataFallback : (dataFallback?.Items || []);
 					}
 				}
 				if (items.length) {
-					libraryCache.set(cacheKey, items);
+					setCachedLibraryData(cacheKey, items);
 					return items;
 				}
 			}
@@ -436,17 +457,36 @@
 	window.addEventListener('hashchange', debouncedUpdate);
 	window.addEventListener('load', debouncedUpdate);
 
-	// Efficient observer targeting page containers only
-	const observer = new MutationObserver((mutations) => {
+	// Targeted page observers (no full-body attribute subtree scanning)
+	const watchedPages = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+	const pageAttrObserver = new MutationObserver(() => {
+		debouncedUpdate();
+	});
+
+	function bindPageObservers() {
+		document.querySelectorAll('.page, .mainAnimatedPages').forEach(el => {
+			if (watchedPages) {
+				if (watchedPages.has(el)) return;
+				watchedPages.add(el);
+			}
+			pageAttrObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+		});
+	}
+
+	bindPageObservers();
+
+	const pageMountObserver = new MutationObserver((mutations) => {
 		for (const m of mutations) {
-			if (m.type === 'attributes' && m.attributeName === 'class') {
-				if (m.target.classList && (m.target.classList.contains('page') || m.target.classList.contains('mainAnimatedPages'))) {
+			if (!m.addedNodes || !m.addedNodes.length) continue;
+			for (const n of m.addedNodes) {
+				if (n.nodeType === 1 && (n.classList?.contains('page') || n.classList?.contains('mainAnimatedPages') || n.querySelector?.('.page'))) {
+					bindPageObservers();
 					debouncedUpdate();
-					break;
+					return;
 				}
 			}
 		}
 	});
-	observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+	pageMountObserver.observe(document.body, { childList: true, subtree: true });
 
 })();

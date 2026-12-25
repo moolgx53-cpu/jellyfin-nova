@@ -1,15 +1,19 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 # Constants 
 
-$REPO     = "AumGupta/abyss-jellyfin"
+$REPO     = "moolgx53-cpu/jellyfin-nova"
 $BRANCH   = "main"
 $RAW      = "https://raw.githubusercontent.com/$REPO/$BRANCH"
 $REPO_URL = "https://github.com/$REPO"
+$ASSET_VER = "1.0.6.0"
 
 $SPOTLIGHT_FILES = @(
+    "abyss.css",
+    "scripts/spotlight/abyss-state.js",
     "scripts/spotlight/spotlight.html",
     "scripts/spotlight/spotlight.css",
+    "scripts/spotlight/spotlight.js",
     "scripts/spotlight/library-banner.js",
     "scripts/spotlight/library-banner.css",
     "scripts/spotlight/movie-details.js",
@@ -18,8 +22,11 @@ $SPOTLIGHT_FILES = @(
 )
 
 $UI_ASSET_FILES = @(
+    "abyss.css",
+    "abyss-state.js",
     "spotlight.html",
     "spotlight.css",
+    "spotlight.js",
     "library-banner.js",
     "library-banner.css",
     "movie-details.js",
@@ -296,20 +303,19 @@ function Install-Abyss {
         Write-Ok "Copied: $f"
     }
 
-    # Patch index.html for global script loading
+    # Patch index.html for global stylesheet (<head>) and script (<body>) loading
     $indexPath = Join-Path $webDir "index.html"
     if (Test-Path $indexPath) {
         $indexContent = Get-Content $indexPath -Raw
-        if ($indexContent -notlike "*library-banner.js*") {
-            $indexContent = $indexContent -replace "</body>", '<link rel="stylesheet" href="ui/library-banner.css?v=1.6.1"><script src="ui/library-banner.js?v=1.4.3" defer></script></body>'
-        }
-        if ($indexContent -notlike "*movie-details.js*") {
-            $indexContent = $indexContent -replace "</body>", '<link rel="stylesheet" href="ui/movie-details.css?v=1.3.0"><script src="ui/movie-details.js?v=1.3.0" defer></script></body>'
-        } else {
-            $indexContent = $indexContent -replace 'movie-details\.(js|css)\?v=[\d\.]+', 'movie-details.$1?v=1.3.0'
-        }
+        $indexContent = $indexContent `
+            -replace '<link[^>]*href="ui/(?:abyss|library-banner|movie-details)\.css[^"]*"[^>]*>', '' `
+            -replace '<script[^>]*src="ui/(?:abyss-state|library-banner|movie-details)\.js[^"]*"[^>]*>\s*</script>', ''
+        $headTags = "<link rel=`"stylesheet`" href=`"ui/abyss.css?v=$ASSET_VER`"><link rel=`"stylesheet`" href=`"ui/library-banner.css?v=$ASSET_VER`"><link rel=`"stylesheet`" href=`"ui/movie-details.css?v=$ASSET_VER`"></head>"
+        $bodyTags = "<script src=`"ui/abyss-state.js?v=$ASSET_VER`" defer></script><script src=`"ui/library-banner.js?v=$ASSET_VER`" defer></script><script src=`"ui/movie-details.js?v=$ASSET_VER`" defer></script></body>"
+        $indexContent = $indexContent -replace '</head>', $headTags
+        $indexContent = $indexContent -replace '</body>', $bodyTags
         Set-Content -Path $indexPath -Value $indexContent -Encoding UTF8
-        Write-Ok "Patched index.html with global scripts."
+        Write-Ok "Patched index.html with global stylesheets & scripts."
     }
 
     $chunkFile = Get-ChildItem "$webDir\home-html.*.chunk.js" | Select-Object -First 1 -ExpandProperty FullName
@@ -463,10 +469,8 @@ function Uninstall-Abyss {
     if (Test-Path $indexPath) {
         $indexContent = Get-Content $indexPath -Raw
         $cleanedContent = $indexContent `
-            -replace '<link[^>]*href="ui/library-banner\.css[^"]*"[^>]*>', '' `
-            -replace '<script[^>]*src="ui/library-banner\.js[^"]*"[^>]*></script>', '' `
-            -replace '<link[^>]*href="ui/movie-details\.css[^"]*"[^>]*>', '' `
-            -replace '<script[^>]*src="ui/movie-details\.js[^"]*"[^>]*></script>', ''
+            -replace '<link[^>]*href="ui/(?:abyss|library-banner|movie-details)\.css[^"]*"[^>]*>', '' `
+            -replace '<script[^>]*src="ui/(?:abyss-state|library-banner|movie-details)\.js[^"]*"[^>]*>\s*</script>', ''
         if ($cleanedContent -ne $indexContent) {
             Set-Content -Path $indexPath -Value $cleanedContent -Encoding UTF8
             Write-Ok "Restored index.html."
@@ -522,7 +526,7 @@ if (-not $isAdmin) {
     } elseif ($PSCommandPath) {
         Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
     } else {
-        Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/AumGupta/abyss-jellyfin/main/setup.ps1 | iex`"" -Verb RunAs
+        Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$REPO/$BRANCH/setup.ps1 | iex`"" -Verb RunAs
     }
     exit
 }

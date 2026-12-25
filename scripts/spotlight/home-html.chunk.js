@@ -145,14 +145,17 @@
   }
 
   ensureAssetLoaded();
-  bindHomeTabObserver();
-  const bootObs = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      if (m.addedNodes && m.addedNodes.length) {
-        bindHomeTabObserver();
-        break;
+  if (!bindHomeTabObserver()) {
+    const bootObs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.addedNodes && m.addedNodes.length) {
+          if (bindHomeTabObserver()) {
+            bootObs.disconnect();
+          }
+          break;
+        }
       }
-    }
-  });
-  bootObs.observe(document.documentElement, { childList: true, subtree: true });
+    });
+    bootObs.observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();

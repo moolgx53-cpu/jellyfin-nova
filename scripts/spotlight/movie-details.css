@@ -2,8 +2,6 @@
    EXACT DESIGN SPECIFICATION FOR MOVIE DETAILS PAGE (MOVIE TYPE ONLY)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 /* Custom Details Pages hide native components only when custom theme class is active */
 .is-movie-item-page .detailPageWrapperContainer,
 .is-movie-item-page .detailPageContent,
@@ -908,7 +906,7 @@ body>.dialog,
 }
 
 .movie-custom-wrapper .left-btn.is-played {
-	color: #22c55e !important;
+	color: var(--nova-accent, #00d26a) !important;
 	background: rgba(255, 255, 255, 0.1) !important;
 	border: none !important;
 	box-shadow: none !important;
@@ -916,7 +914,7 @@ body>.dialog,
 
 .movie-custom-wrapper .left-btn.is-played svg {
 	fill: none !important;
-	stroke: #22c55e !important;
+	stroke: var(--nova-accent, #00d26a) !important;
 }
 
 .movie-custom-wrapper .left-btn.is-fav {
@@ -1581,7 +1579,7 @@ body>.dialog,
 }
 
 .person-role-badge {
-	color: #e50914;
+	color: var(--nova-accent, #00d26a);
 	font-weight: 700;
 	font-size: 12px;
 	letter-spacing: 0.15em;
@@ -1690,8 +1688,8 @@ body>.dialog,
 }
 
 .person-action-btn:hover {
-	background: #e50914;
-	border-color: #e50914;
+	background: var(--nova-accent, #00d26a);
+	border-color: var(--nova-accent, #00d26a);
 }
 
 #person-btn-more:hover,
@@ -1709,12 +1707,12 @@ body>.dialog,
 }
 
 .person-action-btn.is-fav {
-	color: #e50914;
-	border-color: #e50914;
+	color: var(--nova-accent, #00d26a);
+	border-color: var(--nova-accent, #00d26a);
 }
 
 .person-action-btn.is-fav:hover {
-	background: #e50914;
+	background: var(--nova-accent, #00d26a);
 	color: #ffffff;
 }
 
@@ -1746,7 +1744,7 @@ body>.dialog,
 .person-red-bar {
 	height: 2px;
 	width: 32px;
-	background-color: #e50914;
+	background-color: var(--nova-accent, #00d26a);
 }
 
 .person-movies-grid {
@@ -2017,17 +2015,17 @@ body>.dialog,
 }
 
 .collection-primary-btn {
-	background: #e50914 !important;
+	background: var(--nova-accent, #00d26a) !important;
 	color: #ffffff !important;
-	border: 1px solid #e50914 !important;
+	border: 1px solid var(--nova-accent, #00d26a) !important;
 	font-weight: 600 !important;
-	box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4) !important;
+	box-shadow: 0 4px 14px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.4) !important;
 }
 
 .collection-primary-btn:hover {
 	background: #dc2626 !important;
 	transform: translateY(-2px);
-	box-shadow: 0 6px 18px rgba(229, 9, 20, 0.6) !important;
+	box-shadow: 0 6px 18px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.6) !important;
 }
 
 /* Collection Movies Section */
@@ -2064,7 +2062,7 @@ body>.dialog,
 .collection-red-bar {
 	height: 2px;
 	width: 44px;
-	background-color: #e50914;
+	background-color: var(--nova-accent, #00d26a);
 	border-radius: 2px;
 }
 
@@ -2102,8 +2100,8 @@ body>.dialog,
 
 .collection-movie-card:hover {
 	transform: translateY(-6px);
-	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(229, 9, 20, 0.25);
-	border-color: rgba(229, 9, 20, 0.5);
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.25);
+	border-color: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.5);
 }
 
 .collection-card-img-wrap {
@@ -2151,14 +2149,14 @@ body>.dialog,
 	width: 46px;
 	height: 46px;
 	border-radius: 50%;
-	background: #e50914;
+	background: var(--nova-accent, #00d26a);
 	border: none;
 	color: #ffffff;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	box-shadow: 0 4px 16px rgba(229, 9, 20, 0.6);
+	box-shadow: 0 4px 16px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.6);
 	transition: transform 0.2s ease, background 0.2s ease;
 }
 
@@ -2188,7 +2186,7 @@ body>.dialog,
 	width: 24px;
 	height: 24px;
 	border-radius: 50%;
-	background: #22c55e;
+	background: var(--nova-accent, #00d26a);
 	color: #ffffff;
 	display: flex;
 	align-items: center;
@@ -2209,7 +2207,7 @@ body>.dialog,
 
 .collection-card-progress-fill {
 	height: 100%;
-	background: #e50914;
+	background: var(--nova-accent, #00d26a);
 	border-radius: 0 2px 2px 0;
 }
 
@@ -2352,9 +2350,9 @@ body>.dialog,
 }
 
 .series-status-badge.status-continuing {
-	background: rgba(34, 197, 94, 0.18);
-	color: #4ade80;
-	border: 1px solid rgba(34, 197, 94, 0.45);
+	background: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.18);
+	color: var(--nova-accent, #00d26a);
+	border: 1px solid rgba(var(--nova-accent-rgb, 0, 210, 106), 0.45);
 }
 
 .series-status-badge.status-ended {
@@ -2378,9 +2376,9 @@ body>.dialog,
 
 .series-right-nextup:hover {
 	background: rgba(255, 255, 255, 0.08);
-	border-color: rgba(229, 9, 20, 0.5);
+	border-color: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.5);
 	transform: translateY(-2px);
-	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 12px rgba(229, 9, 20, 0.2);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 12px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.2);
 }
 
 .series-right-nextup-header {
@@ -2392,7 +2390,7 @@ body>.dialog,
 }
 
 .series-right-nextup-badge {
-	background: #e50914;
+	background: var(--nova-accent, #00d26a);
 	color: #ffffff;
 	font-weight: 700;
 	font-size: 10px;
@@ -2467,7 +2465,7 @@ body>.dialog,
 }
 
 .series-right-nextup:hover .series-right-nextup-play svg {
-	fill: #e50914;
+	fill: var(--nova-accent, #00d26a);
 	transform: scale(1.15);
 }
 
@@ -2529,8 +2527,8 @@ body>.dialog,
 
 .series-season-card:hover {
 	transform: translateY(-6px);
-	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(229, 9, 20, 0.25);
-	border-color: rgba(229, 9, 20, 0.5);
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.25);
+	border-color: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.5);
 }
 
 .series-card-img-wrap {
@@ -2578,14 +2576,14 @@ body>.dialog,
 	width: 46px;
 	height: 46px;
 	border-radius: 50%;
-	background: #e50914;
+	background: var(--nova-accent, #00d26a);
 	border: none;
 	color: #ffffff;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	box-shadow: 0 4px 16px rgba(229, 9, 20, 0.6);
+	box-shadow: 0 4px 16px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.6);
 	transition: transform 0.2s ease, background 0.2s ease;
 }
 
@@ -2615,7 +2613,7 @@ body>.dialog,
 	width: 24px;
 	height: 24px;
 	border-radius: 50%;
-	background: #22c55e;
+	background: var(--nova-accent, #00d26a);
 	color: #ffffff;
 	display: flex;
 	align-items: center;
@@ -2980,8 +2978,8 @@ body:not(.abyss-mobile-menu-open) .abyss-mobile-header-popup {
 	min-height: 36px !important;
 	border-radius: 50% !important;
 	background: rgba(255, 255, 255, 0.15) !important;
-	backdrop-filter: blur(16px) saturate(180%) !important;
-	-webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+	backdrop-filter: blur(10px) saturate(160%) !important;
+	-webkit-backdrop-filter: blur(10px) saturate(160%) !important;
 	border: 1px solid rgba(255, 255, 255, 0.2) !important;
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
 	color: #ffffff !important;
@@ -3525,8 +3523,8 @@ body.is-mobile-device .abyss-vol-slider-wrap {
 
 .abyss-hud-pill {
 	background: rgba(15, 16, 21, 0.92) !important;
-	backdrop-filter: blur(24px) saturate(180%) !important;
-	-webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+	backdrop-filter: blur(12px) saturate(160%) !important;
+	-webkit-backdrop-filter: blur(12px) saturate(160%) !important;
 	border: 1px solid rgba(255, 255, 255, 0.16) !important;
 	border-radius: 30px !important;
 	padding: 10px 22px !important;
@@ -3894,13 +3892,13 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 }
 
 .abyss-btn-fav.is-favorite {
-	color: #e50914 !important;
+	color: var(--nova-accent, #00d26a) !important;
 }
 
 .abyss-btn-fav.is-favorite svg {
-	fill: #e50914 !important;
-	color: #e50914 !important;
-	filter: drop-shadow(0 0 6px rgba(229, 9, 20, 0.6)) !important;
+	fill: var(--nova-accent, #00d26a) !important;
+	color: var(--nova-accent, #00d26a) !important;
+	filter: drop-shadow(0 0 6px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.6)) !important;
 }
 
 .videoOsdBottom .btnSubtitles,
@@ -4372,9 +4370,9 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 }
 
 .season-icon-action-btn.is-active-played {
-	color: #22c55e !important;
-	border-color: rgba(34, 197, 94, 0.5) !important;
-	background: rgba(34, 197, 94, 0.15) !important;
+	color: var(--nova-accent, #00d26a) !important;
+	border-color: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.5) !important;
+	background: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.15) !important;
 }
 
 /* Season Switcher Pills */
@@ -4460,7 +4458,7 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 .season-section-red-bar {
 	width: 4px;
 	height: 22px;
-	background: #e50914;
+	background: var(--nova-accent, #00d26a);
 	border-radius: 2px;
 }
 
@@ -4547,9 +4545,7 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	position: absolute;
 	top: 8px;
 	left: 8px;
-	background: rgba(0, 0, 0, 0.75);
-	backdrop-filter: blur(6px);
-	-webkit-backdrop-filter: blur(6px);
+	background: rgba(10, 10, 14, 0.84);
 	color: #ffffff;
 	font-size: 11px;
 	font-weight: 700;
@@ -4565,9 +4561,7 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	position: absolute;
 	bottom: 8px;
 	right: 8px;
-	background: rgba(0, 0, 0, 0.75);
-	backdrop-filter: blur(6px);
-	-webkit-backdrop-filter: blur(6px);
+	background: rgba(10, 10, 14, 0.84);
 	color: #cbd5e1;
 	font-size: 11px;
 	font-weight: 600;
@@ -4584,7 +4578,7 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	width: 22px;
 	height: 22px;
 	border-radius: 50%;
-	background: #22c55e;
+	background: var(--nova-accent, #00d26a);
 	color: #ffffff;
 	display: flex;
 	align-items: center;
@@ -4626,9 +4620,7 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	width: 44px;
 	height: 44px;
 	border-radius: 50%;
-	background: rgba(255, 255, 255, 0.22);
-	backdrop-filter: blur(12px);
-	-webkit-backdrop-filter: blur(12px);
+	background: rgba(20, 20, 28, 0.82);
 	border: 1px solid rgba(255, 255, 255, 0.4);
 	color: #ffffff;
 	display: flex;
@@ -4782,9 +4774,9 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 }
 
 .episode-btn.is-active-played {
-	color: #22c55e !important;
-	border-color: rgba(34, 197, 94, 0.4) !important;
-	background: rgba(34, 197, 94, 0.15) !important;
+	color: var(--nova-accent, #00d26a) !important;
+	border-color: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.4) !important;
+	background: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.15) !important;
 }
 
 /* ==========================================================================
@@ -5248,9 +5240,9 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 }
 
 .episode-icon-btn.is-active-played {
-	color: #22c55e !important;
-	border-color: rgba(34, 197, 94, 0.5) !important;
-	background: rgba(34, 197, 94, 0.15) !important;
+	color: var(--nova-accent, #00d26a) !important;
+	border-color: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.5) !important;
+	background: rgba(var(--nova-accent-rgb, 0, 210, 106), 0.15) !important;
 }
 
 /* Episode Overview */
@@ -5395,27 +5387,23 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	position: absolute;
 	top: 6px;
 	left: 6px;
-	background: rgba(0, 0, 0, 0.75);
+	background: rgba(10, 10, 14, 0.84);
 	color: #ffffff;
 	font-size: 10.5px;
 	font-weight: 700;
 	padding: 2px 6px;
 	border-radius: 4px;
-	backdrop-filter: blur(4px);
-	-webkit-backdrop-filter: blur(4px);
 }
 
 .ep-carousel-duration {
 	position: absolute;
 	bottom: 6px;
 	right: 6px;
-	background: rgba(0, 0, 0, 0.75);
+	background: rgba(10, 10, 14, 0.84);
 	color: #cbd5e1;
 	font-size: 10px;
 	padding: 1px 5px;
 	border-radius: 4px;
-	backdrop-filter: blur(4px);
-	-webkit-backdrop-filter: blur(4px);
 }
 
 .ep-carousel-current-tag {
@@ -5529,7 +5517,7 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	position: relative !important;
 	overflow: hidden !important;
 	border-radius: var(--abyss-radius, 12px) !important;
-	will-change: width, transform;
+	will-change: transform;
 	contain: layout paint;
 	transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease !important;
 }
@@ -5897,4 +5885,57 @@ html.jmp-hero-mpv-active .collection-movies-section {
 		content-visibility: auto;
 		contain-intrinsic-size: auto 154px;
 	}
+}
+
+/* ==========================================================================
+   NOVA LITE MODE (HIGH-SPECIFICITY DETAILS & VIDEO PLAYER OVERRIDES)
+   ========================================================================== */
+html.nova-lite-mode body #videoOsdPage .btnHeaderExit,
+html.nova-lite-mode body #videoOsdPage .btnCast,
+html.nova-lite-mode body #videoOsdPage .btnSyncPlay,
+html.nova-lite-mode body #videoOsdPage .btnPause,
+html.nova-lite-mode body .videoOsdHeader .btnHeaderExit,
+html.nova-lite-mode body .videoOsdHeader .btnCast,
+html.nova-lite-mode body .videoOsdHeader .btnSyncPlay,
+html.nova-lite-mode body .headerBackButton,
+html.nova-lite-mode body .abyss-hud-pill,
+html.nova-lite-mode body .abyss-ripple-circle-box,
+html.nova-lite-mode body .abyss-mobile-header-popup .headerButton,
+html.nova-lite-mode body .abyss-card-trailer-btn,
+html.nova-lite-mode body .movie-gallery-modal,
+html.nova-lite-mode body .gallery-modal-close,
+html.nova-lite-mode body .gallery-modal-btn,
+html.nova-lite-mode body .hero-play-btn {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+}
+
+html.nova-lite-mode body #videoOsdPage .btnHeaderExit,
+html.nova-lite-mode body #videoOsdPage .btnCast,
+html.nova-lite-mode body #videoOsdPage .btnSyncPlay,
+html.nova-lite-mode body .headerBackButton,
+html.nova-lite-mode body .abyss-mobile-header-popup .headerButton {
+	background: rgba(20, 20, 28, 0.88) !important;
+}
+
+html.nova-lite-mode body .abyss-hud-pill {
+	background: rgba(15, 16, 21, 0.96) !important;
+}
+
+html.nova-lite-mode body .movie-logo-img,
+html.nova-lite-mode body .person-hero-img,
+html.nova-lite-mode body .abyss-card-trailer-logo,
+html.nova-lite-mode body .hero-play-btn {
+	filter: none !important;
+	-webkit-filter: none !important;
+}
+
+html.nova-lite-mode body .person-action-btn,
+html.nova-lite-mode body .season-pill-link,
+html.nova-lite-mode body .episode-btn,
+html.nova-lite-mode body .card.abyss-card-morph-active,
+html.nova-lite-mode body .card.abyss-card-morph-active > .cardBox,
+html.nova-lite-mode body .card.abyss-card-morph-active .cardScalable {
+	transition: none !important;
+	will-change: auto !important;
 }

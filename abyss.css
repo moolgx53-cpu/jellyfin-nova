@@ -5,7 +5,9 @@
     font-family: 'Material Icons Round';
     font-style: normal;
     font-weight: 400;
-    src: url(https://cdn.jsdelivr.net/npm/material-icons@1.13.12/iconfont/material-icons-round.woff2) format('woff2');
+    font-display: swap;
+    src: url('material-icons-round.woff2') format('woff2'),
+         url(https://cdn.jsdelivr.net/npm/material-icons@1.13.12/iconfont/material-icons-round.woff2) format('woff2');
 }
 
 /* Force rendering on icon elements across the theme */
@@ -58,8 +60,6 @@
 
 
 /* 3. BASE / GLOBAL */
-
-#reactRoot {}
 
 @supports (scrollbar-gutter: stable) {
     #reactRoot {
@@ -1098,514 +1098,7 @@ footer {
 }
 
 
-/* ==========================================================================
-   EXACT VIDEO PLAYER RE-DESIGN - COMPACT MODE & PRECISE ICON ORDERING
-   ========================================================================== */
-
-/* 1. TOP HEADER GRADIENT OVERLAY & TRANSLUCENT BUTTONS */
-#videoOsdPage .videoOsdHeader,
-.videoOsdHeader,
-.videoOsHeader,
-.osdHeader {
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 70%, transparent 100%) !important;
-    padding: 12px 20px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    z-index: 10000 !important;
-}
-
-/* Translucent Circular Top Header Buttons (SyncPlay, Cast, Exit) in Video Player */
-#videoOsdPage .btnHeaderExit,
-#videoOsdPage .btnCast,
-#videoOsdPage .btnSyncPlay,
-.videoOsdHeader .btnHeaderExit,
-.videoOsdHeader .btnCast,
-.videoOsdHeader .btnSyncPlay {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    border-radius: 50% !important;
-    background: rgba(255, 255, 255, 0.15) !important;
-    backdrop-filter: blur(16px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
-    color: #ffffff !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 4px !important;
-    padding: 0 !important;
-    transition: transform 0.18s ease, background 0.18s ease !important;
-}
-
-#videoOsdPage .btnHeaderExit:active,
-#videoOsdPage .btnCast:active,
-#videoOsdPage .btnSyncPlay:active {
-    transform: scale(0.92) !important;
-}
-
-/* COMPACT TOP HEADER (ONLY DURING VIDEO PLAYBACK) */
-#videoOsdPage .videoOsdHeader,
-#videoOsdPage .skinHeader,
-.videoOsdHeader,
-.skinHeader.osdHeader,
-body.abyss-video-playing .skinHeader {
-    padding: 6px 14px !important;
-    transform-origin: top center !important;
-    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease !important;
-}
-
-/* Hide Top Bar (.skinHeader) in sync with Video Player OSD when OSD hides */
-.skinHeader.osdHeader-hidden,
-header.skinHeader.osdHeader-hidden,
-div.skinHeader.osdHeader-hidden,
-body.layout-desktop .skinHeader.osdHeader-hidden,
-body.layout-tv .skinHeader.osdHeader-hidden,
-body.layout-mobile .skinHeader.osdHeader-hidden,
-body.abyss-video-playing .skinHeader.osdHeader-hidden,
-body.abyss-video-playing .skinHeader.hide,
-body.abyss-osd-hidden .skinHeader,
-body.layout-desktop.abyss-osd-hidden .skinHeader,
-body.layout-tv.abyss-osd-hidden .skinHeader,
-body.layout-mobile.abyss-osd-hidden .skinHeader,
-#videoOsdPage .videoOsdHeader.osdHeader-hidden,
-#videoOsdPage .videoOsdHeader.hide,
-.videoOsdHeader.osdHeader-hidden,
-.videoOsdHeader.hide {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    transform: translateY(-24px) !important;
-    -webkit-transform: translateY(-24px) !important;
-}
-
-#videoOsdPage .osdTitle,
-#videoOsdPage .headerTitle,
-.videoOsdHeader .osdTitle,
-.videoOsdHeader .headerTitle {
-    font-size: 14px !important;
-    font-weight: 600 !important;
-}
-
-
-/* 2. BOTTOM FLOATING CONTROLS PILL CONTAINER - COMPACT MODE */
-#videoOsdPage .videoOsdBottom,
-.videoOsdBottom {
-    display: block !important;
-    position: absolute !important;
-    bottom: 20px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    width: calc(100% - 48px) !important;
-    max-width: 900px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    z-index: 10000 !important;
-    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease !important;
-    pointer-events: none !important;
-}
-
-#videoOsdPage .videoOsdBottom.videoOsdBottom-hidden,
-.videoOsdBottom.videoOsdBottom-hidden,
-#videoOsdPage .videoOsdBottom.osd-hidden,
-.videoOsdBottom.osd-hidden,
-#videoOsdPage .videoOsdBottom.hide,
-.videoOsdBottom.hide {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    transform: translate(-50%, 30px) !important;
-}
-
-#videoOsdPage .videoOsdBottom .osdControls,
-.videoOsdBottom .osdControls,
-.osdControls {
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    display: flex !important;
-    justify-content: center !important;
-    pointer-events: none !important;
-}
-
-/* ABSOLUTE PRECISE CLONE OF REFERENCE IMAGE */
-.abyss-custom-osd-bar {
-    background: #0f1015 !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    border-radius: 20px !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8) !important;
-    pointer-events: auto !important;
-    padding: 12px 24px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 10px !important;
-    width: 100% !important;
-    max-width: 920px !important;
-    box-sizing: border-box !important;
-    margin: 0 auto !important;
-}
-
-#videoOsdPage .videoOsdBottom.videoOsdBottom-hidden .abyss-custom-osd-bar,
-.videoOsdBottom.videoOsdBottom-hidden .abyss-custom-osd-bar,
-#videoOsdPage .videoOsdBottom.hide .abyss-custom-osd-bar,
-.videoOsdBottom.hide .abyss-custom-osd-bar {
-    pointer-events: none !important;
-}
-
-.abyss-seekbar-container {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    width: 100% !important;
-}
-
-.abyss-time-curr,
-.abyss-time-rem {
-    color: #ffffff !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    font-family: system-ui, -apple-system, sans-serif !important;
-    min-width: 45px !important;
-}
-
-.abyss-time-rem {
-    text-align: right !important;
-}
-
-.abyss-seekbar-track {
-    position: relative !important;
-    flex: 1 !important;
-    height: 4px !important;
-    background: rgba(255, 255, 255, 0.22) !important;
-    border-radius: 4px !important;
-    display: flex !important;
-    align-items: center !important;
-    touch-action: none !important;
-}
-
-.abyss-seekbar-fill {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    height: 100% !important;
-    background: var(--nova-accent, #00d26a) !important;
-    border-radius: 4px !important;
-    pointer-events: none !important;
-}
-
-.abyss-seekbar-knob {
-    position: absolute !important;
-    width: 12px !important;
-    height: 12px !important;
-    background: var(--nova-accent, #00d26a) !important;
-    border: 2px solid #ffffff !important;
-    border-radius: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    top: 50% !important;
-    box-shadow: 0 0 10px var(--nova-accent, #00d26a), 0 0 4px var(--nova-accent, #00d26a) !important;
-    pointer-events: none !important;
-}
-
-.abyss-seekbar-input {
-    position: absolute !important;
-    width: 100% !important;
-    height: 24px !important;
-    top: -10px !important;
-    left: 0 !important;
-    opacity: 0 !important;
-    cursor: pointer !important;
-    margin: 0 !important;
-    z-index: 10 !important;
-    touch-action: none !important;
-    pointer-events: auto !important;
-}
-
-/* Volume Slider in Player OSD */
-.abyss-vol-slider-wrap {
-    position: relative !important;
-    width: 76px !important;
-    height: 26px !important;
-    background: transparent !important;
-    border-radius: 4px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    cursor: pointer !important;
-    touch-action: none !important;
-    user-select: none !important;
-    -webkit-user-select: none !important;
-    margin-left: 2px !important;
-}
-
-.abyss-vol-slider-wrap::before {
-    content: "" !important;
-    position: absolute !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: 50% !important;
-    height: 4px !important;
-    transform: translateY(-50%) !important;
-    background: rgba(255, 255, 255, 0.24) !important;
-    border-radius: 4px !important;
-    pointer-events: none !important;
-}
-
-.abyss-vol-fill {
-    position: absolute !important;
-    left: 0 !important;
-    top: 50% !important;
-    height: 4px !important;
-    transform: translateY(-50%) !important;
-    background: #0284c7 !important;
-    border-radius: 4px !important;
-    pointer-events: none !important;
-}
-
-.abyss-vol-knob {
-    position: absolute !important;
-    width: 12px !important;
-    height: 12px !important;
-    background: #0284c7 !important;
-    border: 2px solid #ffffff !important;
-    border-radius: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    top: 50% !important;
-    box-shadow: 0 0 8px #0284c7, 0 0 4px rgba(0, 0, 0, 0.5) !important;
-    pointer-events: none !important;
-    transition: transform 0.12s ease !important;
-}
-
-.abyss-vol-slider-wrap:hover .abyss-vol-knob {
-    transform: translate(-50%, -50%) scale(1.18) !important;
-}
-
-.abyss-vol-input {
-    position: absolute !important;
-    width: 100% !important;
-    height: 100% !important;
-    top: 0 !important;
-    left: 0 !important;
-    opacity: 0 !important;
-    cursor: pointer !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    z-index: 10 !important;
-    touch-action: none !important;
-    pointer-events: auto !important;
-}
-
-.abyss-controls-row {
-    position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-}
-
-.abyss-grp-left,
-.abyss-grp-right {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    z-index: 1 !important;
-}
-
-.abyss-grp-center {
-    position: absolute !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    z-index: 2 !important;
-}
-
-/* Conceal duplicate native OSD elements visually while keeping them live in DOM for programmatic interaction */
-html:not(.nova-native-osd) #videoOsdPage .videoOsdBottom>*:not(.osdControls):not(.abyss-custom-osd-bar),
-html:not(.nova-native-osd) .videoOsdBottom>*:not(.osdControls):not(.abyss-custom-osd-bar),
-html:not(.nova-native-osd) #videoOsdPage .osdControls>*:not(.abyss-custom-osd-bar),
-html:not(.nova-native-osd) .videoOsdBottom .osdControls>*:not(.abyss-custom-osd-bar),
-html:not(.nova-native-osd) .videoOsdBottom .sliderContainer,
-html:not(.nova-native-osd) .videoOsdBottom .videoOsdPositionContainer,
-html:not(.nova-native-osd) .videoOsdBottom .osdMediaStatus,
-html:not(.nova-native-osd) .videoOsdBottom .videoOsdVolumeSliderContainer,
-html:not(.nova-native-osd) .videoOsdBottom .volumeSliderContainer,
-html:not(.nova-native-osd) .videoOsdBottom .videoOsdText,
-html:not(.nova-native-osd) .videoOsdBottom .videoOsdBottom-body,
-html:not(.nova-native-osd) .videoOsdBottom .videoOsdBottomButtons,
-html:not(.nova-native-osd) .videoOsdBottom .osdControls .buttons,
-html:not(.nova-native-osd) .videoOsdBottom .osdControls .slider,
-html:not(.nova-native-osd) .videoOsdBottom .osdControls .center,
-html:not(.nova-native-osd) .videoOsdBottom .osdControls .left,
-html:not(.nova-native-osd) .videoOsdBottom .osdControls .right,
-html:not(.nova-native-osd) .videoOsdBottom .btnPause,
-html:not(.nova-native-osd) .videoOsdBottom .btnPlay,
-html:not(.nova-native-osd) .videoOsdBottom .btnPreviousTrack,
-html:not(.nova-native-osd) .videoOsdBottom .btnNextTrack,
-html:not(.nova-native-osd) .videoOsdBottom .btnRewind,
-html:not(.nova-native-osd) .videoOsdBottom .btnFastForward {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    border: 0 !important;
-    opacity: 0 !important;
-    pointer-events: auto !important;
-}
-
-/* MOBILE APP RESPONSIVE OPTIMIZATION FOR VIDEO PLAYER OSD */
-@media (max-width: 600px) {
-    .abyss-custom-osd-bar {
-        padding: 8px 12px !important;
-        border-radius: 16px !important;
-        gap: 6px !important;
-    }
-
-    .abyss-grp-left .abyss-vol-slider-wrap {
-        display: none !important;
-    }
-
-    .abyss-grp-left,
-    .abyss-grp-right {
-        gap: 4px !important;
-    }
-
-    .abyss-grp-center {
-        gap: 4px !important;
-    }
-
-    .abyss-btn {
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px !important;
-        min-height: 28px !important;
-    }
-
-    .abyss-btn-playpause-circle {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        margin: 0 2px !important;
-    }
-
-    .abyss-btn svg {
-        width: 15px !important;
-        height: 15px !important;
-    }
-
-    .abyss-time-curr,
-    .abyss-time-rem {
-        font-size: 11px !important;
-        min-width: 36px !important;
-    }
-}
-
-/* SINGLE TOP-CENTER GLASSMORPHIC HUD PILL FOR GESTURES */
-.abyss-gesture-hud {
-    position: fixed !important;
-    top: 60px !important;
-    left: 50% !important;
-    transform: translateX(-50%) translateY(-10px) scale(0.95) !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    z-index: 1000000 !important;
-    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s !important;
-}
-
-.abyss-gesture-hud.abyss-hud-visible {
-    opacity: 1 !important;
-    visibility: visible !important;
-    transform: translateX(-50%) translateY(0) scale(1) !important;
-}
-
-.abyss-hud-pill {
-    background: rgba(15, 16, 21, 0.92) !important;
-    backdrop-filter: blur(24px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    border-radius: 30px !important;
-    padding: 10px 22px !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75) !important;
-    color: #ffffff !important;
-    font-family: system-ui, -apple-system, sans-serif !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    white-space: nowrap !important;
-}
-
-.abyss-hud-pill .abyss-hud-icon-wrap {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 28px !important;
-    height: 28px !important;
-    color: var(--nova-accent, #00d26a) !important;
-}
-
-.abyss-hud-pill .abyss-hud-icon-wrap svg {
-    width: 22px !important;
-    height: 22px !important;
-    fill: currentColor !important;
-}
-
-.abyss-hud-bar-bg {
-    width: 100px !important;
-    height: 5px !important;
-    background: rgba(255, 255, 255, 0.2) !important;
-    border-radius: 4px !important;
-    overflow: hidden !important;
-    position: relative !important;
-}
-
-.abyss-hud-bar-fill {
-    height: 100% !important;
-    background: var(--nova-accent, #00d26a) !important;
-    width: 0%;
-    border-radius: 4px !important;
-    transition: width 0.05s linear !important;
-}
-
-.abyss-hud-val-text {
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    min-width: 42px !important;
-    text-align: right !important;
-    color: #ffffff !important;
-}
-
-.abyss-hud-seek-info {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-}
-
-.abyss-hud-seek-delta {
-    color: var(--nova-accent, #00d26a) !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-}
+/* Video Player OSD & Gesture HUD styles are served authoritatively from movie-details.css */
 
 /* DEDICATED BRIGHTNESS OVERLAY FOR MOBILE & DESKTOP VIDEO PLAYER */
 .abyss-brightness-overlay {
@@ -1631,443 +1124,6 @@ html:not(.nova-native-osd) .videoOsdBottom .btnFastForward {
     width: 100% !important;
     height: 100% !important;
     z-index: 10 !important;
-}
-
-/* RIPPLE DOUBLE TAP ANIMATION */
-.abyss-gesture-ripple-container {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    pointer-events: none !important;
-    z-index: 999999 !important;
-}
-
-.abyss-ripple-circle-box {
-    position: absolute !important;
-    top: 50% !important;
-    transform: translateY(-50%) scale(0.6) !important;
-    width: 90px !important;
-    height: 90px !important;
-    background: rgba(255, 255, 255, 0.15) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    border-radius: 50% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    color: #ffffff !important;
-    gap: 4px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    opacity: 0 !important;
-    transition: transform 0.4s ease-out, opacity 0.4s ease-out !important;
-    pointer-events: none !important;
-}
-
-.abyss-ripple-circle-box.abyss-ripple-active {
-    transform: translateY(-50%) scale(1.1) !important;
-    opacity: 1 !important;
-}
-
-.abyss-ripple-left-pos {
-    left: 12% !important;
-}
-
-.abyss-ripple-right-pos {
-    right: 12% !important;
-}
-
-.abyss-btn {
-    background: transparent !important;
-    border: none !important;
-    outline: none !important;
-    color: rgba(255, 255, 255, 0.9) !important;
-    width: 32px !important;
-    height: 32px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    padding: 0 !important;
-    border-radius: 50% !important;
-    transition: transform 0.15s ease, color 0.15s ease, opacity 0.15s ease !important;
-}
-
-.abyss-btn:hover {
-    color: #ffffff !important;
-    transform: scale(1.12) !important;
-}
-
-.abyss-btn-playpause-circle {
-    width: 42px !important;
-    height: 42px !important;
-    border-radius: 50% !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
-    background: rgba(255, 255, 255, 0.12) !important;
-    color: #ffffff !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    margin: 0 6px !important;
-    transition: transform 0.15s ease, background 0.15s ease !important;
-}
-
-.abyss-btn-playpause-circle:hover {
-    background: rgba(255, 255, 255, 0.25) !important;
-    transform: scale(1.08) !important;
-}
-
-/* FLOATING PILL CONTAINER */
-.abyss-pill-container {
-    background: #0f1015 !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.75) !important;
-    padding: 10px 20px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    width: 100% !important;
-    max-width: 900px !important;
-    box-sizing: border-box !important;
-}
-
-/* ROW 1: SEEKBAR & TIME TEXTS */
-.abyss-seekbar-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-    gap: 12px !important;
-}
-
-.abyss-time-text,
-.videoOsdBottom .osdPositionText,
-.videoOsdBottom .osdDurationText {
-    color: #ffffff !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    font-family: system-ui, -apple-system, sans-serif !important;
-    min-width: 45px !important;
-}
-
-/* NEON GREEN SEEKBAR KNOB & TRACK */
-.videoOsdBottom paper-slider,
-.videoOsdBottom .sliderContainer {
-    flex: 1 !important;
-    height: 12px !important;
-    display: flex !important;
-    align-items: center !important;
-}
-
-.videoOsdBottom .paper-slider-lower-container,
-.videoOsdBottom .sliderProgress,
-.videoOsdBottom .mdl-slider-background-lower {
-    background: var(--nova-accent, #00d26a) !important;
-    /* Neon Green */
-    border-radius: 4px !important;
-}
-
-.videoOsdBottom .sliderKnobInner,
-.videoOsdBottom .mdl-slider-knob {
-    background: var(--nova-accent, #00d26a) !important;
-    border: 2px solid #ffffff !important;
-    box-shadow: 0 0 10px var(--nova-accent, #00d26a), 0 0 4px rgba(0, 0, 0, 0.5) !important;
-    width: 12px !important;
-    height: 12px !important;
-    border-radius: 50% !important;
-}
-
-/* ROW 2: BUTTONS ROW (3 GROUPS) */
-.abyss-buttons-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-}
-
-.abyss-group-left {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-}
-
-.abyss-group-center {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex: 1 !important;
-    gap: 8px !important;
-}
-
-.abyss-group-right {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-}
-
-/* GENERIC BUTTONS STYLING */
-.abyss-buttons-row button,
-.abyss-buttons-row .paper-icon-button-light {
-    color: #ffffff !important;
-    background: transparent !important;
-    border: none !important;
-    outline: none !important;
-    width: 32px !important;
-    height: 32px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 50% !important;
-    transition: transform 0.15s ease, opacity 0.15s ease !important;
-    opacity: 0.9 !important;
-}
-
-.abyss-buttons-row button:hover {
-    opacity: 1 !important;
-    transform: scale(1.08) !important;
-}
-
-/* CENTRAL CIRCLE PLAY/PAUSE BUTTON */
-.abyss-group-center .btnPause,
-.abyss-group-center .btnPlayPause,
-.abyss-group-center button[data-action="pause"],
-.abyss-group-center button[data-action="play"] {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
-    border-radius: 50% !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-    /* Circle border ring */
-    background: rgba(255, 255, 255, 0.12) !important;
-    margin: 0 4px !important;
-    opacity: 1 !important;
-}
-
-/* BRIGHT BLUE VOLUME KNOB & TRACK */
-.abyss-group-left .volumeSliderContainer,
-.abyss-group-left .osdVolumeSliderContainer {
-    width: 60px !important;
-}
-
-.abyss-group-left .volumeSliderContainer .paper-slider-lower-container,
-.abyss-group-left .osdVolumeSliderContainer .sliderProgress {
-    background: #0284c7 !important;
-    /* Blue Volume Bar */
-}
-
-.abyss-group-left .volumeSliderContainer .sliderKnobInner {
-    background: #0284c7 !important;
-    box-shadow: 0 0 6px #0284c7 !important;
-}
-
-/* Generic OSD Button Styles inside bottom pill */
-.videoOsdBottom button,
-.videoOsdBottom .paper-icon-button-light,
-.videoOsdBottom .osdControlButton {
-    color: #ffffff !important;
-    background: transparent !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 50% !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 1px !important;
-    padding: 0 !important;
-    transition: transform 0.15s ease, opacity 0.15s ease !important;
-    opacity: 0.9 !important;
-}
-
-.videoOsdBottom button:hover,
-.videoOsdBottom .paper-icon-button-light:hover {
-    opacity: 1 !important;
-    background: rgba(255, 255, 255, 0.1) !important;
-}
-
-.videoOsdBottom button:active {
-    transform: scale(0.9) !important;
-}
-
-/* LEFT GROUP ORDER (Matching screenshot: Heart, CC, Music, Volume) */
-.videoOsdBottom .btnFavorite,
-.videoOsdBottom .btnFavoriteToggle {
-    order: 10 !important;
-}
-
-.abyss-btn-fav.is-favorite {
-    color: #e50914 !important;
-}
-
-.abyss-btn-fav.is-favorite svg {
-    fill: #e50914 !important;
-    color: #e50914 !important;
-    filter: drop-shadow(0 0 6px rgba(229, 9, 20, 0.6)) !important;
-}
-
-.videoOsdBottom .btnSubtitles,
-.videoOsdBottom .btnAudioSubtitles {
-    order: 11 !important;
-}
-
-.videoOsdBottom .btnAudio,
-.videoOsdBottom .btnAudioTracks {
-    order: 12 !important;
-}
-
-.videoOsdBottom .volumeButton,
-.videoOsdBottom .btnVolume {
-    order: 13 !important;
-}
-
-.videoOsdBottom .osdVolumeSliderContainer,
-.videoOsdBottom .volumeSliderContainer {
-    order: 14 !important;
-    width: 60px !important;
-}
-
-.videoOsdBottom .volumeSliderContainer .paper-slider-lower-container,
-.videoOsdBottom .osdVolumeSliderContainer .sliderProgress {
-    background: #0284c7 !important;
-    /* Blue volume indicator matching screenshot! */
-}
-
-.videoOsdBottom .volumeSliderContainer .sliderKnobInner {
-    background: #0284c7 !important;
-}
-
-/* CENTER PLAYBACK GROUP ORDER (Prev, Rewind 10, Fast Rewind, PLAY/PAUSE RING, Fast Forward, Forward 10, Next) */
-.videoOsdBottom .btnPreviousTrack,
-.videoOsdBottom .btnPrevious {
-    order: 20 !important;
-}
-
-.videoOsdBottom .btnRewind,
-.videoOsdBottom .btnRewind10,
-.videoOsdBottom .btnRewind30 {
-    order: 21 !important;
-}
-
-.videoOsdBottom .btnFastRewind {
-    order: 22 !important;
-}
-
-/* CENTRAL PLAY/PAUSE CIRCLE RING BUTTON (MATCHING SCREENSHOT) */
-#videoOsdPage .btnPause,
-#videoOsdPage .btnPlayPause,
-.videoOsdBottom .btnPause,
-.videoOsdBottom .btnPlayPause,
-.videoOsdBottom button.btnPause,
-.videoOsdBottom button.btnPlayPause {
-    order: 23 !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    border-radius: 50% !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-    /* Distinct white circle ring from screenshot! */
-    background: rgba(255, 255, 255, 0.12) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 6px !important;
-    opacity: 1 !important;
-}
-
-#videoOsdPage .btnPause:hover,
-#videoOsdPage .btnPlayPause:hover,
-.videoOsdBottom .btnPause:hover,
-.videoOsdBottom .btnPlayPause:hover {
-    background: rgba(255, 255, 255, 0.25) !important;
-    border-color: #ffffff !important;
-    transform: scale(1.05) !important;
-}
-
-.videoOsdBottom .btnFastForward {
-    order: 24 !important;
-}
-
-.videoOsdBottom .btnFastForward10,
-.videoOsdBottom .btnFastForward30,
-.videoOsdBottom .btnForward {
-    order: 25 !important;
-}
-
-.videoOsdBottom .btnNextTrack,
-.videoOsdBottom .btnNext {
-    order: 26 !important;
-}
-
-/* RIGHT GROUP ORDER (PiP, Fullscreen, Settings, Display/Cast) */
-.videoOsdBottom .btnPip,
-.videoOsdBottom .btnPictureInPicture {
-    order: 30 !important;
-}
-
-.videoOsdBottom .btnFullscreen,
-.videoOsdBottom .btnToggleFullscreen {
-    order: 31 !important;
-}
-
-.videoOsdBottom .btnSettings,
-.videoOsdBottom .btnOsdSettings,
-.videoOsdBottom .btnVideoOsdSettings {
-    order: 32 !important;
-}
-
-.videoOsdBottom .btnAspectRatio,
-.videoOsdBottom .btnQuality,
-.videoOsdBottom .btnDisplay {
-    order: 33 !important;
-}
-
-
-/* 5. MOBILE ADAPTATIONS */
-@media screen and (max-width: 50em) {
-
-    #videoOsdPage .videoOsdBottom,
-    .videoOsdBottom {
-        width: calc(100% - 16px) !important;
-        bottom: 12px !important;
-    }
-
-    #videoOsdPage .videoOsdBottom .osdControls,
-    .videoOsdBottom .osdControls {
-        padding: 6px 10px !important;
-        border-radius: 14px !important;
-    }
-
-    .videoOsdBottom button,
-    .videoOsdBottom .paper-icon-button-light {
-        width: 26px !important;
-        height: 26px !important;
-        margin: 0 0.5px !important;
-    }
-
-    #videoOsdPage .btnPause,
-    #videoOsdPage .btnPlayPause,
-    .videoOsdBottom .btnPause,
-    .videoOsdBottom .btnPlayPause {
-        width: 32px !important;
-        height: 32px !important;
-        min-width: 32px !important;
-        min-height: 32px !important;
-        margin: 0 3px !important;
-    }
 }
 
 .detailLogo {
@@ -2560,120 +1616,7 @@ body>.dialog,
     }
 }
 
-/* GALLERY LIGHTBOX MODAL STYLES */
-.movie-gallery-modal {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    z-index: 9999999 !important;
-    background: rgba(0, 0, 0, 0.92) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 24px !important;
-}
-
-.gallery-modal-close {
-    position: absolute !important;
-    top: 20px !important;
-    right: 28px !important;
-    z-index: 1000000 !important;
-    cursor: pointer !important;
-    color: #ffffff !important;
-    font-size: 24px !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
-    width: 44px !important;
-    height: 44px !important;
-    border-radius: 50% !important;
-    background: rgba(255, 255, 255, 0.15) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
-    transition: background 0.2s ease, transform 0.2s ease !important;
-}
-
-.gallery-modal-btn {
-    position: absolute !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    z-index: 1000000 !important;
-    cursor: pointer !important;
-    color: #ffffff !important;
-    font-size: 24px !important;
-    user-select: none !important;
-    background: rgba(255, 255, 255, 0.15) !important;
-    width: 48px !important;
-    height: 48px !important;
-    border-radius: 50% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6) !important;
-    transition: background 0.2s ease, transform 0.2s ease !important;
-}
-
-.gallery-modal-prev {
-    left: 24px !important;
-}
-
-.gallery-modal-next {
-    right: 24px !important;
-}
-
-.gallery-modal-img-wrap {
-    max-width: 92vw !important;
-    max-height: 88vh !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.gallery-modal-img-wrap img {
-    max-width: 100% !important;
-    max-height: 88vh !important;
-    object-fit: contain !important;
-    border-radius: 12px !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9) !important;
-}
-
-/* MOBILE RESPONSIVE LIGHTBOX BUTTONS (Compact Arrows & Close X) */
-@media (max-width: 768px) {
-    .movie-gallery-modal {
-        padding: 12px !important;
-    }
-
-    .gallery-modal-close {
-        top: 12px !important;
-        right: 12px !important;
-        width: 32px !important;
-        height: 32px !important;
-        font-size: 16px !important;
-        background: rgba(0, 0, 0, 0.4) !important;
-        backdrop-filter: blur(8px) !important;
-    }
-
-    .gallery-modal-btn {
-        width: 34px !important;
-        height: 34px !important;
-        font-size: 16px !important;
-        background: rgba(0, 0, 0, 0.4) !important;
-        backdrop-filter: blur(8px) !important;
-    }
-
-    .gallery-modal-prev {
-        left: 8px !important;
-    }
-
-    .gallery-modal-next {
-        right: 8px !important;
-    }
-}
+/* Gallery Lightbox Modal styles are served authoritatively from movie-details.css */
 
 .editServerLibraryModal,
 .editLibraryModal {
@@ -3102,19 +2045,18 @@ body>.dialog,
     color: rgba(255, 255, 255, 0.9) !important;
 }
 
-/* Form Inputs */
-#homeScreenPreferencesPage,
-#languagePreferencesPage {
-    & form {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
+/* Form Inputs (flattened for Chromium 83 / Qt5WebEngine compatibility) */
+#homeScreenPreferencesPage form,
+#languagePreferencesPage form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
 
-    & .button-submit {
-        width: 97%;
-        align-self: center !important;
-    }
+#homeScreenPreferencesPage .button-submit,
+#languagePreferencesPage .button-submit {
+    width: 97%;
+    align-self: center !important;
 }
 
 #quickConnectPreferencesPage .inputContainer {
@@ -4087,25 +3029,30 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
     .mainDrawer,
     .toast,
     .emby-tabs-slider,
-    .readOnlyContent .verticalSection,
     .button-submit,
     .upNextContainer,
     .selectionCommandsPanel,
     .playerStats-stats,
     .appfooter {
-        backdrop-filter: blur(15px) !important;
-        background-color: rgba(var(--abyss-glass-tint), 0.69) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        background-color: rgba(var(--abyss-glass-tint), 0.72) !important;
+    }
+
+    .readOnlyContent .verticalSection {
+        background-color: rgba(var(--abyss-glass-tint), 0.78) !important;
     }
 
     .raised.cancel.block.btnForgotPassword.emby-button,
     .btnQuick,
-    .pageTitle,
-    .headerButton {
-        backdrop-filter: blur(15px) !important;
+    .pageTitle {
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
     }
 
     #dashboardPage .backgroundProgress>div {
         backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
     }
 
     .indicator {
@@ -4125,7 +3072,7 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
     }
 
     body.abyss-now-playing .backgroundContainer.withBackdrop {
-        backdrop-filter: blur(15px);
+        background-color: rgba(8, 8, 12, 0.72);
     }
 }
 
@@ -4250,9 +3197,7 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
 }
 
 .mainDrawer {
-    transition: transform 0.18s var(--abyss-ease-snappy),
-        left 0.18s var(--abyss-ease-snappy),
-        width 0.18s var(--abyss-ease-snappy) !important;
+    transition: transform 0.18s var(--abyss-ease-snappy) !important;
 }
 
 /* Favourite button heart animation — all contexts */
@@ -4345,7 +3290,6 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
 /* ==========================================================================
    UNIVERSAL REMOVAL OF BROWSER FOCUS OUTLINES & SELECTION RINGS
    ========================================================================== */
-*,
 *:focus,
 *:focus-visible,
 button:focus,
@@ -4376,7 +3320,6 @@ a:focus-visible,
 .listItem-border:focus-visible {
     outline: none !important;
     outline-style: none !important;
-    box-shadow: none !important;
     -webkit-tap-highlight-color: transparent !important;
 }
 
@@ -4600,4 +3543,80 @@ body.abyss-item-detail:not(.abyss-video-playing) .videoPlayerContainer {
 .skinHeader button.hide,
 header .headerButton.hide {
     display: none !important;
+}
+
+/* Skip offscreen home row layout/paint work */
+@supports (content-visibility: auto) {
+    .homeSectionsContainer > .verticalSection:nth-child(n+3) {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 320px;
+    }
+}
+
+/* ==========================================================================
+   NOVA LITE MODE (HIGH-SPECIFICITY OVERRIDES FOR SMART TVS & LOW-POWER GPUS)
+   ========================================================================== */
+html.nova-lite-mode *,
+html.nova-lite-mode *::before,
+html.nova-lite-mode *::after,
+html.nova-lite-mode body .headerTabs .emby-tabs-slider,
+html.nova-lite-mode body.abyss-mobile-menu-open .abyss-mobile-header-popup,
+html.nova-lite-mode body .abyss-mobile-header-popup .headerButton,
+html.nova-lite-mode body .movie-custom-wrapper .left-btn,
+html.nova-lite-mode body .mainDetailButtons .detailButton,
+html.nova-lite-mode body > .dialogContainer:not(.hide):not(:empty),
+html.nova-lite-mode body .actionSheet,
+html.nova-lite-mode body .contextMenu,
+html.nova-lite-mode body .popup,
+html.nova-lite-mode body .menuHost,
+html.nova-lite-mode body .formDialogFooter,
+html.nova-lite-mode body .mainDrawer,
+html.nova-lite-mode body .appfooter,
+html.nova-lite-mode body .upNextContainer,
+html.nova-lite-mode body .selectionCommandsPanel,
+html.nova-lite-mode body .playerStats-stats,
+html.nova-lite-mode body .raised.cancel.block.btnForgotPassword.emby-button,
+html.nova-lite-mode body #jellyfin-enhanced-panel,
+html.nova-lite-mode body #slides-container .favorite-button,
+html.nova-lite-mode body #slides-container .detail-button {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.nova-lite-mode body .actionSheet,
+html.nova-lite-mode body .contextMenu,
+html.nova-lite-mode body .popup,
+html.nova-lite-mode body .menuHost,
+html.nova-lite-mode body .mainDrawer,
+html.nova-lite-mode body .dialog,
+html.nova-lite-mode body .formDialog,
+html.nova-lite-mode body .upNextContainer,
+html.nova-lite-mode body .appfooter,
+html.nova-lite-mode body .headerTabs .emby-tabs-slider {
+    background-color: rgba(18, 18, 24, 0.95) !important;
+}
+
+html.nova-lite-mode .verticalSection,
+html.nova-lite-mode .ratingbutton-withrating .material-icons.favorite {
+    animation: none !important;
+}
+
+html.nova-lite-mode #itemDetailPage .detailLogo {
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+html.nova-lite-mode .playstatebutton-icon-played::before,
+html.nova-lite-mode .cardOverlayContainer,
+html.nova-lite-mode .cardOverlayButtonIcon,
+html.nova-lite-mode .cardOverlayButton,
+html.nova-lite-mode .paper-icon-button-light,
+html.nova-lite-mode .emby-tab-button,
+html.nova-lite-mode .emby-tab-button-active,
+html.nova-lite-mode .button-flat,
+html.nova-lite-mode .navMenuOption,
+html.nova-lite-mode .listItem,
+html.nova-lite-mode .actionSheetMenuItem,
+html.nova-lite-mode .listItemImage.listItemImage-large.itemAction.lazy {
+    transition: none !important;
 }

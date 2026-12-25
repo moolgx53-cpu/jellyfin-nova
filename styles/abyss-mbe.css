@@ -108,3 +108,16 @@
         display: none;
     }
 }
+
+html.nova-lite-mode #slides-container .favorite-button,
+html.nova-lite-mode #slides-container .detail-button,
+html.nova-lite-mode #slides-container #slide-counter,
+html.nova-lite-mode #slides-container .star-rating-container,
+html.nova-lite-mode #slides-container .critic-rating,
+html.nova-lite-mode #slides-container .age-rating,
+html.nova-lite-mode #slides-container .runTime,
+html.nova-lite-mode #slides-container .date {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(24, 24, 32, 0.92) !important;
+}

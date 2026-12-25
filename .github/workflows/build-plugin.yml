@@ -38,6 +38,11 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
+      - name: Setup Node.js for asset minification
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Determine plugin version
         id: ver
         shell: bash
@@ -53,6 +58,54 @@ jobs:
           echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           echo "Building Jellyfin Nova v$VERSION"
 
+      - name: Minify embedded JS & CSS assets (Chromium 83 compatible)
+        shell: bash
+        run: |
+          npm install --no-save esbuild@0.25.0
+          JS_FILES=(
+            "plugin/Jellyfin.Plugin.Nova/Assets/nova-boot.js"
+            "scripts/spotlight/abyss-state.js"
+            "scripts/spotlight/spotlight.js"
+            "scripts/spotlight/library-banner.js"
+            "scripts/spotlight/movie-details.js"
+          )
+          CSS_FILES=(
+            "abyss.css"
+            "scripts/spotlight/library-banner.css"
+            "scripts/spotlight/movie-details.css"
+            "scripts/spotlight/spotlight.css"
+          )
+
+          for f in "${JS_FILES[@]}"; do
+            ORIG_SIZE=$(wc -c < "$f")
+            ./node_modules/.bin/esbuild "$f" --minify --target=chrome83 --outfile="$f.min"
+            mv "$f.min" "$f"
+            NEW_SIZE=$(wc -c < "$f")
+            echo "Minified JS $f: ${ORIG_SIZE}B -> ${NEW_SIZE}B"
+          done
+
+          for f in "${CSS_FILES[@]}"; do
+            ORIG_SIZE=$(wc -c < "$f")
+            ./node_modules/.bin/esbuild "$f" --minify --target=chrome83 --outfile="$f.min"
+            mv "$f.min" "$f"
+            NEW_SIZE=$(wc -c < "$f")
+            echo "Minified CSS $f: ${ORIG_SIZE}B -> ${NEW_SIZE}B"
+          done
+
+          node - << 'NODE'
+          const fs = require('fs');
+          const esbuild = require('esbuild');
+          const path = 'scripts/spotlight/spotlight.html';
+          const html = fs.readFileSync(path, 'utf8');
+          const origBytes = Buffer.byteLength(html, 'utf8');
+          const minified = html.replace(/<script>([\s\S]*?)<\/script>/, (_, code) => {
+            const res = esbuild.transformSync(code, { loader: 'js', minify: true, target: 'chrome83' });
+            return '<script>' + res.code.trim() + '</script>';
+          });
+          fs.writeFileSync(path, minified, 'utf8');
+          console.log(`Minified inline script in ${path}: ${origBytes}B -> ${Buffer.byteLength(minified, 'utf8')}B`);
+          NODE
+
       - name: Build Jellyfin.Plugin.Nova
         run: |
           dotnet publish plugin/Jellyfin.Plugin.Nova/Jellyfin.Plugin.Nova.csproj \
@@ -61,6 +114,12 @@ jobs:
             -p:AssemblyVersion=${{ steps.ver.outputs.version }} \
             -p:FileVersion=${{ steps.ver.outputs.version }} \
             -o publish
+
+      - name: Restore unminified source assets before git commit
+        shell: bash
+        run: |
+          git checkout -- abyss.css plugin/Jellyfin.Plugin.Nova/Assets/nova-boot.js scripts/spotlight/
+          rm -rf node_modules package.json package-lock.json
 
       - name: Package plugin zip & compute MD5 checksum
         id: pkg
@@ -72,31 +131,26 @@ jobs:
             cp plugin/icon.png dist/pkg/icon.png
           fi
 
-          cat > dist/pkg/meta.json << 'EOF'
-          {
-            "category": "General",
-            "changelog": "__CHANGELOG__",
-            "description": "Cinematic dark UI theme for Jellyfin with Spotlight Hero Banner, Top 10 row, enhanced Media Details, Library Hero Banners, and custom Video Player OSD.",
-            "guid": "7d9a3e54-8b2c-4f1e-9a6d-3c5e8f1b2d4a",
-            "name": "Jellyfin Nova",
-            "overview": "Cinematic dark UI theme, Spotlight Hero & Top 10 banner, enhanced Details, and custom Video Player for Jellyfin.",
-            "owner": "moolgx53-cpu",
-            "targetAbi": "10.11.0.0",
-            "timestamp": "__TIMESTAMP__",
-            "version": "__VERSION__"
-          }
-          EOF
-
           python3 - << 'PY'
           import os, json
+          repo = os.environ.get("REPO", "moolgx53-cpu/jellyfin-nova")
+          owner = repo.split("/")[0]
           changelog = os.environ.get("RELEASE_CHANGELOG") or "Jellyfin Nova UI theme release for Jellyfin 10.11+."
-          with open("dist/pkg/meta.json", "r", encoding="utf-8") as f:
-              text = f.read()
-          text = text.replace("__VERSION__", os.environ["PLUGIN_VERSION"])
-          text = text.replace("__TIMESTAMP__", os.environ["PLUGIN_TIMESTAMP"])
-          text = text.replace("__CHANGELOG__", changelog.replace('"', '\\"'))
+          meta = {
+              "category": "General",
+              "changelog": changelog,
+              "description": "Cinematic dark UI theme for Jellyfin with Spotlight Hero Banner, Top 10 row, enhanced Media Details, Library Hero Banners, and custom Video Player OSD.",
+              "guid": "7d9a3e54-8b2c-4f1e-9a6d-3c5e8f1b2d4a",
+              "name": "Jellyfin Nova",
+              "overview": "Cinematic dark UI theme, Spotlight Hero & Top 10 banner, enhanced Details, and custom Video Player for Jellyfin.",
+              "owner": owner,
+              "targetAbi": "10.11.0.0",
+              "timestamp": os.environ["PLUGIN_TIMESTAMP"],
+              "version": os.environ["PLUGIN_VERSION"]
+          }
           with open("dist/pkg/meta.json", "w", encoding="utf-8") as f:
-              f.write(text)
+              json.dump(meta, f, indent=2, ensure_ascii=False)
+              f.write("\n")
           PY
 
           ZIP_NAME="jellyfin-nova_${{ steps.ver.outputs.version }}.zip"
@@ -110,6 +164,7 @@ jobs:
           PLUGIN_VERSION: ${{ steps.ver.outputs.version }}
           PLUGIN_TIMESTAMP: ${{ steps.ver.outputs.timestamp }}
           RELEASE_CHANGELOG: ${{ github.event.inputs.changelog }}
+          REPO: ${{ github.repository }}
 
       - name: Create or update GitHub Release
         env:

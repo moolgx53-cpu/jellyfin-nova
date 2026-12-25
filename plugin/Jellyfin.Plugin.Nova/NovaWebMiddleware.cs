@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -34,18 +37,36 @@ public class NovaWebMiddleware
         ["abyss-state.js"] = "application/javascript; charset=utf-8",
         ["nova-boot.js"] = "application/javascript; charset=utf-8",
         ["spotlight.html"] = "text/html; charset=utf-8",
-        ["spotlight.css"] = "text/css; charset=utf-8"
+        ["spotlight.css"] = "text/css; charset=utf-8",
+        ["spotlight.js"] = "application/javascript; charset=utf-8",
+        ["material-icons-round.woff2"] = "font/woff2"
     };
 
     private sealed record AssetEntry(byte[] Raw, byte[] Gzip, byte[] Brotli, string ETag);
 
+    private sealed record ProxyCacheEntry(byte[] Payload, DateTimeOffset ExpiresAt);
+
     private static readonly ConcurrentDictionary<string, AssetEntry?> CachedAssets = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, ProxyCacheEntry> ProxyCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HttpClient MetadataHttpClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(3)
+    };
+
+    private static readonly Regex ImdbIdRegex = new(@"^tt\d{5,10}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex NumericIdRegex = new(@"^\d{1,10}$", RegexOptions.Compiled);
+    private static readonly Regex YearRegex = new(@"^\d{4}$", RegexOptions.Compiled);
 
     private static volatile string? _cachedVersionKey;
     private static volatile byte[]? _cachedVersionBytes;
 
+    private static volatile string? _cachedIndexKey;
+    private static volatile AssetEntry? _cachedIndexEntry;
+
     private static readonly Regex LegacyAssetTagRegex = new(
-        @"<(?:link[^>]+href=[""']ui/(?:abyss|library-banner|movie-details)\.css[^""']*[""'][^>]*>|script[^>]+src=[""']ui/(?:library-banner|movie-details|abyss-state|nova-boot)\.js[^""']*[""'][^>]*>\s*</script>)",
+        @"<(?:link[^>]+href=[""'](?:/?web/)?ui/(?:abyss|library-banner|movie-details|spotlight)\.css[^""']*[""'][^>]*>|script[^>]+src=[""'](?:/?web/)?ui/(?:library-banner|movie-details|abyss-state|nova-boot|spotlight)\.js[^""']*[""'][^>]*>\s*</script>)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex SpotlightCssHrefRegex = new(
@@ -119,6 +140,12 @@ public class NovaWebMiddleware
         var method = context.Request.Method;
         var isGetOrHead = HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
 
+        // 0. Server-side cached OMDb/TMDB metadata proxy under /NovaUI/api/{endpoint} or /web/nova/api/{endpoint}
+        if (HttpMethods.IsGet(method) && TryExtractProxyEndpoint(path, out var proxyEndpoint))
+        {
+            return HandleMetadataProxyAsync(context, plugin, proxyEndpoint);
+        }
+
         // 1. Serve embedded Nova assets under /web/ui/{file}, /web/nova/{file}, or /NovaUI/{file}
         if (isGetOrHead && TryExtractAssetFileName(path, out var fileName))
         {
@@ -134,29 +161,37 @@ public class NovaWebMiddleware
         return _next(context);
     }
 
-    private static async Task ServeEmbeddedAssetAsync(HttpContext context, Plugin plugin, string fileName, string method)
+    private static string BuildConfigCacheKey(Plugin plugin)
     {
         var config = plugin.Configuration;
+        var accentColor = NormalizeAccentColor(config.AccentColor);
+        var spotlightSource = NormalizeSpotlightSource(config.SpotlightSource);
+        var collectionId = (config.SpotlightCollectionId ?? string.Empty).Trim();
+        var perfMode = NormalizePerformanceMode(config.PerformanceMode);
+        var hasProxyKeys = config.EnableExternalMetadataProxy
+            && (!string.IsNullOrWhiteSpace(config.OmdbApiKey) || !string.IsNullOrWhiteSpace(config.TmdbApiKey));
+        return string.Join(
+            ":",
+            plugin.AssetVersion,
+            config.EnableSpotlight,
+            config.ForceDarkTheme,
+            accentColor,
+            config.EnableTop10Row,
+            config.EnableHoverTrailers,
+            config.EnableLibraryBanner,
+            config.EnableCustomVideoOsd,
+            config.EnableHeroThemeVideo,
+            spotlightSource,
+            collectionId,
+            perfMode,
+            hasProxyKeys);
+    }
+
+    private static async Task ServeEmbeddedAssetAsync(HttpContext context, Plugin plugin, string fileName, string method)
+    {
         if (fileName.Equals("version.json", StringComparison.OrdinalIgnoreCase))
         {
-            var accentColor = NormalizeAccentColor(config.AccentColor);
-            var spotlightSource = NormalizeSpotlightSource(config.SpotlightSource);
-            var collectionId = (config.SpotlightCollectionId ?? string.Empty).Trim();
-            var perfMode = NormalizePerformanceMode(config.PerformanceMode);
-            var verKey = string.Join(
-                ":",
-                plugin.AssetVersion,
-                config.EnableSpotlight,
-                config.ForceDarkTheme,
-                accentColor,
-                config.EnableTop10Row,
-                config.EnableHoverTrailers,
-                config.EnableLibraryBanner,
-                config.EnableCustomVideoOsd,
-                config.EnableHeroThemeVideo,
-                spotlightSource,
-                collectionId,
-                perfMode);
+            var verKey = BuildConfigCacheKey(plugin);
             var payload = _cachedVersionBytes;
             if (payload is null || !string.Equals(_cachedVersionKey, verKey, StringComparison.Ordinal))
             {
@@ -180,12 +215,14 @@ public class NovaWebMiddleware
 
         if (!AssetContentTypes.TryGetValue(fileName, out var contentType))
         {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
         var entry = GetEmbeddedAssetEntry(fileName, plugin.AssetVersion);
         if (entry is null)
         {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
@@ -303,25 +340,34 @@ public class NovaWebMiddleware
             }
 
             byte[] gzip;
-            using (var gzOut = new MemoryStream())
-            {
-                using (var gz = new GZipStream(gzOut, CompressionLevel.Optimal, leaveOpen: true))
-                {
-                    gz.Write(raw, 0, raw.Length);
-                }
-
-                gzip = gzOut.ToArray();
-            }
-
             byte[] brotli;
-            using (var brOut = new MemoryStream())
+            if (fileName.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
             {
-                using (var br = new BrotliStream(brOut, CompressionLevel.Optimal, leaveOpen: true))
+                // WOFF2 is already Brotli-compressed; skip redundant re-compression
+                gzip = raw;
+                brotli = raw;
+            }
+            else
+            {
+                using (var gzOut = new MemoryStream())
                 {
-                    br.Write(raw, 0, raw.Length);
+                    using (var gz = new GZipStream(gzOut, CompressionLevel.Optimal, leaveOpen: true))
+                    {
+                        gz.Write(raw, 0, raw.Length);
+                    }
+
+                    gzip = gzOut.ToArray();
                 }
 
-                brotli = brOut.ToArray();
+                using (var brOut = new MemoryStream())
+                {
+                    using (var br = new BrotliStream(brOut, CompressionLevel.Optimal, leaveOpen: true))
+                    {
+                        br.Write(raw, 0, raw.Length);
+                    }
+
+                    brotli = brOut.ToArray();
+                }
             }
 
             var hashBytes = SHA256.HashData(raw);
@@ -333,6 +379,24 @@ public class NovaWebMiddleware
     private async Task HandleIndexHtmlInjectionAsync(HttpContext context, Plugin plugin)
     {
         var clientAcceptEncoding = context.Request.Headers.AcceptEncoding.ToString();
+        var clientIfNoneMatch = context.Request.Headers.IfNoneMatch.ToString();
+        var configKey = BuildConfigCacheKey(plugin);
+
+        // Fast path: if we already have a cached injected index.html for the current config and client ETag matches, return 304 immediately
+        var existingEntry = _cachedIndexEntry;
+        var existingKey = _cachedIndexKey;
+        if (existingEntry is not null
+            && existingKey is not null
+            && existingKey.EndsWith("|" + configKey, StringComparison.Ordinal)
+            && !string.IsNullOrEmpty(clientIfNoneMatch)
+            && clientIfNoneMatch.Contains(existingEntry.ETag, StringComparison.Ordinal))
+        {
+            context.Response.Headers["ETag"] = existingEntry.ETag;
+            context.Response.Headers["Vary"] = "Accept-Encoding";
+            context.Response.Headers["Cache-Control"] = "no-cache";
+            context.Response.StatusCode = StatusCodes.Status304NotModified;
+            return;
+        }
 
         // Request uncompressed fresh response from downstream static file middleware
         context.Request.Headers.Remove("Accept-Encoding");
@@ -374,47 +438,81 @@ public class NovaWebMiddleware
                 return;
             }
 
-            var modifiedHtml = InjectNovaMarkup(html, plugin);
-            var modifiedBytes = Encoding.UTF8.GetBytes(modifiedHtml);
+            var rawHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(html)), 0, 8);
+            var fullIndexKey = $"{rawHash}|{configKey}";
 
-            byte[] outBytes = modifiedBytes;
-            string? outEncoding = null;
-            if (clientAcceptEncoding.Contains("br", StringComparison.OrdinalIgnoreCase))
+            var entry = _cachedIndexEntry;
+            if (entry is null || !string.Equals(_cachedIndexKey, fullIndexKey, StringComparison.Ordinal))
             {
-                using var brOut = new MemoryStream();
-                await using (var br = new BrotliStream(brOut, CompressionLevel.Fastest, leaveOpen: true))
+                var modifiedHtml = InjectNovaMarkup(html, plugin);
+                var modifiedBytes = Encoding.UTF8.GetBytes(modifiedHtml);
+
+                byte[] gzip;
+                using (var gzOut = new MemoryStream())
                 {
-                    await br.WriteAsync(modifiedBytes).ConfigureAwait(false);
+                    using (var gz = new GZipStream(gzOut, CompressionLevel.Optimal, leaveOpen: true))
+                    {
+                        gz.Write(modifiedBytes, 0, modifiedBytes.Length);
+                    }
+
+                    gzip = gzOut.ToArray();
                 }
 
-                outBytes = brOut.ToArray();
-                outEncoding = "br";
-            }
-            else if (clientAcceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase))
-            {
-                using var gzOut = new MemoryStream();
-                await using (var gz = new GZipStream(gzOut, CompressionLevel.Fastest, leaveOpen: true))
+                byte[] brotli;
+                using (var brOut = new MemoryStream())
                 {
-                    await gz.WriteAsync(modifiedBytes).ConfigureAwait(false);
+                    using (var br = new BrotliStream(brOut, CompressionLevel.Optimal, leaveOpen: true))
+                    {
+                        br.Write(modifiedBytes, 0, modifiedBytes.Length);
+                    }
+
+                    brotli = brOut.ToArray();
                 }
 
-                outBytes = gzOut.ToArray();
-                outEncoding = "gzip";
+                var modHash = Convert.ToHexString(SHA256.HashData(modifiedBytes), 0, 8);
+                var etag = $"\"nova-idx-{modHash}\"";
+                entry = new AssetEntry(modifiedBytes, gzip, brotli, etag);
+                _cachedIndexEntry = entry;
+                _cachedIndexKey = fullIndexKey;
             }
 
             context.Response.Body = originalBody;
             context.Response.Headers.Remove("Content-Encoding");
+            context.Response.Headers.Remove("Last-Modified");
+            context.Response.Headers["ETag"] = entry.ETag;
+            context.Response.Headers["Vary"] = "Accept-Encoding";
+            context.Response.Headers["Cache-Control"] = "no-cache";
+
+            if (!string.IsNullOrEmpty(clientIfNoneMatch) && clientIfNoneMatch.Contains(entry.ETag, StringComparison.Ordinal))
+            {
+                context.Response.ContentLength = null;
+                context.Response.StatusCode = StatusCodes.Status304NotModified;
+                return;
+            }
+
+            byte[] outBytes;
+            string? outEncoding = null;
+            if (clientAcceptEncoding.Contains("br", StringComparison.OrdinalIgnoreCase) && entry.Brotli.Length < entry.Raw.Length)
+            {
+                outBytes = entry.Brotli;
+                outEncoding = "br";
+            }
+            else if (clientAcceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase) && entry.Gzip.Length < entry.Raw.Length)
+            {
+                outBytes = entry.Gzip;
+                outEncoding = "gzip";
+            }
+            else
+            {
+                outBytes = entry.Raw;
+            }
+
             if (outEncoding is not null)
             {
                 context.Response.Headers["Content-Encoding"] = outEncoding;
-                context.Response.Headers["Vary"] = "Accept-Encoding";
             }
 
-            context.Response.Headers.Remove("ETag");
-            context.Response.Headers.Remove("Last-Modified");
-            context.Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
             context.Response.ContentLength = outBytes.Length;
-
             await originalBody.WriteAsync(outBytes).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -493,9 +591,380 @@ public class NovaWebMiddleware
             enableHeroThemeVideo = config.EnableHeroThemeVideo,
             spotlightSource = NormalizeSpotlightSource(config.SpotlightSource),
             spotlightCollectionId = (config.SpotlightCollectionId ?? string.Empty).Trim(),
-            performanceMode = NormalizePerformanceMode(config.PerformanceMode)
+            performanceMode = NormalizePerformanceMode(config.PerformanceMode),
+            enableExternalMetadataProxy = config.EnableExternalMetadataProxy
+                && (!string.IsNullOrWhiteSpace(config.OmdbApiKey) || !string.IsNullOrWhiteSpace(config.TmdbApiKey))
         };
         return JsonSerializer.Serialize(payload);
+    }
+
+    private static bool TryExtractProxyEndpoint(string path, out string endpoint)
+    {
+        endpoint = string.Empty;
+        string[] proxyPrefixes = { "/NovaUI/api/", "/web/nova/api/", "/web/ui/api/" };
+        foreach (var prefix in proxyPrefixes)
+        {
+            var idx = path.IndexOf(prefix, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                var candidate = path.Substring(idx + prefix.Length).Trim('/');
+                if (candidate.Equals("rating", StringComparison.OrdinalIgnoreCase)
+                    || candidate.Equals("tmdb-videos", StringComparison.OrdinalIgnoreCase)
+                    || candidate.Equals("tmdb-images", StringComparison.OrdinalIgnoreCase))
+                {
+                    endpoint = candidate.ToLowerInvariant();
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasClientAuthHeader(HttpRequest request)
+    {
+        return !string.IsNullOrWhiteSpace(request.Headers["X-Emby-Token"].ToString())
+            || !string.IsNullOrWhiteSpace(request.Headers["Authorization"].ToString())
+            || !string.IsNullOrWhiteSpace(request.Headers["X-MediaBrowser-Token"].ToString());
+    }
+
+    private static void SetProxyCache(string key, byte[] payload, TimeSpan ttl)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (ProxyCache.Count >= 1000)
+        {
+            foreach (var kv in ProxyCache)
+            {
+                if (kv.Value.ExpiresAt <= now)
+                {
+                    ProxyCache.TryRemove(kv.Key, out _);
+                }
+            }
+
+            if (ProxyCache.Count >= 1000)
+            {
+                ProxyCache.Clear();
+            }
+        }
+
+        ProxyCache[key] = new ProxyCacheEntry(payload, now.Add(ttl));
+    }
+
+    private async Task HandleMetadataProxyAsync(HttpContext context, Plugin plugin, string endpoint)
+    {
+        var config = plugin.Configuration;
+        if (!HasClientAuthHeader(context.Request))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        var omdbKey = (config.OmdbApiKey ?? string.Empty).Trim();
+        var tmdbKey = (config.TmdbApiKey ?? string.Empty).Trim();
+        if (!config.EnableExternalMetadataProxy || (string.IsNullOrEmpty(omdbKey) && string.IsNullOrEmpty(tmdbKey)))
+        {
+            await WriteProxyJsonAsync(context, Encoding.UTF8.GetBytes("{}"), 300).ConfigureAwait(false);
+            return;
+        }
+
+        var query = context.Request.Query;
+        var ct = context.RequestAborted;
+
+        try
+        {
+            if (endpoint == "rating")
+            {
+                var rawImdb = query["imdbId"].ToString().Trim();
+                var rawTmdb = query["tmdbId"].ToString().Trim();
+                var title = query["title"].ToString().Trim();
+                var year = query["year"].ToString().Trim();
+                var mediaType = query["type"].ToString().Trim().ToLowerInvariant() == "series" ? "series" : "movie";
+
+                var imdbId = ImdbIdRegex.IsMatch(rawImdb) ? rawImdb.ToLowerInvariant() : string.Empty;
+                var tmdbId = NumericIdRegex.IsMatch(rawTmdb) ? rawTmdb : string.Empty;
+                var safeYear = YearRegex.IsMatch(year) ? year : string.Empty;
+                if (title.Length > 120)
+                {
+                    title = title.Substring(0, 120);
+                }
+
+                var cacheKey = $"rating:{mediaType}:{imdbId}:{tmdbId}:{title.ToLowerInvariant()}:{safeYear}:{!string.IsNullOrEmpty(omdbKey)}:{!string.IsNullOrEmpty(tmdbKey)}";
+                if (ProxyCache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
+                {
+                    await WriteProxyJsonAsync(context, cached.Payload, 3600).ConfigureAwait(false);
+                    return;
+                }
+
+                var result = await FetchRatingServerSideAsync(imdbId, tmdbId, title, safeYear, mediaType, omdbKey, tmdbKey, ct).ConfigureAwait(false);
+                var payload = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(result));
+                SetProxyCache(cacheKey, payload, TimeSpan.FromHours(result.score is not null ? 24 : 2));
+                await WriteProxyJsonAsync(context, payload, 3600).ConfigureAwait(false);
+                return;
+            }
+
+            if (endpoint == "tmdb-videos")
+            {
+                var rawTmdb = query["tmdbId"].ToString().Trim();
+                var mediaType = query["type"].ToString().Trim().ToLowerInvariant() == "tv" ? "tv" : "movie";
+                if (!NumericIdRegex.IsMatch(rawTmdb) || string.IsNullOrEmpty(tmdbKey))
+                {
+                    await WriteProxyJsonAsync(context, Encoding.UTF8.GetBytes("{\"youtubeId\":null}"), 300).ConfigureAwait(false);
+                    return;
+                }
+
+                var cacheKey = $"videos:{mediaType}:{rawTmdb}";
+                if (ProxyCache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
+                {
+                    await WriteProxyJsonAsync(context, cached.Payload, 3600).ConfigureAwait(false);
+                    return;
+                }
+
+                var youtubeId = await FetchTmdbTrailerKeyAsync(rawTmdb, mediaType, tmdbKey, ct).ConfigureAwait(false);
+                var payload = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { youtubeId }));
+                SetProxyCache(cacheKey, payload, TimeSpan.FromHours(youtubeId is not null ? 24 : 2));
+                await WriteProxyJsonAsync(context, payload, 3600).ConfigureAwait(false);
+                return;
+            }
+
+            if (endpoint == "tmdb-images")
+            {
+                var rawTmdb = query["tmdbId"].ToString().Trim();
+                var mediaType = query["type"].ToString().Trim().ToLowerInvariant() == "tv" ? "tv" : "movie";
+                var kind = query["kind"].ToString().Trim().ToLowerInvariant() == "posters" ? "posters" : "backdrops";
+                if (!NumericIdRegex.IsMatch(rawTmdb) || string.IsNullOrEmpty(tmdbKey))
+                {
+                    await WriteProxyJsonAsync(context, Encoding.UTF8.GetBytes("{\"urls\":[]}"), 300).ConfigureAwait(false);
+                    return;
+                }
+
+                var cacheKey = $"images:{mediaType}:{kind}:{rawTmdb}";
+                if (ProxyCache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
+                {
+                    await WriteProxyJsonAsync(context, cached.Payload, 3600).ConfigureAwait(false);
+                    return;
+                }
+
+                var urls = await FetchTmdbImagesAsync(rawTmdb, mediaType, kind, tmdbKey, ct).ConfigureAwait(false);
+                var payload = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { urls }));
+                SetProxyCache(cacheKey, payload, TimeSpan.FromHours(urls.Count > 0 ? 24 : 2));
+                await WriteProxyJsonAsync(context, payload, 3600).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Jellyfin Nova metadata proxy request failed for {Endpoint}.", endpoint);
+            await WriteProxyJsonAsync(context, Encoding.UTF8.GetBytes("{}"), 60).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task WriteProxyJsonAsync(HttpContext context, byte[] payload, int maxAgeSeconds)
+    {
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.Headers["Cache-Control"] = $"private, max-age={maxAgeSeconds}";
+        context.Response.ContentLength = payload.Length;
+        await context.Response.Body.WriteAsync(payload).ConfigureAwait(false);
+    }
+
+    private sealed record RatingProxyResult(string? score, string? source);
+
+    private static async Task<RatingProxyResult> FetchRatingServerSideAsync(
+        string imdbId,
+        string tmdbId,
+        string title,
+        string year,
+        string mediaType,
+        string omdbKey,
+        string tmdbKey,
+        CancellationToken ct)
+    {
+        var tmdbSegment = mediaType == "series" ? "tv" : "movie";
+
+        if (string.IsNullOrEmpty(imdbId) && !string.IsNullOrEmpty(tmdbId) && !string.IsNullOrEmpty(tmdbKey))
+        {
+            try
+            {
+                using var res = await MetadataHttpClient.GetAsync(
+                    $"https://api.themoviedb.org/3/{tmdbSegment}/{tmdbId}/external_ids?api_key={Uri.EscapeDataString(tmdbKey)}",
+                    ct).ConfigureAwait(false);
+                if (res.IsSuccessStatusCode)
+                {
+                    await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                    using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+                    if (doc.RootElement.TryGetProperty("imdb_id", out var idProp) && idProp.ValueKind == JsonValueKind.String)
+                    {
+                        var candidate = (idProp.GetString() ?? string.Empty).Trim();
+                        if (ImdbIdRegex.IsMatch(candidate))
+                        {
+                            imdbId = candidate;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore transient upstream errors and continue fallback chain
+            }
+        }
+
+        if (!string.IsNullOrEmpty(omdbKey))
+        {
+            string? omdbUrl = null;
+            if (!string.IsNullOrEmpty(imdbId))
+            {
+                omdbUrl = $"https://www.omdbapi.com/?i={Uri.EscapeDataString(imdbId)}&type={mediaType}&apikey={Uri.EscapeDataString(omdbKey)}";
+            }
+            else if (!string.IsNullOrEmpty(title))
+            {
+                var yParam = !string.IsNullOrEmpty(year) ? $"&y={year}" : string.Empty;
+                omdbUrl = $"https://www.omdbapi.com/?t={Uri.EscapeDataString(title)}{yParam}&type={mediaType}&apikey={Uri.EscapeDataString(omdbKey)}";
+            }
+
+            if (omdbUrl is not null)
+            {
+                try
+                {
+                    using var res = await MetadataHttpClient.GetAsync(omdbUrl, ct).ConfigureAwait(false);
+                    if (res.IsSuccessStatusCode)
+                    {
+                        await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+                        if (doc.RootElement.TryGetProperty("Response", out var respProp)
+                            && string.Equals(respProp.GetString(), "True", StringComparison.OrdinalIgnoreCase)
+                            && doc.RootElement.TryGetProperty("imdbRating", out var ratingProp)
+                            && ratingProp.ValueKind == JsonValueKind.String
+                            && double.TryParse(ratingProp.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
+                            && parsed > 0)
+                        {
+                            return new RatingProxyResult(parsed.ToString("0.0", CultureInfo.InvariantCulture), "IMDb");
+                        }
+                    }
+                }
+                catch
+                {
+                    // Continue to TMDb fallback
+                }
+            }
+        }
+
+        if (!string.IsNullOrEmpty(tmdbId) && !string.IsNullOrEmpty(tmdbKey))
+        {
+            try
+            {
+                using var res = await MetadataHttpClient.GetAsync(
+                    $"https://api.themoviedb.org/3/{tmdbSegment}/{tmdbId}?api_key={Uri.EscapeDataString(tmdbKey)}",
+                    ct).ConfigureAwait(false);
+                if (res.IsSuccessStatusCode)
+                {
+                    await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                    using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+                    if (doc.RootElement.TryGetProperty("vote_average", out var voteProp)
+                        && voteProp.ValueKind == JsonValueKind.Number
+                        && voteProp.TryGetDouble(out var voteAvg)
+                        && voteAvg > 0)
+                    {
+                        return new RatingProxyResult(voteAvg.ToString("0.0", CultureInfo.InvariantCulture), "TMDb");
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore
+            }
+        }
+
+        return new RatingProxyResult(null, null);
+    }
+
+    private static async Task<string?> FetchTmdbTrailerKeyAsync(string tmdbId, string mediaType, string tmdbKey, CancellationToken ct)
+    {
+        using var res = await MetadataHttpClient.GetAsync(
+            $"https://api.themoviedb.org/3/{mediaType}/{tmdbId}/videos?api_key={Uri.EscapeDataString(tmdbKey)}",
+            ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+        if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        string? officialTrailer = null;
+        string? anyTrailer = null;
+        string? anyTeaser = null;
+        string? anyYoutube = null;
+
+        foreach (var item in results.EnumerateArray())
+        {
+            var site = item.TryGetProperty("site", out var sProp) ? sProp.GetString() : null;
+            var key = item.TryGetProperty("key", out var kProp) ? kProp.GetString() : null;
+            if (!string.Equals(site, "YouTube", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(key))
+            {
+                continue;
+            }
+
+            var type = item.TryGetProperty("type", out var tProp) ? tProp.GetString() : null;
+            var official = item.TryGetProperty("official", out var oProp) && oProp.ValueKind == JsonValueKind.True;
+
+            anyYoutube ??= key;
+            if (string.Equals(type, "Trailer", StringComparison.OrdinalIgnoreCase))
+            {
+                anyTrailer ??= key;
+                if (official)
+                {
+                    officialTrailer ??= key;
+                }
+            }
+            else if (string.Equals(type, "Teaser", StringComparison.OrdinalIgnoreCase))
+            {
+                anyTeaser ??= key;
+            }
+        }
+
+        return officialTrailer ?? anyTrailer ?? anyTeaser ?? anyYoutube;
+    }
+
+    private static async Task<List<string>> FetchTmdbImagesAsync(string tmdbId, string mediaType, string kind, string tmdbKey, CancellationToken ct)
+    {
+        var urls = new List<string>();
+        using var res = await MetadataHttpClient.GetAsync(
+            $"https://api.themoviedb.org/3/{mediaType}/{tmdbId}/images?api_key={Uri.EscapeDataString(tmdbKey)}",
+            ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+        {
+            return urls;
+        }
+
+        await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+        if (!doc.RootElement.TryGetProperty(kind, out var arr) || arr.ValueKind != JsonValueKind.Array)
+        {
+            return urls;
+        }
+
+        var size = kind == "posters" ? "w500" : "w1280";
+        foreach (var item in arr.EnumerateArray())
+        {
+            if (urls.Count >= 12)
+            {
+                break;
+            }
+
+            if (item.TryGetProperty("file_path", out var pathProp) && pathProp.ValueKind == JsonValueKind.String)
+            {
+                var fp = pathProp.GetString();
+                if (!string.IsNullOrWhiteSpace(fp) && fp.StartsWith('/'))
+                {
+                    urls.Add($"https://image.tmdb.org/t/p/{size}{fp}");
+                }
+            }
+        }
+
+        return urls;
     }
 
     private static string InjectNovaMarkup(string html, Plugin plugin)
@@ -506,26 +975,45 @@ public class NovaWebMiddleware
         // Strip any legacy manual setup tags so nothing loads twice
         html = LegacyAssetTagRegex.Replace(html, string.Empty);
 
-        // Inject JMP/Web detection + dark preload styles into <head> if not already present
-        if (!html.Contains("is-jmp-app", StringComparison.OrdinalIgnoreCase))
-        {
-            var headCloseIndex = html.LastIndexOf("</head>", StringComparison.OrdinalIgnoreCase);
-            if (headCloseIndex >= 0)
-            {
-                html = html.Insert(headCloseIndex, HeadPreloadSnippet + "\n");
-            }
-        }
+        // Inject JMP/Web detection, config, and stylesheets into <head> to avoid FOUC & double layout passes
+        var spotlightCssLink = plugin.Configuration.EnableSpotlight
+            ? $"    <link rel=\"stylesheet\" href=\"ui/spotlight.css?v={ver}\">\n"
+            : string.Empty;
+        var spotlightJsScript = plugin.Configuration.EnableSpotlight
+            ? $"    <script src=\"ui/spotlight.js?v={ver}\" defer></script>\n"
+            : string.Empty;
 
-        var bodySnippet =
-            "\n    <!-- Jellyfin Nova Plugin Start -->\n" +
+        var headAssets =
+            (html.Contains("is-jmp-app", StringComparison.OrdinalIgnoreCase) ? string.Empty : HeadPreloadSnippet + "\n") +
+            "    <!-- Jellyfin Nova Head Start -->\n" +
             $"    <script>window.__NOVA_CONFIG__={configJson};</script>\n" +
             $"    <link rel=\"stylesheet\" href=\"ui/abyss.css?v={ver}\">\n" +
             $"    <link rel=\"stylesheet\" href=\"ui/library-banner.css?v={ver}\">\n" +
             $"    <link rel=\"stylesheet\" href=\"ui/movie-details.css?v={ver}\">\n" +
+            spotlightCssLink +
+            "    <!-- Jellyfin Nova Head End -->\n";
+
+        var headCloseIndex = html.LastIndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        if (headCloseIndex >= 0)
+        {
+            html = html.Insert(headCloseIndex, headAssets);
+        }
+
+        // Load nova-boot.js and abyss-state.js FIRST (so :has() guard & config flags run before feature scripts)
+        var bodySnippet =
+            "\n    <!-- Jellyfin Nova Plugin Start -->\n" +
+            (headCloseIndex < 0
+                ? $"    <script>window.__NOVA_CONFIG__={configJson};</script>\n" +
+                  $"    <link rel=\"stylesheet\" href=\"ui/abyss.css?v={ver}\">\n" +
+                  $"    <link rel=\"stylesheet\" href=\"ui/library-banner.css?v={ver}\">\n" +
+                  $"    <link rel=\"stylesheet\" href=\"ui/movie-details.css?v={ver}\">\n" +
+                  spotlightCssLink
+                : string.Empty) +
             $"    <script src=\"ui/nova-boot.js?v={ver}\" defer></script>\n" +
+            $"    <script src=\"ui/abyss-state.js?v={ver}\" defer></script>\n" +
+            spotlightJsScript +
             $"    <script src=\"ui/library-banner.js?v={ver}\" defer></script>\n" +
             $"    <script src=\"ui/movie-details.js?v={ver}\" defer></script>\n" +
-            $"    <script src=\"ui/abyss-state.js?v={ver}\" defer></script>\n" +
             "    <!-- Jellyfin Nova Plugin End -->\n";
 
         var bodyCloseIndex = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
