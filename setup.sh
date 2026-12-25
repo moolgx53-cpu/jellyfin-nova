@@ -10,7 +10,7 @@ REPO="moolgx53-cpu/jellyfin-nova"
 BRANCH="main"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 REPO_URL="https://github.com/${REPO}"
-ASSET_VER="1.0.7.1"
+ASSET_VER="1.0.7.2"
 
 SPOTLIGHT_FILES=(
     "abyss.css"

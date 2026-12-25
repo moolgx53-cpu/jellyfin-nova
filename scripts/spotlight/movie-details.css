@@ -1690,6 +1690,7 @@ body>.dialog,
 .person-action-btn:hover {
 	background: var(--nova-accent, #00d26a);
 	border-color: var(--nova-accent, #00d26a);
+	color: var(--nova-accent-contrast, #ffffff);
 }
 
 #person-btn-more:hover,
@@ -1713,7 +1714,7 @@ body>.dialog,
 
 .person-action-btn.is-fav:hover {
 	background: var(--nova-accent, #00d26a);
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 }
 
 .person-movies-section {
@@ -2016,14 +2017,21 @@ body>.dialog,
 
 .collection-primary-btn {
 	background: var(--nova-accent, #00d26a) !important;
-	color: #ffffff !important;
+	color: var(--nova-accent-contrast, #ffffff) !important;
 	border: 1px solid var(--nova-accent, #00d26a) !important;
 	font-weight: 600 !important;
 	box-shadow: 0 4px 14px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.4) !important;
 }
 
+.collection-primary-btn svg {
+	fill: currentColor !important;
+	stroke: currentColor !important;
+}
+
 .collection-primary-btn:hover {
-	background: #dc2626 !important;
+	background: var(--nova-accent, #00d26a) !important;
+	color: var(--nova-accent-contrast, #ffffff) !important;
+	filter: brightness(1.08);
 	transform: translateY(-2px);
 	box-shadow: 0 6px 18px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.6) !important;
 }
@@ -2151,7 +2159,7 @@ body>.dialog,
 	border-radius: 50%;
 	background: var(--nova-accent, #00d26a);
 	border: none;
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2162,13 +2170,14 @@ body>.dialog,
 
 .collection-card-play-btn:hover {
 	transform: scale(1.12);
-	background: #f87171;
+	background: var(--nova-accent, #00d26a);
+	filter: brightness(1.08);
 }
 
 .collection-card-play-btn svg {
 	width: 22px;
 	height: 22px;
-	fill: #ffffff;
+	fill: var(--nova-accent-contrast, #ffffff);
 	margin-left: 2px;
 }
 
@@ -2187,7 +2196,7 @@ body>.dialog,
 	height: 24px;
 	border-radius: 50%;
 	background: var(--nova-accent, #00d26a);
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2391,7 +2400,7 @@ body>.dialog,
 
 .series-right-nextup-badge {
 	background: var(--nova-accent, #00d26a);
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	font-weight: 700;
 	font-size: 10px;
 	padding: 2px 7px;
@@ -2578,7 +2587,7 @@ body>.dialog,
 	border-radius: 50%;
 	background: var(--nova-accent, #00d26a);
 	border: none;
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2589,13 +2598,14 @@ body>.dialog,
 
 .series-card-play-btn:hover {
 	transform: scale(1.12);
-	background: #f87171;
+	background: var(--nova-accent, #00d26a);
+	filter: brightness(1.08);
 }
 
 .series-card-play-btn svg {
 	width: 22px;
 	height: 22px;
-	fill: #ffffff;
+	fill: var(--nova-accent-contrast, #ffffff);
 	margin-left: 2px;
 }
 
@@ -2614,7 +2624,7 @@ body>.dialog,
 	height: 24px;
 	border-radius: 50%;
 	background: var(--nova-accent, #00d26a);
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -4269,7 +4279,7 @@ html.nova-native-osd .videoOsdBottom .btnPlayPause {
 	height: 22px;
 	border-radius: 50%;
 	background: var(--nova-accent, #00d26a);
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -5496,7 +5506,7 @@ html.nova-native-osd .videoOsdBottom .btnPlayPause {
 }
 
 /* Guard: never let native ThemeMediaPlayer .videoPlayerContainer cover item details hero overlay */
-body.abyss-item-detail:not(.abyss-video-playing) .videoPlayerContainer {
+body.abyss-item-detail:not(.abyss-video-playing):not(.abyss-play-pending) .videoPlayerContainer:not(.videoPlayerContainer-onTop) {
 	display: none !important;
 	visibility: hidden !important;
 	pointer-events: none !important;

@@ -115,8 +115,27 @@
 	}
 
 	let lastFullscreenPlayIntentTime = 0;
-	let ensureOsdWatchdogTimer1 = null;
-	let ensureOsdWatchdogTimer2 = null;
+	let playPendingClearTimer = null;
+	let ensureOsdWatchdogTimers = [];
+
+	function clearEnsureOsdWatchdogs() {
+		for (let i = 0; i < ensureOsdWatchdogTimers.length; i++) {
+			clearTimeout(ensureOsdWatchdogTimers[i]);
+		}
+		ensureOsdWatchdogTimers = [];
+	}
+
+	function markFullscreenPlayPending() {
+		lastFullscreenPlayIntentTime = Date.now();
+		try {
+			document.body.classList.add('abyss-play-pending');
+			document.body.classList.remove('abyss-item-detail');
+		} catch (e) { }
+		clearTimeout(playPendingClearTimer);
+		playPendingClearTimer = setTimeout(() => {
+			try { document.body.classList.remove('abyss-play-pending'); } catch (e) { }
+		}, 10000);
+	}
 
 	function clearStaleRouterPromise() {
 		try {
@@ -148,16 +167,19 @@
 	}
 
 	function scheduleEnsureVideoOsdAfterPlay() {
-		lastFullscreenPlayIntentTime = Date.now();
+		markFullscreenPlayPending();
 		clearStaleRouterPromise();
 		releaseIframeFocus();
+		clearEnsureOsdWatchdogs();
 
-		clearTimeout(ensureOsdWatchdogTimer1);
-		clearTimeout(ensureOsdWatchdogTimer2);
-
-		const checkAndOpenOsd = () => {
-			if ((Date.now() - lastFullscreenPlayIntentTime) > 8000) return;
+		const checkAndOpenOsd = (allowForceRoute) => {
+			if ((Date.now() - lastFullscreenPlayIntentTime) > 10000) return;
 			if (isVideoOsdPageActive()) {
+				clearEnsureOsdWatchdogs();
+				try {
+					document.body.classList.add('abyss-video-playing');
+					document.body.classList.remove('abyss-item-detail', 'abyss-play-pending');
+				} catch (e) { }
 				if (getNovaCfg().enableCustomVideoOsd !== false) {
 					applyExactVideoPlayerDesign();
 					if (isVideoOsdCurrentlyHidden()) {
@@ -167,12 +189,14 @@
 				return;
 			}
 			const v = document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
+			const onTopContainer = document.querySelector('.videoPlayerContainer-onTop, .videoPlayerContainer');
 			const pm = getInternalPlaybackManager();
 			const isPlayingMainVideo = Boolean(
-				(v && !v.paused && !v.ended && (v.currentTime > 0 || v.readyState >= 3)) ||
+				(v && (!v.paused || v.currentTime > 0 || v.readyState >= 1 || v.currentSrc)) ||
+				onTopContainer ||
 				(pm && typeof pm.isPlayingVideo === 'function' && pm.isPlayingVideo())
 			);
-			if (!isPlayingMainVideo) return;
+			if (!isPlayingMainVideo || !allowForceRoute) return;
 
 			clearStaleRouterPromise();
 			try {
@@ -189,14 +213,18 @@
 			}
 			setTimeout(() => {
 				if (isVideoOsdPageActive() && getNovaCfg().enableCustomVideoOsd !== false) {
+					document.body.classList.add('abyss-video-playing');
+					document.body.classList.remove('abyss-item-detail', 'abyss-play-pending');
 					applyExactVideoPlayerDesign();
 					wakeUpVideoOsd();
 				}
 			}, 120);
 		};
 
-		ensureOsdWatchdogTimer1 = setTimeout(checkAndOpenOsd, 450);
-		ensureOsdWatchdogTimer2 = setTimeout(checkAndOpenOsd, 1300);
+		ensureOsdWatchdogTimers.push(setTimeout(() => checkAndOpenOsd(false), 450));
+		ensureOsdWatchdogTimers.push(setTimeout(() => checkAndOpenOsd(true), 1200));
+		ensureOsdWatchdogTimers.push(setTimeout(() => checkAndOpenOsd(true), 2400));
+		ensureOsdWatchdogTimers.push(setTimeout(() => checkAndOpenOsd(true), 4000));
 	}
 
 	// Intercept Jellyfin internal Webpack runtime to access playbackManager and router
@@ -1150,13 +1178,22 @@
 
 	function cleanupNativeBackgroundThemePlayer() {
 		// Ensure PlaybackManager.play guard is active
-		getInternalPlaybackManager();
-		if (isVideoOsdPageActive()) return;
+		const pm = getInternalPlaybackManager();
+		if (
+			isVideoOsdPageActive() ||
+			document.body.classList.contains('abyss-video-playing') ||
+			document.body.classList.contains('abyss-play-pending') ||
+			(Date.now() - lastFullscreenPlayIntentTime) < 12000 ||
+			(window.location.hash || '').toLowerCase().includes('video') ||
+			document.querySelector('.videoPlayerContainer-onTop') ||
+			(pm && typeof pm.isPlayingVideo === 'function' && pm.isPlayingVideo())
+		) {
+			return;
+		}
 
-		const strayContainers = document.querySelectorAll('.videoPlayerContainer');
+		const strayContainers = document.querySelectorAll('.videoPlayerContainer:not(.videoPlayerContainer-onTop)');
 		if (strayContainers.length > 0) {
 			try {
-				const pm = getInternalPlaybackManager();
 				if (pm && typeof pm.isPlaying === 'function' && pm.isPlaying() && typeof pm.stop === 'function') {
 					pm.stop();
 				}

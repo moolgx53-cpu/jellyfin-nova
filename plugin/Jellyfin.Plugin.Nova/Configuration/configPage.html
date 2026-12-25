@@ -10,6 +10,7 @@
             #NovaConfigPage {
                 --nc-accent: #00d26a;
                 --nc-accent-rgb: 0, 210, 106;
+                --nc-accent-contrast: #06130b;
                 --nc-surface: rgba(20, 22, 29, 0.78);
                 --nc-surface-2: rgba(255, 255, 255, 0.045);
                 --nc-border: rgba(255, 255, 255, 0.1);
@@ -60,7 +61,7 @@
                 align-items: center;
                 justify-content: center;
                 background: linear-gradient(135deg, var(--nc-accent), rgba(var(--nc-accent-rgb), 0.55));
-                color: #06130b;
+                color: var(--nc-accent-contrast);
                 font-weight: 800;
                 font-size: 20px;
                 flex-shrink: 0;
@@ -437,7 +438,7 @@
                 font-size: 12px;
                 font-weight: 700;
                 background: var(--nc-accent);
-                color: #06130b;
+                color: var(--nc-accent-contrast);
                 white-space: nowrap;
             }
             #NovaConfigPage .nova-preview-badge {
@@ -527,7 +528,7 @@
             #NovaConfigPage .nova-btn-primary {
                 background: var(--nc-accent);
                 border-color: var(--nc-accent);
-                color: #06130b;
+                color: var(--nc-accent-contrast);
                 box-shadow: 0 6px 20px rgba(var(--nc-accent-rgb), 0.34);
             }
             #NovaConfigPage .nova-btn-secondary {
@@ -569,7 +570,7 @@
                                 <div>
                                     <h2 data-i18n="title">Jellyfin Nova Settings</h2>
                                     <div class="nova-badges">
-                                        <span class="nova-pill" id="novaVersionPill">v1.0.7.1</span>
+                                        <span class="nova-pill" id="novaVersionPill">v1.0.7.2</span>
                                         <span class="nova-pill is-live" id="novaStatusPill">
                                             <span class="nova-dot"></span>
                                             <span id="novaStatusText" data-i18n="statusActive">Active • Instant Apply</span>
@@ -1365,8 +1366,10 @@
                     var rgb = hexToRgb(normalized);
                     var pageEl = document.querySelector('#NovaConfigPage');
                     if (pageEl) {
+                        var lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
                         pageEl.style.setProperty('--nc-accent', normalized);
                         pageEl.style.setProperty('--nc-accent-rgb', rgb[0] + ', ' + rgb[1] + ', ' + rgb[2]);
+                        pageEl.style.setProperty('--nc-accent-contrast', lum > 0.62 ? '#0b0d13' : '#ffffff');
                     }
 
                     var colorInput = document.querySelector('#inpAccentColor');
@@ -1467,7 +1470,7 @@
                 // Hot-boot Nova into an already-open Jellyfin tab right after first-time install (zero refresh needed)
                 function ensureNovaHotBooted(serverCfg) {
                     if (!serverCfg || serverCfg.enabled === false) return;
-                    var ver = String(serverCfg.version || '1.0.7.1');
+                    var ver = String(serverCfg.version || '1.0.7.2');
                     var base = getServerBase();
                     var prefix = base ? (base + '/NovaUI/') : 'ui/';
 
@@ -1707,7 +1710,7 @@
                         return ApiClient.updatePluginConfiguration(NovaPluginId, config).then(function () {
                             return fetchLiveVersionJson().then(function (serverCfg) {
                                 var liveCfg = serverCfg || {
-                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.7.1',
+                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.7.2',
                                     enabled: config.Enabled,
                                     enableSpotlight: config.EnableSpotlight,
                                     forceDarkTheme: config.ForceDarkTheme,

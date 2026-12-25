@@ -727,7 +727,7 @@
 
 #nova-spotlight-root .top10-tag {
 	background: var(--nova-accent, #00d26a);
-	color: #ffffff;
+	color: var(--nova-accent-contrast, #ffffff);
 	font-size: 0.72rem;
 	font-weight: 800;
 	padding: 3px 9px;
@@ -887,6 +887,7 @@
 
 #nova-spotlight-root .top10-meta-badge.red {
 	background: var(--nova-accent, #00d26a);
+	color: var(--nova-accent-contrast, #ffffff);
 }
 
 #nova-spotlight-root .top10-overlay-actions {

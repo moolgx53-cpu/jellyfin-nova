@@ -19,7 +19,7 @@
     window.__novaBootInitialized = true;
 
     var cfg = Object.assign({}, window.__NOVA_CONFIG__ || {});
-    var VER = String(cfg.version || '1.0.7.1');
+    var VER = String(cfg.version || '1.0.7.2');
     var ENABLED = cfg.enabled !== false;
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
     var FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
@@ -28,6 +28,7 @@
     var IS_LITE_MODE = false;
     var ACCENT_COLOR = '#00d26a';
     var ACCENT_RGB = '0, 210, 106';
+    var ACCENT_CONTRAST = '#ffffff';
     var lastAppliedSig = '';
     var lastServerCheckTs = 0;
     var serverCheckInFlight = false;
@@ -103,6 +104,7 @@
             if (!rootEl) return;
             rootEl.style.setProperty('--nova-accent', ACCENT_COLOR);
             rootEl.style.setProperty('--nova-accent-rgb', ACCENT_RGB);
+            rootEl.style.setProperty('--nova-accent-contrast', ACCENT_CONTRAST);
             rootEl.style.setProperty('--abyss-accent-color', ACCENT_COLOR);
 
             var useNativeOsd = !ENABLED || !ENABLE_CUSTOM_VIDEO_OSD;
@@ -163,7 +165,7 @@
                 head.appendChild(existingAccent);
             }
             existingAccent.textContent =
-                ':root { --nova-accent: ' + ACCENT_COLOR + '; --nova-accent-rgb: ' + ACCENT_RGB + '; --abyss-accent-color: ' + ACCENT_COLOR + '; }\n' +
+                ':root { --nova-accent: ' + ACCENT_COLOR + '; --nova-accent-rgb: ' + ACCENT_RGB + '; --nova-accent-contrast: ' + ACCENT_CONTRAST + '; --abyss-accent-color: ' + ACCENT_COLOR + '; }\n' +
                 '.abyss-seekbar-fill, .abyss-seekbar-knob, .abyss-hud-bar-fill, .mdl-slider-background-lower, .sliderKnobInner, .itemProgressBarForeground { background: var(--nova-accent) !important; background-color: var(--nova-accent) !important; }\n' +
                 '.abyss-seekbar-knob, .sliderKnobInner { box-shadow: 0 0 10px var(--nova-accent), 0 0 4px var(--nova-accent) !important; }\n' +
                 '.abyss-hud-pill .abyss-hud-icon-wrap, .abyss-hud-seek-delta { color: var(--nova-accent) !important; }\n';
@@ -317,7 +319,7 @@
             cfg = Object.assign({}, cfg, nextCfg);
         }
 
-        VER = String(cfg.version || VER || '1.0.7.1');
+        VER = String(cfg.version || VER || '1.0.7.2');
         ENABLED = cfg.enabled !== false;
         ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
         FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
@@ -328,6 +330,8 @@
         var g = parseInt(ACCENT_COLOR.slice(3, 5), 16);
         var b = parseInt(ACCENT_COLOR.slice(5, 7), 16);
         ACCENT_RGB = r + ', ' + g + ', ' + b;
+        var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        ACCENT_CONTRAST = lum > 0.62 ? '#0b0d13' : '#ffffff';
 
         PERF_MODE = String(cfg.performanceMode || 'auto').toLowerCase();
         if (PERF_MODE !== 'off' && PERF_MODE !== 'auto' && PERF_MODE !== 'on') PERF_MODE = 'auto';

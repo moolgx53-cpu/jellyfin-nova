@@ -76,14 +76,25 @@
                 break;
             }
         }
-        if (!hasVideoOsd && !hash.includes('video')) {
+        var hasOnTopPlayer = Boolean(document.querySelector('.videoPlayerContainer-onTop'));
+        var isVideoActive = hasVideoOsd || hasOnTopPlayer || (hash.includes('video') && Boolean(document.querySelector('.videoPlayerContainer')));
+
+        if (!isVideoActive && !hash.includes('video')) {
             body.classList.remove('abyss-video-playing', 'abyss-osd-hidden', 'videoPlayerPage');
-            return;
+            return false;
         }
-        body.classList.toggle('abyss-video-playing', hasVideoOsd);
+        body.classList.toggle('abyss-video-playing', isVideoActive);
+        if (isVideoActive) {
+            body.classList.remove('abyss-item-detail', 'abyss-play-pending');
+        }
+        return isVideoActive;
     }
 
-    function setItemDetailState() {
+    function setItemDetailState(isVideoActive) {
+        if (isVideoActive || body.classList.contains('abyss-video-playing') || body.classList.contains('abyss-play-pending')) {
+            body.classList.remove('abyss-item-detail');
+            return;
+        }
         var detail = document.querySelector('#itemDetailPage:not(.hide), .itemDetailPage:not(.hide)');
         body.classList.toggle('abyss-item-detail', Boolean(detail));
     }
@@ -144,8 +155,8 @@
     }
 
     function applyAll() {
-        setVideoState();
-        setItemDetailState();
+        var isVideoActive = setVideoState();
+        setItemDetailState(isVideoActive);
         setThemeLockedState();
         setCollectionFolderState();
         setFeaturedIframeState();
@@ -171,7 +182,7 @@
         var attrObserver = new MutationObserver(scheduleApply);
 
         var bindAttrWatchers = function () {
-            var targets = document.querySelectorAll('#indexPage, #videoOsdPage, #itemDetailPage, .page, .nowPlayingBar');
+            var targets = document.querySelectorAll('#indexPage, #videoOsdPage, .videoOsdPage, #itemDetailPage, .page, .nowPlayingBar');
             for (var i = 0; i < targets.length; i++) {
                 var el = targets[i];
                 if (watchedTargets) {
@@ -182,7 +193,8 @@
                 } else if (el.dataset) {
                     el.dataset.abyssStateWatched = '1';
                 }
-                attrObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+                var isVideoEl = el.id === 'videoOsdPage' || (el.classList && el.classList.contains('videoOsdPage'));
+                attrObserver.observe(el, { attributes: true, attributeFilter: isVideoEl ? ['class', 'style'] : ['class'] });
             }
         };
 
@@ -191,32 +203,50 @@
         var domObserver = new MutationObserver(function (mutations) {
             var needsBind = false;
             var needsApply = false;
+            var immediateVideoSync = false;
             for (var i = 0; i < mutations.length; i++) {
                 var m = mutations[i];
                 var t = m.target;
                 if (!t || t.nodeType !== 1) continue;
-                if (t.closest && t.closest('.abyss-custom-osd-bar, .abyss-gesture-hud, .abyss-card-trailer-stage, .library-hero-banner, #videoOsdPage, .videoOsdBottom, .videoSubtitles, .videoSubtitlesInner, .nowPlayingBar, .itemsContainer, .scrollSlider, .card')) {
+                if (t.closest && t.closest('.abyss-custom-osd-bar, .abyss-gesture-hud, .abyss-card-trailer-stage, .library-hero-banner, .videoOsdBottom, .videoSubtitles, .videoSubtitlesInner, .nowPlayingBar, .itemsContainer, .scrollSlider, .card')) {
                     continue;
                 }
                 if (m.addedNodes && m.addedNodes.length) {
                     for (var j = 0; j < m.addedNodes.length; j++) {
                         var n = m.addedNodes[j];
                         if (!n || n.nodeType !== 1) continue;
-                        if (n.id === 'indexPage' || n.id === 'videoOsdPage' || n.id === 'itemDetailPage' || n.id === 'nova-spotlight-root' ||
+                        if (n.id === 'videoOsdPage' || (n.classList && (n.classList.contains('videoOsdPage') || n.classList.contains('videoPlayerContainer')))) {
+                            needsBind = true;
+                            needsApply = true;
+                            immediateVideoSync = true;
+                            break;
+                        }
+                        if (n.id === 'indexPage' || n.id === 'itemDetailPage' || n.id === 'nova-spotlight-root' ||
                             (n.classList && (n.classList.contains('page') || n.classList.contains('nowPlayingBar') || n.classList.contains('featurediframe') || n.classList.contains('verticalSection'))) ||
-                            (n.querySelector && n.querySelector('#indexPage, #videoOsdPage, #itemDetailPage, #nova-spotlight-root, .page, .nowPlayingBar, .featurediframe, #selectTheme, #selectDashboardTheme, [data-type="CollectionFolder"]'))) {
+                            (n.querySelector && n.querySelector('#indexPage, #videoOsdPage, .videoPlayerContainer, #itemDetailPage, #nova-spotlight-root, .page, .nowPlayingBar, .featurediframe, #selectTheme, #selectDashboardTheme, [data-type="CollectionFolder"]'))) {
                             needsBind = true;
                             needsApply = true;
                             break;
                         }
                     }
                 } else if (m.removedNodes && m.removedNodes.length) {
+                    for (var k = 0; k < m.removedNodes.length; k++) {
+                        var rn = m.removedNodes[k];
+                        if (rn && rn.nodeType === 1 && (rn.id === 'videoOsdPage' || (rn.classList && rn.classList.contains('videoPlayerContainer')))) {
+                            immediateVideoSync = true;
+                            break;
+                        }
+                    }
                     needsApply = true;
                 }
-                if (needsBind && needsApply) break;
+                if (needsBind && immediateVideoSync) break;
             }
             if (needsBind) bindAttrWatchers();
-            if (needsApply) scheduleApply();
+            if (immediateVideoSync) {
+                applyAll();
+            } else if (needsApply) {
+                scheduleApply();
+            }
         });
         domObserver.observe(body, {
             childList: true,

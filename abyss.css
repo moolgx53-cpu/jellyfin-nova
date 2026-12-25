@@ -41,6 +41,7 @@
     --abyss-accent: 245, 245, 247;
     --nova-accent: #00d26a;
     --nova-accent-rgb: 0, 210, 106;
+    --nova-accent-contrast: #ffffff;
 
     /* Corner rounding applied globally */
     --abyss-radius: 12px;
@@ -1236,8 +1237,17 @@ a[data-role="button"]:hover {
 .actionSheetMenuItem:hover,
 .css-17c09up:hover {
     background: rgb(var(--abyss-accent)) !important;
-    color: #121212;
+    color: #121212 !important;
     font-weight: 700;
+}
+
+.raised:hover *,
+.fab:hover *,
+.navMenuOption:hover *,
+.actionSheetMenuItem:hover *,
+.raised.homeLibraryButton:hover,
+.raised.homeLibraryButton:hover * {
+    color: #121212 !important;
 }
 
 .listItem-content:hover {
@@ -1309,7 +1319,6 @@ a[data-role="button"]:hover {
 
 /* Active / played / link states */
 .paper-icon-button-light:hover,
-.raised.homeLibraryButton:hover,
 .button-flat:hover,
 .playstatebutton-icon-played,
 .ratingbutton-icon-withrating,
@@ -3531,7 +3540,7 @@ video.htmlvideoplayer {
 }
 
 /* Guard: never let native ThemeMediaPlayer .videoPlayerContainer cover item details hero overlay */
-body.abyss-item-detail:not(.abyss-video-playing) .videoPlayerContainer {
+body.abyss-item-detail:not(.abyss-video-playing):not(.abyss-play-pending) .videoPlayerContainer:not(.videoPlayerContainer-onTop) {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
