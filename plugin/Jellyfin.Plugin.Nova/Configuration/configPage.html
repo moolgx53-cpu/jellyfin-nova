@@ -5,29 +5,326 @@
     <title>Jellyfin Nova</title>
 </head>
 <body>
-    <div id="NovaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+    <div id="NovaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
         <style>
-            .nova-cfg-card {
-                background: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.1);
+            #NovaConfigPage {
+                --nc-accent: #00d26a;
+                --nc-accent-rgb: 0, 210, 106;
+                --nc-surface: rgba(20, 22, 29, 0.78);
+                --nc-surface-2: rgba(255, 255, 255, 0.045);
+                --nc-border: rgba(255, 255, 255, 0.1);
+                --nc-text: #f3f5f8;
+                --nc-muted: rgba(235, 240, 248, 0.68);
+                --nc-radius: 16px;
+            }
+            #NovaConfigPage .nova-shell {
+                max-width: 1080px;
+                margin: 0 auto;
+                padding: 6px 0 88px 0;
+                color: var(--nc-text);
+            }
+            #NovaConfigPage .nova-shell[dir="rtl"] {
+                direction: rtl;
+                text-align: right;
+            }
+            #NovaConfigPage .nova-hero {
+                position: relative;
+                overflow: hidden;
+                border-radius: 20px;
+                padding: 22px 24px;
+                margin-bottom: 18px;
+                background:
+                    radial-gradient(620px 240px at 10% -20%, rgba(var(--nc-accent-rgb), 0.22), transparent 65%),
+                    linear-gradient(135deg, rgba(22, 25, 34, 0.94), rgba(13, 15, 22, 0.96));
+                border: 1px solid rgba(var(--nc-accent-rgb), 0.28);
+                box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+            }
+            #NovaConfigPage .nova-hero-top {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+            }
+            #NovaConfigPage .nova-brand {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                min-width: 220px;
+            }
+            #NovaConfigPage .nova-logo-badge {
+                width: 46px;
+                height: 46px;
                 border-radius: 14px;
-                padding: 1.25em 1.4em;
-                margin-bottom: 1.35em;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: linear-gradient(135deg, var(--nc-accent), rgba(var(--nc-accent-rgb), 0.55));
+                color: #06130b;
+                font-weight: 800;
+                font-size: 20px;
+                flex-shrink: 0;
+                box-shadow: 0 6px 20px rgba(var(--nc-accent-rgb), 0.35);
             }
-            .nova-cfg-card h3 {
-                margin: 0 0 0.85em 0;
-                font-size: 1.08em;
+            #NovaConfigPage .nova-brand h2 {
+                margin: 0;
+                font-size: 1.45em;
+                font-weight: 700;
+                letter-spacing: -0.01em;
+                color: #fff;
+            }
+            #NovaConfigPage .nova-badges {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                margin-top: 4px;
+            }
+            #NovaConfigPage .nova-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 3px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
                 font-weight: 600;
-                letter-spacing: 0.01em;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                color: var(--nc-text);
             }
-            .nova-swatches {
+            #NovaConfigPage .nova-pill.is-live {
+                background: rgba(var(--nc-accent-rgb), 0.16);
+                border-color: rgba(var(--nc-accent-rgb), 0.42);
+                color: var(--nc-accent);
+            }
+            #NovaConfigPage .nova-pill .nova-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: currentColor;
+            }
+            #NovaConfigPage .nova-lang-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                background: rgba(0, 0, 0, 0.32);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                padding: 5px;
+                border-radius: 12px;
+            }
+            #NovaConfigPage .nova-lang-btn {
+                appearance: none;
+                border: 1px solid transparent;
+                background: transparent;
+                color: var(--nc-muted);
+                font-size: 12px;
+                font-weight: 600;
+                padding: 6px 10px;
+                border-radius: 8px;
+                cursor: pointer;
+                transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+            }
+            #NovaConfigPage .nova-lang-btn:hover {
+                color: #fff;
+                background: rgba(255, 255, 255, 0.08);
+            }
+            #NovaConfigPage .nova-lang-btn.is-active {
+                background: rgba(var(--nc-accent-rgb), 0.2);
+                border-color: rgba(var(--nc-accent-rgb), 0.5);
+                color: #fff;
+            }
+            #NovaConfigPage .nova-hero-sub {
+                margin: 12px 0 0 0;
+                font-size: 0.94em;
+                line-height: 1.55;
+                color: var(--nc-muted);
+                max-width: 780px;
+            }
+            #NovaConfigPage .nova-presets {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                margin-top: 16px;
+                padding-top: 14px;
+                border-top: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            #NovaConfigPage .nova-presets-label {
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--nc-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+            #NovaConfigPage .nova-preset-btn {
+                appearance: none;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--nc-text);
+                padding: 6px 12px;
+                border-radius: 999px;
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+            }
+            #NovaConfigPage .nova-preset-btn:hover {
+                background: rgba(var(--nc-accent-rgb), 0.16);
+                border-color: rgba(var(--nc-accent-rgb), 0.5);
+                transform: translateY(-1px);
+            }
+            #NovaConfigPage .nova-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 16px;
+            }
+            @media (max-width: 860px) {
+                #NovaConfigPage .nova-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+            #NovaConfigPage .nova-card {
+                background: var(--nc-surface);
+                border: 1px solid var(--nc-border);
+                border-radius: var(--nc-radius);
+                padding: 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            #NovaConfigPage .nova-card.is-wide {
+                grid-column: 1 / -1;
+            }
+            #NovaConfigPage .nova-card-head {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding-bottom: 10px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            }
+            #NovaConfigPage .nova-card-icon {
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(var(--nc-accent-rgb), 0.14);
+                color: var(--nc-accent);
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+            #NovaConfigPage .nova-card-head h3 {
+                margin: 0;
+                font-size: 1.04em;
+                font-weight: 700;
+                color: #fff;
+            }
+            #NovaConfigPage .nova-card-desc {
+                margin: 0;
+                font-size: 0.87em;
+                line-height: 1.5;
+                color: var(--nc-muted);
+            }
+            #NovaConfigPage .nova-toggle-list {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            #NovaConfigPage .nova-toggle-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+            @media (max-width: 720px) {
+                #NovaConfigPage .nova-toggle-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+            #NovaConfigPage .nova-toggle-row {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 14px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                background: var(--nc-surface-2);
+                border: 1px solid rgba(255, 255, 255, 0.07);
+                cursor: pointer;
+                transition: border-color 0.16s ease, background 0.16s ease;
+            }
+            #NovaConfigPage .nova-toggle-row:hover {
+                border-color: rgba(var(--nc-accent-rgb), 0.32);
+                background: rgba(255, 255, 255, 0.065);
+            }
+            #NovaConfigPage .nova-toggle-text {
+                flex: 1;
+                min-width: 0;
+            }
+            #NovaConfigPage .nova-toggle-title {
+                display: block;
+                font-size: 0.94em;
+                font-weight: 600;
+                color: #fff;
+                margin-bottom: 3px;
+            }
+            #NovaConfigPage .nova-toggle-sub {
+                display: block;
+                font-size: 0.82em;
+                line-height: 1.45;
+                color: var(--nc-muted);
+            }
+            #NovaConfigPage .nova-switch {
+                position: relative;
+                width: 44px;
+                height: 24px;
+                flex-shrink: 0;
+                margin-top: 2px;
+                direction: ltr;
+            }
+            #NovaConfigPage .nova-switch input {
+                position: absolute;
+                opacity: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                cursor: pointer;
+                z-index: 2;
+            }
+            #NovaConfigPage .nova-switch-track {
+                position: absolute;
+                inset: 0;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.18);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                transition: background 0.18s ease, border-color 0.18s ease;
+            }
+            #NovaConfigPage .nova-switch-thumb {
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 16px;
+                height: 16px;
+                border-radius: 50%;
+                background: #fff;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+                transition: transform 0.18s ease;
+            }
+            #NovaConfigPage .nova-switch input:checked + .nova-switch-track {
+                background: var(--nc-accent);
+                border-color: var(--nc-accent);
+            }
+            #NovaConfigPage .nova-switch input:checked + .nova-switch-track .nova-switch-thumb {
+                transform: translateX(20px);
+            }
+            #NovaConfigPage .nova-swatches {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 10px;
-                margin: 0.65em 0 1em 0;
                 align-items: center;
             }
-            .nova-color-swatch {
+            #NovaConfigPage .nova-color-swatch {
                 width: 32px;
                 height: 32px;
                 border-radius: 50%;
@@ -37,305 +334,948 @@
                 transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
                 outline: none;
             }
-            .nova-color-swatch:hover {
+            #NovaConfigPage .nova-color-swatch:hover {
                 transform: scale(1.12);
             }
-            .nova-color-swatch.is-active {
+            #NovaConfigPage .nova-color-swatch.is-active {
                 border-color: #ffffff;
                 transform: scale(1.14);
-                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.26);
             }
-            .nova-color-custom-row {
+            #NovaConfigPage .nova-color-custom-row {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
-                gap: 12px;
-                margin-bottom: 1em;
+                gap: 10px;
             }
-            #inpAccentColor {
+            #NovaConfigPage #inpAccentColor {
                 width: 44px;
-                height: 36px;
+                height: 38px;
                 border: 1px solid rgba(255, 255, 255, 0.2);
-                border-radius: 8px;
+                border-radius: 10px;
                 background: transparent;
                 cursor: pointer;
                 padding: 2px;
             }
-            #inpAccentHex {
-                width: 110px;
-                font-family: monospace;
-                text-transform: lowercase;
+            #NovaConfigPage .nova-field {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
             }
-            .nova-accent-preview {
+            #NovaConfigPage .nova-field label {
+                font-size: 0.87em;
+                font-weight: 600;
+                color: #e9edf5;
+            }
+            #NovaConfigPage .nova-input,
+            #NovaConfigPage .nova-select {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 10px 12px;
+                border-radius: 10px;
+                background: rgba(10, 12, 18, 0.85);
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                color: #fff;
+                font-size: 0.92em;
+                outline: none;
+                transition: border-color 0.16s ease, box-shadow 0.16s ease;
+            }
+            #NovaConfigPage .nova-input:focus,
+            #NovaConfigPage .nova-select:focus {
+                border-color: var(--nc-accent);
+                box-shadow: 0 0 0 3px rgba(var(--nc-accent-rgb), 0.18);
+            }
+            #NovaConfigPage .nova-select option {
+                background: #12151f;
+                color: #fff;
+            }
+            #NovaConfigPage #inpAccentHex {
+                width: 120px;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                text-transform: lowercase;
+                direction: ltr;
+            }
+            #NovaConfigPage .nova-secret-wrap {
+                position: relative;
                 display: flex;
                 align-items: center;
-                gap: 14px;
-                padding: 10px 14px;
-                border-radius: 12px;
-                background: #0f1015;
-                border: 1px solid rgba(255, 255, 255, 0.12);
             }
-            .nova-preview-track {
+            #NovaConfigPage .nova-secret-wrap .nova-input {
+                padding-inline-end: 44px;
+                direction: ltr;
+                text-align: left;
+            }
+            #NovaConfigPage .nova-eye-btn {
+                position: absolute;
+                inset-inline-end: 6px;
+                background: transparent;
+                border: 0;
+                color: var(--nc-muted);
+                cursor: pointer;
+                padding: 6px 8px;
+                border-radius: 8px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            #NovaConfigPage .nova-eye-btn:hover {
+                color: #fff;
+                background: rgba(255, 255, 255, 0.08);
+            }
+            #NovaConfigPage .nova-accent-preview {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                background: #0b0d13;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                direction: ltr;
+            }
+            #NovaConfigPage .nova-preview-play {
+                padding: 5px 12px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 700;
+                background: var(--nc-accent);
+                color: #06130b;
+                white-space: nowrap;
+            }
+            #NovaConfigPage .nova-preview-badge {
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 600;
+                background: rgba(var(--nc-accent-rgb), 0.18);
+                border: 1px solid rgba(var(--nc-accent-rgb), 0.45);
+                color: var(--nc-accent);
+                white-space: nowrap;
+            }
+            #NovaConfigPage .nova-preview-track {
                 position: relative;
                 flex: 1;
                 height: 5px;
                 border-radius: 4px;
                 background: rgba(255, 255, 255, 0.2);
             }
-            .nova-preview-fill {
-                width: 62%;
+            #NovaConfigPage .nova-preview-fill {
+                width: 64%;
                 height: 100%;
                 border-radius: 4px;
-                background: #00d26a;
+                background: var(--nc-accent);
             }
-            .nova-preview-knob {
+            #NovaConfigPage .nova-preview-knob {
                 position: absolute;
-                left: 62%;
+                left: 64%;
                 top: 50%;
                 width: 13px;
                 height: 13px;
                 border-radius: 50%;
-                background: #00d26a;
+                background: var(--nc-accent);
                 border: 2px solid #ffffff;
                 transform: translate(-50%, -50%);
-                box-shadow: 0 0 10px #00d26a;
+                box-shadow: 0 0 10px var(--nc-accent);
             }
-            .nova-preview-badge {
-                padding: 4px 10px;
-                border-radius: 999px;
-                font-size: 12px;
-                font-weight: 600;
-                background: rgba(0, 210, 106, 0.18);
-                border: 1px solid rgba(0, 210, 106, 0.45);
-                color: #00d26a;
-                white-space: nowrap;
+            #NovaConfigPage .nova-device-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                border-radius: 10px;
+                background: rgba(var(--nc-accent-rgb), 0.1);
+                border: 1px solid rgba(var(--nc-accent-rgb), 0.26);
+                font-size: 12.5px;
+                color: #e7f7ee;
             }
-            .nova-cfg-actions {
+            #NovaConfigPage .nova-action-bar {
+                position: sticky;
+                bottom: 14px;
+                z-index: 30;
+                margin-top: 18px;
+                padding: 12px 16px;
+                border-radius: 16px;
+                background: rgba(14, 16, 23, 0.94);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
                 display: flex;
                 flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
                 gap: 12px;
-                margin-top: 1.5em;
             }
-            .nova-cfg-actions .emby-button {
-                flex: 1 1 200px;
+            #NovaConfigPage .nova-action-hint {
+                font-size: 12.5px;
+                color: var(--nc-muted);
+            }
+            #NovaConfigPage .nova-action-btns {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            #NovaConfigPage .nova-btn {
+                appearance: none;
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                border-radius: 11px;
+                padding: 10px 18px;
+                font-size: 0.92em;
+                font-weight: 700;
+                cursor: pointer;
+                transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+            }
+            #NovaConfigPage .nova-btn:hover {
+                transform: translateY(-1px);
+            }
+            #NovaConfigPage .nova-btn-primary {
+                background: var(--nc-accent);
+                border-color: var(--nc-accent);
+                color: #06130b;
+                box-shadow: 0 6px 20px rgba(var(--nc-accent-rgb), 0.34);
+            }
+            #NovaConfigPage .nova-btn-secondary {
+                background: rgba(255, 255, 255, 0.08);
+                color: #fff;
+            }
+            #NovaConfigPage .nova-toast {
+                position: fixed;
+                bottom: 24px;
+                inset-inline-end: 24px;
+                z-index: 99999;
+                padding: 12px 18px;
+                border-radius: 12px;
+                background: #10161d;
+                border: 1px solid rgba(var(--nc-accent-rgb), 0.55);
+                color: #fff;
+                font-size: 13.5px;
+                font-weight: 600;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+                opacity: 0;
+                transform: translateY(12px);
+                pointer-events: none;
+                transition: opacity 0.22s ease, transform 0.22s ease;
+            }
+            #NovaConfigPage .nova-toast.is-visible {
+                opacity: 1;
+                transform: translateY(0);
             }
         </style>
 
         <div data-role="content">
             <div class="content-primary">
-                <form id="NovaConfigForm">
-                    <div class="sectionTitleContainer flex align-items-center">
-                        <h2 class="sectionTitle">Jellyfin Nova Settings</h2>
-                    </div>
+                <form id="NovaConfigForm" class="nova-shell" dir="ltr">
+                    <!-- Hero Header -->
+                    <div class="nova-hero">
+                        <div class="nova-hero-top">
+                            <div class="nova-brand">
+                                <div class="nova-logo-badge">N</div>
+                                <div>
+                                    <h2 data-i18n="title">Jellyfin Nova Settings</h2>
+                                    <div class="nova-badges">
+                                        <span class="nova-pill" id="novaVersionPill">v1.0.7.0</span>
+                                        <span class="nova-pill is-live" id="novaStatusPill">
+                                            <span class="nova-dot"></span>
+                                            <span id="novaStatusText" data-i18n="statusActive">Active • Instant Apply</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
 
-                    <p style="opacity:0.8;margin-bottom:1.5em;">
-                        Configure the Jellyfin Nova cinematic UI theme, accent color, Spotlight source, feature modules, and performance mode. Changes take effect on the next page refresh (no server restart required).
-                    </p>
-
-                    <div class="nova-cfg-card">
-                        <h3>General</h3>
-
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnabled" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Jellyfin Nova Theme</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Injects the Nova stylesheet, details hero banner, library banners, and custom video player OSD into Jellyfin Web, Mobile Apps, and Jellyfin Media Player.
+                            <div class="nova-lang-bar" id="novaLangBar" role="group" aria-label="Language">
+                                <button type="button" class="nova-lang-btn" data-lang="en">EN</button>
+                                <button type="button" class="nova-lang-btn" data-lang="ar">العربية</button>
+                                <button type="button" class="nova-lang-btn" data-lang="es">ES</button>
+                                <button type="button" class="nova-lang-btn" data-lang="fr">FR</button>
+                                <button type="button" class="nova-lang-btn" data-lang="zh">中文</button>
+                                <button type="button" class="nova-lang-btn" data-lang="de">DE</button>
                             </div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkForceDarkTheme" type="checkbox" is="emby-checkbox" />
-                                <span>Force Dark Theme</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Locks web clients to Jellyfin's dark theme so Nova's glass and pitch-black accents render consistently.
-                            </div>
-                        </div>
-                    </div>
+                        <p class="nova-hero-sub" data-i18n="subtitle">
+                            Configure the Jellyfin Nova cinematic UI, accent color, Spotlight source, feature modules, and Smart TV performance mode. Changes apply live immediately—no browser refresh or server restart needed.
+                        </p>
 
-                    <div class="nova-cfg-card">
-                        <h3>Accent Color</h3>
-                        <div class="fieldDescription" style="margin-bottom:0.5em;">
-                            Customize the highlight &amp; seekbar accent color across the custom video player OSD, HUD bars, Spotlight progress, and media progress indicators.
-                        </div>
-
-                        <div class="nova-swatches" id="novaColorSwatches">
-                            <button type="button" class="nova-color-swatch" data-color="#00d26a" title="Emerald (Default)" style="background:#00d26a;"></button>
-                            <button type="button" class="nova-color-swatch" data-color="#0284c7" title="Ocean Blue" style="background:#0284c7;"></button>
-                            <button type="button" class="nova-color-swatch" data-color="#e50914" title="Netflix Red" style="background:#e50914;"></button>
-                            <button type="button" class="nova-color-swatch" data-color="#8b5cf6" title="Royal Purple" style="background:#8b5cf6;"></button>
-                            <button type="button" class="nova-color-swatch" data-color="#f59e0b" title="Gold Amber" style="background:#f59e0b;"></button>
-                            <button type="button" class="nova-color-swatch" data-color="#ec4899" title="Rose Pink" style="background:#ec4899;"></button>
-                            <button type="button" class="nova-color-swatch" data-color="#f5f5f7" title="Clean White" style="background:#f5f5f7;"></button>
-                        </div>
-
-                        <div class="nova-color-custom-row">
-                            <label for="inpAccentColor" style="margin:0;opacity:0.85;">Custom Color:</label>
-                            <input id="inpAccentColor" type="color" value="#00d26a" aria-label="Accent color picker" />
-                            <input id="inpAccentHex" type="text" is="emby-input" maxlength="7" value="#00d26a" aria-label="Accent hex code" />
-                        </div>
-
-                        <div class="nova-accent-preview" id="novaAccentPreview">
-                            <span class="nova-preview-badge" id="novaPreviewBadge">Nova OSD</span>
-                            <div class="nova-preview-track">
-                                <div class="nova-preview-fill" id="novaPreviewFill"></div>
-                                <div class="nova-preview-knob" id="novaPreviewKnob"></div>
-                            </div>
+                        <div class="nova-presets">
+                            <span class="nova-presets-label" data-i18n="quickPresets">Quick Presets:</span>
+                            <button type="button" class="nova-preset-btn" id="btnPresetCinematic" data-i18n="presetCinematic">Cinematic (Auto)</button>
+                            <button type="button" class="nova-preset-btn" id="btnPresetTv" data-i18n="presetTv">Ultra-Fast / TV</button>
+                            <button type="button" class="nova-preset-btn" id="btnPresetMinimal" data-i18n="presetMinimal">Minimal / Native Player</button>
                         </div>
                     </div>
 
-                    <div class="nova-cfg-card">
-                        <h3>Feature Modules</h3>
+                    <div class="nova-grid">
+                        <!-- Card 1: General -->
+                        <div class="nova-card">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">⚙</div>
+                                <h3 data-i18n="secGeneral">General</h3>
+                            </div>
+                            <div class="nova-toggle-list">
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblEnabled">Enable Jellyfin Nova Theme</span>
+                                        <span class="nova-toggle-sub" data-i18n="descEnabled">Injects the Nova stylesheet, hero details, library banners, and custom player OSD across Web, Mobile, and Jellyfin Media Player.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnabled" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableSpotlight" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Home Spotlight Banner</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Displays the cinematic Spotlight hero carousel at the top of the Home page.
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblForceDark">Force Dark Theme</span>
+                                        <span class="nova-toggle-sub" data-i18n="descForceDark">Locks web clients to Jellyfin's dark theme so Nova's pitch-black glass accents stay consistent.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkForceDarkTheme" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableTop10Row" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Top 10 Row</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Displays the Top Movies &amp; Shows Today row beneath the Spotlight hero banner.
+                        <!-- Card 2: Accent Color Studio -->
+                        <div class="nova-card">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">🎨</div>
+                                <h3 data-i18n="secAccent">Accent Color</h3>
+                            </div>
+                            <p class="nova-card-desc" data-i18n="descAccent">
+                                Customize the global highlight color across the video seekbar, HUD indicators, Spotlight progress, and active buttons.
+                            </p>
+
+                            <div class="nova-swatches" id="novaColorSwatches">
+                                <button type="button" class="nova-color-swatch" data-color="#00d26a" title="Emerald" style="background:#00d26a;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#0284c7" title="Ocean Blue" style="background:#0284c7;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#e50914" title="Cinema Red" style="background:#e50914;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#8b5cf6" title="Royal Purple" style="background:#8b5cf6;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#f59e0b" title="Gold Amber" style="background:#f59e0b;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#ec4899" title="Rose Pink" style="background:#ec4899;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#14b8a6" title="Teal Mint" style="background:#14b8a6;"></button>
+                                <button type="button" class="nova-color-swatch" data-color="#f5f5f7" title="Pure White" style="background:#f5f5f7;"></button>
+                            </div>
+
+                            <div class="nova-color-custom-row">
+                                <label for="inpAccentColor" data-i18n="lblCustomColor" style="font-size:0.86em;font-weight:600;color:var(--nc-muted);">Custom Color:</label>
+                                <input id="inpAccentColor" type="color" value="#00d26a" aria-label="Accent color picker" />
+                                <input id="inpAccentHex" class="nova-input" type="text" maxlength="7" value="#00d26a" aria-label="Accent hex code" />
+                            </div>
+
+                            <div class="nova-accent-preview" id="novaAccentPreview">
+                                <span class="nova-preview-play" id="novaPreviewPlay">▶ Play</span>
+                                <span class="nova-preview-badge" id="novaPreviewBadge">Nova OSD</span>
+                                <div class="nova-preview-track">
+                                    <div class="nova-preview-fill" id="novaPreviewFill"></div>
+                                    <div class="nova-preview-knob" id="novaPreviewKnob"></div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableHoverTrailers" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Hover Card Trailers</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Morphs portrait movie/show cards and Spotlight showcase cards into 16:9 trailer previews on hover.
+                        <!-- Card 3: Feature Modules (Full Width) -->
+                        <div class="nova-card is-wide">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">✦</div>
+                                <h3 data-i18n="secModules">Feature Modules</h3>
+                            </div>
+                            <div class="nova-toggle-grid">
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblSpotlight">Home Spotlight Banner</span>
+                                        <span class="nova-toggle-sub" data-i18n="descSpotlight">Displays the cinematic Spotlight hero carousel at the top of the Home page.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnableSpotlight" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
+
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblTop10">Top 10 Row</span>
+                                        <span class="nova-toggle-sub" data-i18n="descTop10">Shows the Top Movies &amp; Shows row beneath the Spotlight hero banner.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnableTop10Row" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
+
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblHoverTrailers">Hover Card Trailers</span>
+                                        <span class="nova-toggle-sub" data-i18n="descHoverTrailers">Expands movie &amp; show cards into 16:9 trailer previews on mouse hover (auto-off on TV/touch).</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnableHoverTrailers" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
+
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblLibraryBanner">Library Hero Banner</span>
+                                        <span class="nova-toggle-sub" data-i18n="descLibraryBanner">Shows the ambient rotating backdrop banner at the top of Movies, TV, and Music libraries.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnableLibraryBanner" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
+
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblCustomOsd">Custom Video Player OSD</span>
+                                        <span class="nova-toggle-sub" data-i18n="descCustomOsd">Uses Nova's floating OSD bar and touch gestures. Turn off for Jellyfin's native player controls.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnableCustomVideoOsd" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
+
+                                <label class="nova-toggle-row">
+                                    <span class="nova-toggle-text">
+                                        <span class="nova-toggle-title" data-i18n="lblHeroVideo">Hero Theme Video on Details</span>
+                                        <span class="nova-toggle-sub" data-i18n="descHeroVideo">Plays local backdrop theme videos or trailers automatically in the background of details pages.</span>
+                                    </span>
+                                    <span class="nova-switch">
+                                        <input id="chkEnableHeroThemeVideo" type="checkbox" />
+                                        <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableLibraryBanner" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Library Hero Banner</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Shows the cinematic rotating backdrop/marquee hero banner at the top of Movies, TV, and Music libraries.
+                        <!-- Card 4: Spotlight Source & Performance -->
+                        <div class="nova-card">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">⚡</div>
+                                <h3 data-i18n="secPerformance">Spotlight Source &amp; Performance</h3>
                             </div>
-                        </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableCustomVideoOsd" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Custom Video Player OSD</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Uses Nova's custom floating OSD bar and gesture controls. Turn off to use Jellyfin's native player controls.
-                            </div>
-                        </div>
-
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableHeroThemeVideo" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Hero Theme Video on Details</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Plays local backdrop theme videos or trailers automatically in the background of item details pages.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="nova-cfg-card">
-                        <h3>Spotlight Source &amp; Performance</h3>
-
-                        <div class="selectContainer">
-                            <label class="selectLabel" for="selSpotlightSource">Spotlight Content Source</label>
-                            <select is="emby-select" id="selSpotlightSource" class="emby-select-withcolor emby-select">
-                                <option value="latest">Latest Added (Default)</option>
-                                <option value="random">Random Discovery from Library</option>
-                                <option value="toprated">Highest Rated (Community Rating)</option>
-                                <option value="collection">Specific Collection / Playlist</option>
-                            </select>
-                            <div class="fieldDescription">
-                                Controls which movies and shows populate the Home Spotlight carousel.
-                            </div>
-                        </div>
-
-                        <div id="novaCollectionWrap" style="display:none;margin-top:0.75em;">
-                            <div class="selectContainer">
-                                <label class="selectLabel" for="selSpotlightCollection">Select Collection or Playlist</label>
-                                <select is="emby-select" id="selSpotlightCollection" class="emby-select-withcolor emby-select">
-                                    <option value="">-- Loading Collections &amp; Playlists --</option>
+                            <div class="nova-field">
+                                <label for="selSpotlightSource" data-i18n="lblSpotlightSource">Spotlight Content Source</label>
+                                <select id="selSpotlightSource" class="nova-select">
+                                    <option value="latest" data-i18n="optLatest">Latest Added (Default)</option>
+                                    <option value="random" data-i18n="optRandom">Random Discovery from Library</option>
+                                    <option value="toprated" data-i18n="optTopRated">Highest Rated (Community Rating)</option>
+                                    <option value="collection" data-i18n="optCollection">Specific Collection / Playlist</option>
                                 </select>
                             </div>
-                            <div class="inputContainer" style="margin-top:0.5em;">
-                                <label class="inputLabel inputLabelUnfocused" for="inpSpotlightCollectionId">Collection / Playlist ID (Optional manual override)</label>
-                                <input id="inpSpotlightCollectionId" type="text" is="emby-input" placeholder="e.g. a1b2c3d4e5f6..." />
+
+                            <div id="novaCollectionWrap" style="display:none;flex-direction:column;gap:10px;">
+                                <div class="nova-field">
+                                    <label for="selSpotlightCollection" data-i18n="lblSelectCollection">Select Collection or Playlist</label>
+                                    <select id="selSpotlightCollection" class="nova-select">
+                                        <option value="">-- Loading --</option>
+                                    </select>
+                                </div>
+                                <div class="nova-field">
+                                    <label for="inpSpotlightCollectionId" data-i18n="lblCollectionId">Collection / Playlist ID (Optional manual override)</label>
+                                    <input id="inpSpotlightCollectionId" class="nova-input" type="text" placeholder="a1b2c3d4e5f6..." />
+                                </div>
                             </div>
-                        </div>
 
-                        <div class="selectContainer" style="margin-top:0.9em;">
-                            <label class="selectLabel" for="selPerformanceMode">Performance / Lite Mode</label>
-                            <select is="emby-select" id="selPerformanceMode" class="emby-select-withcolor emby-select">
-                                <option value="off">Off (Full Cinematic Experience)</option>
-                                <option value="auto">Auto (Smart TVs &amp; Low-Power Devices)</option>
-                                <option value="on">On (Always Lite Mode)</option>
-                            </select>
-                            <div class="fieldDescription">
-                                Lite Mode disables heavy blur effects, Ken Burns zoom, background theme videos, marquee scrolling, and hover trailer previews to keep low-power Smart TVs and mobile devices silky smooth.
+                            <div class="nova-field">
+                                <label for="selPerformanceMode" data-i18n="lblPerfMode">Performance / Lite Mode</label>
+                                <select id="selPerformanceMode" class="nova-select">
+                                    <option value="auto" data-i18n="optPerfAuto">Auto (Recommended — Fast on Smart TVs &amp; Low-Power Devices)</option>
+                                    <option value="off" data-i18n="optPerfOff">Off (Always Full Cinematic Effects)</option>
+                                    <option value="on" data-i18n="optPerfOn">On (Always Ultra-Light Mode)</option>
+                                </select>
+                                <p class="nova-card-desc" data-i18n="descPerfMode">
+                                    Auto keeps full effects on desktops &amp; modern phones while disabling heavy blur, Ken Burns zoom, marquee, and hover videos on Smart TVs and low-RAM devices.
+                                </p>
                             </div>
-                        </div>
-                    </div>
 
-                    <div class="nova-cfg-card">
-                        <h3>External Ratings &amp; Trailer Proxy (Optional)</h3>
-                        <div class="fieldDescription" style="margin-bottom:0.85em;">
-                            API keys are stored securely on your Jellyfin server and never exposed to browsers. Results are cached in server memory for 24 hours across all clients. Leave empty to rely solely on Jellyfin's built-in metadata and local/remote trailers.
+                            <div class="nova-device-chip" id="novaDeviceChip">⚡ ...</div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="chkEnableExternalMetadataProxy" type="checkbox" is="emby-checkbox" />
-                                <span>Enable Server-Side OMDb / TMDB Proxy</span>
+                        <!-- Card 5: External Metadata Proxy -->
+                        <div class="nova-card">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">🔒</div>
+                                <h3 data-i18n="secProxy">External Ratings &amp; Trailer Proxy (Optional)</h3>
+                            </div>
+                            <p class="nova-card-desc" data-i18n="descProxy">
+                                API keys remain securely on your Jellyfin server and are never exposed to browsers. Results are cached in RAM for 24 hours across all clients.
+                            </p>
+
+                            <label class="nova-toggle-row">
+                                <span class="nova-toggle-text">
+                                    <span class="nova-toggle-title" data-i18n="lblProxy">Enable Server-Side OMDb / TMDB Proxy</span>
+                                    <span class="nova-toggle-sub" data-i18n="descProxyToggle">Turn off for strict LAN-only / offline servers with zero outbound metadata requests.</span>
+                                </span>
+                                <span class="nova-switch">
+                                    <input id="chkEnableExternalMetadataProxy" type="checkbox" />
+                                    <span class="nova-switch-track"><span class="nova-switch-thumb"></span></span>
+                                </span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">
-                                Uncheck for strict LAN-only / offline environments with zero outbound metadata requests.
+
+                            <div class="nova-field">
+                                <label for="inpOmdbApiKey" data-i18n="lblOmdb">OMDb API Key (live IMDb ratings)</label>
+                                <div class="nova-secret-wrap">
+                                    <input id="inpOmdbApiKey" class="nova-input" type="password" autocomplete="off" data-i18n-placeholder="phOmdb" placeholder="Optional OMDb API key" />
+                                    <button type="button" class="nova-eye-btn" data-toggle-secret="inpOmdbApiKey">👁</button>
+                                </div>
                             </div>
-                        </div>
 
-                        <div class="inputContainer" style="margin-top:0.5em;">
-                            <label class="inputLabel inputLabelUnfocused" for="inpOmdbApiKey">OMDb API Key (for live IMDb ratings)</label>
-                            <input id="inpOmdbApiKey" type="password" autocomplete="off" is="emby-input" placeholder="Optional OMDb API key" />
-                        </div>
-
-                        <div class="inputContainer" style="margin-top:0.5em;">
-                            <label class="inputLabel inputLabelUnfocused" for="inpTmdbApiKey">TMDB API Key (for fallback trailers &amp; backdrops)</label>
-                            <input id="inpTmdbApiKey" type="password" autocomplete="off" is="emby-input" placeholder="Optional TMDB v3 API key" />
+                            <div class="nova-field">
+                                <label for="inpTmdbApiKey" data-i18n="lblTmdb">TMDB API Key (fallback trailers &amp; backdrops)</label>
+                                <div class="nova-secret-wrap">
+                                    <input id="inpTmdbApiKey" class="nova-input" type="password" autocomplete="off" data-i18n-placeholder="phTmdb" placeholder="Optional TMDB v3 API key" />
+                                    <button type="button" class="nova-eye-btn" data-toggle-secret="inpTmdbApiKey">👁</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="nova-cfg-actions">
-                        <button is="emby-button" type="submit" class="raised button-submit emby-button">
-                            <span>Save</span>
-                        </button>
-                        <button is="emby-button" type="button" id="btnNovaResetDefaults" class="raised emby-button">
-                            <span>Reset to Defaults</span>
-                        </button>
+                    <!-- Sticky Save Bar -->
+                    <div class="nova-action-bar">
+                        <span class="nova-action-hint" data-i18n="saveHint">Applies live immediately to this browser &amp; all open tabs — no refresh required.</span>
+                        <div class="nova-action-btns">
+                            <button type="button" id="btnNovaResetDefaults" class="nova-btn nova-btn-secondary" data-i18n="btnReset">Reset to Defaults</button>
+                            <button type="submit" id="btnNovaSave" class="nova-btn nova-btn-primary" data-i18n="btnSave">Save &amp; Apply Instantly</button>
+                        </div>
                     </div>
                 </form>
             </div>
         </div>
 
+        <div class="nova-toast" id="novaToast" role="status" aria-live="polite"></div>
+
         <script type="text/javascript">
             (function () {
                 var NovaPluginId = '7d9a3e54-8b2c-4f1e-9a6d-3c5e8f1b2d4a';
                 var DEFAULT_ACCENT = '#00d26a';
+                var LANG_STORAGE_KEY = 'nova_settings_lang';
+                var currentLang = 'en';
+                var toastTimer = null;
+
+                var I18N = {
+                    en: {
+                        dir: 'ltr',
+                        title: 'Jellyfin Nova Settings',
+                        subtitle: 'Configure the Jellyfin Nova cinematic UI, accent color, Spotlight source, feature modules, and Smart TV performance mode. Changes apply live immediately—no browser refresh or server restart needed.',
+                        statusActive: 'Active • Instant Apply',
+                        statusLite: 'Lite Mode Active',
+                        statusDisabled: 'Theme Disabled',
+                        quickPresets: 'Quick Presets:',
+                        presetCinematic: 'Cinematic (Auto)',
+                        presetTv: 'Ultra-Fast / TV',
+                        presetMinimal: 'Minimal / Native Player',
+                        secGeneral: 'General',
+                        lblEnabled: 'Enable Jellyfin Nova Theme',
+                        descEnabled: 'Injects the Nova stylesheet, hero details, library banners, and custom player OSD across Web, Mobile, and Jellyfin Media Player.',
+                        lblForceDark: 'Force Dark Theme',
+                        descForceDark: 'Locks web clients to Jellyfin\'s dark theme so Nova\'s pitch-black glass accents stay consistent.',
+                        secAccent: 'Accent Color',
+                        descAccent: 'Customize the global highlight color across the video seekbar, HUD indicators, Spotlight progress, and active buttons.',
+                        lblCustomColor: 'Custom Color:',
+                        secModules: 'Feature Modules',
+                        lblSpotlight: 'Home Spotlight Banner',
+                        descSpotlight: 'Displays the cinematic Spotlight hero carousel at the top of the Home page.',
+                        lblTop10: 'Top 10 Row',
+                        descTop10: 'Shows the Top Movies & Shows row beneath the Spotlight hero banner.',
+                        lblHoverTrailers: 'Hover Card Trailers',
+                        descHoverTrailers: 'Expands movie & show cards into 16:9 trailer previews on mouse hover (auto-off on TV/touch).',
+                        lblLibraryBanner: 'Library Hero Banner',
+                        descLibraryBanner: 'Shows the ambient rotating backdrop banner at the top of Movies, TV, and Music libraries.',
+                        lblCustomOsd: 'Custom Video Player OSD',
+                        descCustomOsd: 'Uses Nova\'s floating OSD bar and touch gestures. Turn off for Jellyfin\'s native player controls.',
+                        lblHeroVideo: 'Hero Theme Video on Details',
+                        descHeroVideo: 'Plays local backdrop theme videos or trailers automatically in the background of details pages.',
+                        secPerformance: 'Spotlight Source & Performance',
+                        lblSpotlightSource: 'Spotlight Content Source',
+                        optLatest: 'Latest Added (Default)',
+                        optRandom: 'Random Discovery from Library',
+                        optTopRated: 'Highest Rated (Community Rating)',
+                        optCollection: 'Specific Collection / Playlist',
+                        lblSelectCollection: 'Select Collection or Playlist',
+                        lblCollectionId: 'Collection / Playlist ID (Optional manual override)',
+                        lblPerfMode: 'Performance / Lite Mode',
+                        optPerfAuto: 'Auto (Recommended — Fast on Smart TVs & Low-Power Devices)',
+                        optPerfOff: 'Off (Always Full Cinematic Effects)',
+                        optPerfOn: 'On (Always Ultra-Light Mode)',
+                        descPerfMode: 'Auto keeps full effects on desktops & modern phones while disabling heavy blur, Ken Burns zoom, marquee, and hover videos on Smart TVs and low-RAM devices.',
+                        deviceFull: 'This device: Full Cinematic Mode (Auto)',
+                        deviceLite: 'This device: Lite Mode active for maximum speed',
+                        secProxy: 'External Ratings & Trailer Proxy (Optional)',
+                        descProxy: 'API keys remain securely on your Jellyfin server and are never exposed to browsers. Results are cached in RAM for 24 hours across all clients.',
+                        lblProxy: 'Enable Server-Side OMDb / TMDB Proxy',
+                        descProxyToggle: 'Turn off for strict LAN-only / offline servers with zero outbound metadata requests.',
+                        lblOmdb: 'OMDb API Key (live IMDb ratings)',
+                        phOmdb: 'Optional OMDb API key',
+                        lblTmdb: 'TMDB API Key (fallback trailers & backdrops)',
+                        phTmdb: 'Optional TMDB v3 API key',
+                        saveHint: 'Applies live immediately to this browser & all open tabs — no refresh required.',
+                        btnReset: 'Reset to Defaults',
+                        btnSave: 'Save & Apply Instantly',
+                        toastSaved: 'Saved & applied live — no refresh needed!',
+                        toastPreset: 'Preset loaded — click Save & Apply to confirm.',
+                        toastReset: 'Defaults restored — click Save & Apply to confirm.',
+                        toastError: 'Could not save settings. Please try again.',
+                        selectColPlaceholder: '-- Select a Collection or Playlist --',
+                        selectColManual: '-- Enter Collection ID below --',
+                        selectColFailed: '-- Could not load collections --'
+                    },
+                    ar: {
+                        dir: 'rtl',
+                        title: 'إعدادات Jellyfin Nova',
+                        subtitle: 'تحكّم في واجهة Jellyfin Nova السينمائية، لون التمييز، مصدر الـ Spotlight، الوحدات، ووضع الأداء الذكي للتلفزيونات. يتم تطبيق كل التغييرات فوراً بدون الحاجة لتحديث المتصفح أو إعادة تشغيل السيرفر.',
+                        statusActive: 'مفعّل • تطبيق فوري',
+                        statusLite: 'وضع الأداء الخفيف مفعّل',
+                        statusDisabled: 'الثيم معطّل',
+                        quickPresets: 'إعدادات سريعة:',
+                        presetCinematic: 'سينمائي (تلقائي)',
+                        presetTv: 'أقصى سرعة / تلفزيون',
+                        presetMinimal: 'بسيط / مشغل جيليفين الأصلي',
+                        secGeneral: 'الإعدادات العامة',
+                        lblEnabled: 'تفعيل ثيم Jellyfin Nova',
+                        descEnabled: 'يُطبّق تصميم Nova، وصفحة التفاصيل، وبانر المكتبات، ومشغل الفيديو المخصص على الويب والموبايل وتطبيق Jellyfin Media Player.',
+                        lblForceDark: 'فرض الوضع الداكن',
+                        descForceDark: 'يثبّت الثيم الداكن لكل المتصفحات لضمان تناسق التصميم الزجاجي والخلفية السوداء.',
+                        secAccent: 'لون التمييز (Accent Color)',
+                        descAccent: 'خصّص اللون الرئيسي لشريط التقدم في المشغل، ومؤشرات التحكم، وتقدّم الـ Spotlight، والأزرار النشطة.',
+                        lblCustomColor: 'لون مخصص:',
+                        secModules: 'الوحدات والمميزات',
+                        lblSpotlight: 'بانر الـ Spotlight الرئيسي',
+                        descSpotlight: 'يعرض العرض السينمائي المميز في أعلى الصفحة الرئيسية.',
+                        lblTop10: 'صف أفضل 10 أعمال (Top 10)',
+                        descTop10: 'يعرض صف أفضل الأفلام والمسلسلات أسفل بانر الـ Spotlight.',
+                        lblHoverTrailers: 'معاينة التريلر عند الوقوف على الكارت',
+                        descHoverTrailers: 'يوسّع كروت الأفلام والمسلسلات لمعاينة التريلر بالماوس (يتوقف تلقائياً على التلفزيون واللمس).',
+                        lblLibraryBanner: 'بانر المكتبات السينمائي',
+                        descLibraryBanner: 'يعرض بانر خلفيات متحركة أنيق في أعلى مكتبات الأفلام والمسلسلات والموسيقى.',
+                        lblCustomOsd: 'مشغل فيديو Nova المخصص',
+                        descCustomOsd: 'يستخدم شريط التحكم العائم وإيماءات اللمس من Nova. أوقفه لاستخدام مشغل جيليفين الافتراضي.',
+                        lblHeroVideo: 'فيديو خلفية في صفحة التفاصيل',
+                        descHeroVideo: 'يشغّل فيديو الثيم المحلي أو التريلر تلقائياً في خلفية صفحة الفيلم أو المسلسل.',
+                        secPerformance: 'مصدر الـ Spotlight والأداء',
+                        lblSpotlightSource: 'مصدر محتوى الـ Spotlight',
+                        optLatest: 'أحدث الإضافات (افتراضي)',
+                        optRandom: 'اختيار عشوائي من المكتبة',
+                        optTopRated: 'الأعلى تقييماً',
+                        optCollection: 'مجموعة أو قائمة تشغيل محددة',
+                        lblSelectCollection: 'اختر المجموعة أو قائمة التشغيل',
+                        lblCollectionId: 'معرّف المجموعة / القائمة (تجاوز يدوي اختياري)',
+                        lblPerfMode: 'وضع الأداء / الوضع الخفيف (Lite Mode)',
+                        optPerfAuto: 'تلقائي (موصى به — سريع على التلفزيونات والأجهزة الضعيفة)',
+                        optPerfOff: 'إيقاف (تأثيرات سينمائية كاملة دائماً)',
+                        optPerfOn: 'تشغيل (الوضع الخفيف فائق السرعة دائماً)',
+                        descPerfMode: 'الوضع التلقائي يحافظ على كامل التأثيرات على الكمبيوتر والموبايلات القوية، ويعطّل الـ Blur الثقيل والحركات الزائدة تلقائياً على التلفزيونات والأجهزة محدودة الرام.',
+                        deviceFull: 'هذا الجهاز: الوضع السينمائي الكامل (تلقائي)',
+                        deviceLite: 'هذا الجهاز: الوضع الخفيف مفعّل لأقصى سرعة',
+                        secProxy: 'بروكسي التقييمات والتريلرات (اختياري)',
+                        descProxy: 'تُحفظ مفاتيح الـ API بأمان على سيرفر Jellyfin فقط ولا تظهر للمتصفحات، مع تخزين النتائج في الرام لمدة 24 ساعة لكل الأجهزة.',
+                        lblProxy: 'تفعيل بروكسي OMDb / TMDB من السيرفر',
+                        descProxyToggle: 'أوقفه للشبكات المحلية المغلقة تماماً بدون أي اتصالات خارجية.',
+                        lblOmdb: 'مفتاح OMDb API (لتقييمات IMDb المباشرة)',
+                        phOmdb: 'مفتاح OMDb اختياري',
+                        lblTmdb: 'مفتاح TMDB API (لتريلرات وخلفيات إضافية)',
+                        phTmdb: 'مفتاح TMDB v3 اختياري',
+                        saveHint: 'يتم التطبيق فوراً في هذا المتصفح وكل التبويبات المفتوحة — بدون الحاجة لتحديث الصفحة.',
+                        btnReset: 'استعادة الافتراضي',
+                        btnSave: 'حفظ وتطبيق فوراً',
+                        toastSaved: 'تم الحفظ والتطبيق فوراً بدون الحاجة لتحديث المتصفح!',
+                        toastPreset: 'تم تحميل النمط — اضغط «حفظ وتطبيق فوراً» للتأكيد.',
+                        toastReset: 'تمت استعادة الإعدادات الافتراضية — اضغط «حفظ وتطبيق فوراً».',
+                        toastError: 'تعذر حفظ الإعدادات. حاول مرة أخرى.',
+                        selectColPlaceholder: '-- اختر مجموعة أو قائمة تشغيل --',
+                        selectColManual: '-- أدخل المعرّف بالأسفل --',
+                        selectColFailed: '-- تعذر تحميل المجموعات --'
+                    },
+                    es: {
+                        dir: 'ltr',
+                        title: 'Configuración de Jellyfin Nova',
+                        subtitle: 'Personaliza la interfaz cinematográfica de Jellyfin Nova, el color de acento, la fuente del Spotlight, los módulos y el modo de rendimiento para Smart TV. Los cambios se aplican al instante sin recargar el navegador.',
+                        statusActive: 'Activo • Aplicación instantánea',
+                        statusLite: 'Modo Ligero Activo',
+                        statusDisabled: 'Tema Desactivado',
+                        quickPresets: 'Perfiles rápidos:',
+                        presetCinematic: 'Cinematográfico (Auto)',
+                        presetTv: 'Ultra Rápido / TV',
+                        presetMinimal: 'Minimal / Reproductor nativo',
+                        secGeneral: 'General',
+                        lblEnabled: 'Activar tema Jellyfin Nova',
+                        descEnabled: 'Inyecta los estilos Nova, vista hero de detalles, banners de biblioteca y barra OSD personalizada en Web, Móvil y Jellyfin Media Player.',
+                        lblForceDark: 'Forzar tema oscuro',
+                        descForceDark: 'Mantiene el tema oscuro en clientes web para conservar el estilo cristal negro de Nova.',
+                        secAccent: 'Color de acento',
+                        descAccent: 'Personaliza el color destacado en la barra de progreso del reproductor, HUD, Spotlight y controles activos.',
+                        lblCustomColor: 'Color personalizado:',
+                        secModules: 'Módulos de funciones',
+                        lblSpotlight: 'Banner Spotlight en Inicio',
+                        descSpotlight: 'Muestra el carrusel cinematográfico Spotlight en la parte superior de Inicio.',
+                        lblTop10: 'Fila Top 10',
+                        descTop10: 'Muestra la fila de películas y series Top 10 debajo del banner Spotlight.',
+                        lblHoverTrailers: 'Tráilers al pasar el cursor',
+                        descHoverTrailers: 'Expande las tarjetas en vistas previas 16:9 con tráiler al pasar el ratón (desactivado en TV/táctil).',
+                        lblLibraryBanner: 'Banner Hero de biblioteca',
+                        descLibraryBanner: 'Muestra un banner ambiental animado en bibliotecas de Películas, Series y Música.',
+                        lblCustomOsd: 'OSD personalizado del reproductor',
+                        descCustomOsd: 'Usa la barra flotante y gestos táctiles de Nova. Desactívalo para usar los controles nativos de Jellyfin.',
+                        lblHeroVideo: 'Video de fondo en detalles',
+                        descHeroVideo: 'Reproduce automáticamente videos de fondo o tráilers locales en páginas de detalles.',
+                        secPerformance: 'Fuente Spotlight y rendimiento',
+                        lblSpotlightSource: 'Fuente de contenido Spotlight',
+                        optLatest: 'Añadidos recientemente (Predeterminado)',
+                        optRandom: 'Descubrimiento aleatorio',
+                        optTopRated: 'Mejor valorados',
+                        optCollection: 'Colección / Lista específica',
+                        lblSelectCollection: 'Seleccionar colección o lista',
+                        lblCollectionId: 'ID de colección / lista (Anulación manual opcional)',
+                        lblPerfMode: 'Modo rendimiento / ligero',
+                        optPerfAuto: 'Automático (Recomendado — Rápido en Smart TV y equipos básicos)',
+                        optPerfOff: 'Desactivado (Efectos completos siempre)',
+                        optPerfOn: 'Activado (Modo ultra ligero siempre)',
+                        descPerfMode: 'Automático mantiene todos los efectos en PC y móviles modernos, y desactiva desenfoques pesados y animaciones en Smart TV y dispositivos con poca RAM.',
+                        deviceFull: 'Este dispositivo: Modo cinematográfico completo (Auto)',
+                        deviceLite: 'Este dispositivo: Modo ligero activo para máxima fluidez',
+                        secProxy: 'Proxy externo de valoraciones y tráilers (Opcional)',
+                        descProxy: 'Las claves API permanecen seguras en tu servidor Jellyfin y nunca se exponen al navegador. Resultados en caché durante 24 h.',
+                        lblProxy: 'Activar proxy OMDb / TMDB en servidor',
+                        descProxyToggle: 'Desactívalo en servidores totalmente offline/LAN sin peticiones externas.',
+                        lblOmdb: 'Clave API OMDb (puntuaciones IMDb)',
+                        phOmdb: 'Clave API OMDb opcional',
+                        lblTmdb: 'Clave API TMDB (tráilers y fondos)',
+                        phTmdb: 'Clave API TMDB v3 opcional',
+                        saveHint: 'Se aplica al instante en este navegador y todas las pestañas abiertas sin recargar.',
+                        btnReset: 'Restablecer valores',
+                        btnSave: 'Guardar y aplicar ahora',
+                        toastSaved: '¡Guardado y aplicado al instante sin recargar!',
+                        toastPreset: 'Perfil cargado — haz clic en Guardar y aplicar.',
+                        toastReset: 'Valores predeterminados restaurados — haz clic en Guardar.',
+                        toastError: 'No se pudo guardar la configuración.',
+                        selectColPlaceholder: '-- Selecciona una colección o lista --',
+                        selectColManual: '-- Introduce el ID abajo --',
+                        selectColFailed: '-- No se pudieron cargar las colecciones --'
+                    },
+                    fr: {
+                        dir: 'ltr',
+                        title: 'Paramètres Jellyfin Nova',
+                        subtitle: 'Configurez l\'interface cinématique Jellyfin Nova, la couleur d\'accentuation, la source Spotlight, les modules et le mode performance Smart TV. Les changements s\'appliquent instantanément sans actualiser le navigateur.',
+                        statusActive: 'Actif • Application instantanée',
+                        statusLite: 'Mode Léger Actif',
+                        statusDisabled: 'Thème Désactivé',
+                        quickPresets: 'Préréglages rapides :',
+                        presetCinematic: 'Cinématique (Auto)',
+                        presetTv: 'Ultra-Rapide / TV',
+                        presetMinimal: 'Minimal / Lecteur natif',
+                        secGeneral: 'Général',
+                        lblEnabled: 'Activer le thème Jellyfin Nova',
+                        descEnabled: 'Injecte le thème Nova, les fiches détaillées, les bannières de bibliothèque et le lecteur OSD sur Web, Mobile et Jellyfin Media Player.',
+                        lblForceDark: 'Forcer le thème sombre',
+                        descForceDark: 'Verrouille les clients web sur le thème sombre pour préserver le style verre noir de Nova.',
+                        secAccent: 'Couleur d\'accentuation',
+                        descAccent: 'Personnalisez la couleur principale de la barre de lecture, des indicateurs HUD, du Spotlight et des boutons actifs.',
+                        lblCustomColor: 'Couleur personnalisée :',
+                        secModules: 'Modules fonctionnels',
+                        lblSpotlight: 'Bannière Spotlight d\'accueil',
+                        descSpotlight: 'Affiche le carrousel cinématique Spotlight en haut de la page d\'accueil.',
+                        lblTop10: 'Ligne Top 10',
+                        descTop10: 'Affiche la rangée Top 10 Films & Séries sous la bannière Spotlight.',
+                        lblHoverTrailers: 'Bandes-annonces au survol',
+                        descHoverTrailers: 'Déploie les jaquettes en aperçu vidéo 16:9 au survol de la souris (désactivé sur TV/tactile).',
+                        lblLibraryBanner: 'Bannière Hero de bibliothèque',
+                        descLibraryBanner: 'Affiche une bannière animée en haut des bibliothèques Films, Séries et Musique.',
+                        lblCustomOsd: 'Lecteur vidéo OSD personnalisé',
+                        descCustomOsd: 'Utilise la barre flottante et les gestes tactiles Nova. Désactivez pour le lecteur natif Jellyfin.',
+                        lblHeroVideo: 'Vidéo de fond sur les fiches',
+                        descHeroVideo: 'Lance automatiquement les vidéos de thème locales ou bandes-annonces sur les pages de détails.',
+                        secPerformance: 'Source Spotlight & performances',
+                        lblSpotlightSource: 'Source du contenu Spotlight',
+                        optLatest: 'Derniers ajouts (Par défaut)',
+                        optRandom: 'Découverte aléatoire',
+                        optTopRated: 'Les mieux notés',
+                        optCollection: 'Collection / Playlist spécifique',
+                        lblSelectCollection: 'Choisir une collection ou playlist',
+                        lblCollectionId: 'ID Collection / Playlist (Saisie manuelle optionnelle)',
+                        lblPerfMode: 'Mode Performance / Léger',
+                        optPerfAuto: 'Auto (Recommandé — Rapide sur Smart TV & appareils modestes)',
+                        optPerfOff: 'Désactivé (Effets cinématiques complets)',
+                        optPerfOn: 'Activé (Mode ultra-léger permanent)',
+                        descPerfMode: 'Auto conserve tous les effets sur PC et mobiles récents tout en désactivant les flous lourds et animations sur Smart TV et appareils à faible RAM.',
+                        deviceFull: 'Cet appareil : Mode cinématique complet (Auto)',
+                        deviceLite: 'Cet appareil : Mode léger actif pour une fluidité maximale',
+                        secProxy: 'Proxy externe notes & bandes-annonces (Optionnel)',
+                        descProxy: 'Les clés API restent uniquement sur votre serveur Jellyfin et ne sont jamais exposées aux navigateurs. Cache mémoire de 24 h.',
+                        lblProxy: 'Activer le proxy serveur OMDb / TMDB',
+                        descProxyToggle: 'Désactivez pour un environnement strictement local/hors-ligne sans requêtes externes.',
+                        lblOmdb: 'Clé API OMDb (notes IMDb en direct)',
+                        phOmdb: 'Clé API OMDb optionnelle',
+                        lblTmdb: 'Clé API TMDB (bandes-annonces & fonds)',
+                        phTmdb: 'Clé API TMDB v3 optionnelle',
+                        saveHint: 'Appliqué en direct sur ce navigateur et tous les onglets ouverts sans rechargement.',
+                        btnReset: 'Réinitialiser',
+                        btnSave: 'Enregistrer et appliquer',
+                        toastSaved: 'Enregistré et appliqué immédiatement sans actualisation !',
+                        toastPreset: 'Préréglage appliqué — cliquez sur Enregistrer.',
+                        toastReset: 'Paramètres par défaut restaurés — cliquez sur Enregistrer.',
+                        toastError: 'Impossible d\'enregistrer les paramètres.',
+                        selectColPlaceholder: '-- Sélectionner une collection ou playlist --',
+                        selectColManual: '-- Saisir l\'ID ci-dessous --',
+                        selectColFailed: '-- Impossible de charger les collections --'
+                    },
+                    zh: {
+                        dir: 'ltr',
+                        title: 'Jellyfin Nova 设置',
+                        subtitle: '配置 Jellyfin Nova 影院级界面、主题强调色、主页 Spotlight 内容源、功能模块与智能电视性能模式。保存后立即实时生效，无需刷新浏览器或重启服务器。',
+                        statusActive: '已启用 • 实时生效',
+                        statusLite: '轻量性能模式已开启',
+                        statusDisabled: '主题已关闭',
+                        quickPresets: '快捷预设：',
+                        presetCinematic: '影院体验（自动）',
+                        presetTv: '极速 / 智能电视',
+                        presetMinimal: '简洁 / 原生播放器',
+                        secGeneral: '常规设置',
+                        lblEnabled: '启用 Jellyfin Nova 主题',
+                        descEnabled: '在网页端、移动端和 Jellyfin Media Player 中启用 Nova 样式、详情页海报横幅、媒体库横幅及自定义播放器控制栏。',
+                        lblForceDark: '强制深色主题',
+                        descForceDark: '锁定网页端为深色主题，确保 Nova 暗黑磨砂玻璃质感始终一致。',
+                        secAccent: '主题强调色',
+                        descAccent: '自定义视频进度条、HUD 指示器、Spotlight 进度条和激活按钮的全局高亮颜色。',
+                        lblCustomColor: '自定义颜色：',
+                        secModules: '功能模块',
+                        lblSpotlight: '主页 Spotlight 横幅',
+                        descSpotlight: '在主页顶部显示影院级 Spotlight 焦点轮播横幅。',
+                        lblTop10: 'Top 10 热门榜单行',
+                        descTop10: '在 Spotlight 横幅下方显示热门电影与剧集榜单。',
+                        lblHoverTrailers: '卡片悬停预告片预览',
+                        descHoverTrailers: '鼠标悬停在海报卡片上时展开 16:9 预告片预览（电视与触屏自动关闭）。',
+                        lblLibraryBanner: '媒体库顶部横幅',
+                        descLibraryBanner: '在电影、剧集和音乐媒体库顶部显示动态氛围背景横幅。',
+                        lblCustomOsd: '自定义视频播放器 OSD',
+                        descCustomOsd: '启用 Nova 悬浮控制栏和触控手势。关闭后将使用 Jellyfin 原生播放器控制栏。',
+                        lblHeroVideo: '详情页背景主题视频',
+                        descHeroVideo: '在影视详情页背景中自动播放本地主题视频或预告片。',
+                        secPerformance: 'Spotlight 内容源与性能',
+                        lblSpotlightSource: 'Spotlight 内容来源',
+                        optLatest: '最近添加（默认）',
+                        optRandom: '媒体库随机推荐',
+                        optTopRated: '最高评分',
+                        optCollection: '指定合集 / 播放列表',
+                        lblSelectCollection: '选择合集或播放列表',
+                        lblCollectionId: '合集 / 播放列表 ID（可选手动填写）',
+                        lblPerfMode: '性能 / 轻量模式',
+                        optPerfAuto: '自动（推荐 — 智能电视与低配设备自动提速）',
+                        optPerfOff: '关闭（始终开启完整影院特效）',
+                        optPerfOn: '开启（始终使用极速轻量模式）',
+                        descPerfMode: '自动模式在电脑和新款手机上保留全部特效，并在智能电视和低内存设备上自动关闭重度模糊与动画以保证流畅。',
+                        deviceFull: '当前设备：完整影院模式（自动）',
+                        deviceLite: '当前设备：轻量模式已开启以获得最高流畅度',
+                        secProxy: '外部评分与预告片代理（可选）',
+                        descProxy: 'API 密钥仅安全保存在 Jellyfin 服务器端，绝不会暴露给浏览器；结果在内存中缓存 24 小时供所有设备共享。',
+                        lblProxy: '启用服务端 OMDb / TMDB 代理',
+                        descProxyToggle: '纯局域网/离线环境可关闭此项，确保零外网元数据请求。',
+                        lblOmdb: 'OMDb API 密钥（实时 IMDb 评分）',
+                        phOmdb: '可选 OMDb API 密钥',
+                        lblTmdb: 'TMDB API 密钥（备用预告片与背景图）',
+                        phTmdb: '可选 TMDB v3 API 密钥',
+                        saveHint: '保存后立即在本浏览器及所有已打开标签页中实时生效，无需刷新。',
+                        btnReset: '恢复默认设置',
+                        btnSave: '保存并立即生效',
+                        toastSaved: '已保存并实时生效，无需刷新页面！',
+                        toastPreset: '已载入预设 — 点击「保存并立即生效」确认。',
+                        toastReset: '已恢复默认 — 点击「保存并立即生效」确认。',
+                        toastError: '保存设置失败，请重试。',
+                        selectColPlaceholder: '-- 请选择合集或播放列表 --',
+                        selectColManual: '-- 请在下方输入 ID --',
+                        selectColFailed: '-- 无法加载合集列表 --'
+                    },
+                    de: {
+                        dir: 'ltr',
+                        title: 'Jellyfin Nova Einstellungen',
+                        subtitle: 'Konfiguriere die kinoreife Jellyfin Nova Oberfläche, Akzentfarbe, Spotlight-Quelle, Module und den Smart-TV-Leistungsmodus. Änderungen werden sofort live übernommen — ohne Browser-Neuladen.',
+                        statusActive: 'Aktiv • Sofortige Übernahme',
+                        statusLite: 'Lite-Modus aktiv',
+                        statusDisabled: 'Theme deaktiviert',
+                        quickPresets: 'Schnellprofile:',
+                        presetCinematic: 'Kino (Auto)',
+                        presetTv: 'Ultra-Schnell / TV',
+                        presetMinimal: 'Minimal / Nativer Player',
+                        secGeneral: 'Allgemein',
+                        lblEnabled: 'Jellyfin Nova Theme aktivieren',
+                        descEnabled: 'Aktiviert das Nova-Design, Detail-Hero-Ansichten, Bibliotheks-Banner und das benutzerdefinierte Video-OSD in Web, Mobil-Apps und Jellyfin Media Player.',
+                        lblForceDark: 'Dunkles Design erzwingen',
+                        descForceDark: 'Fixiert Web-Clients auf das dunkle Jellyfin-Design für konsistente Glas- und Schwarztöne.',
+                        secAccent: 'Akzentfarbe',
+                        descAccent: 'Passe die globale Highlight-Farbe für Fortschrittsbalken, HUD-Anzeigen, Spotlight-Leisten und aktive Elemente an.',
+                        lblCustomColor: 'Eigene Farbe:',
+                        secModules: 'Funktionsmodule',
+                        lblSpotlight: 'Startseiten-Spotlight-Banner',
+                        descSpotlight: 'Zeigt das kinoreife Spotlight-Karussell oben auf der Startseite an.',
+                        lblTop10: 'Top-10-Reihe',
+                        descTop10: 'Zeigt die Top-10-Filme & Serien direkt unter dem Spotlight-Banner an.',
+                        lblHoverTrailers: 'Hover-Trailer auf Karten',
+                        descHoverTrailers: 'Erweitert Karten beim Mauszeiger-Hover zu 16:9-Trailer-Vorschauen (auf TV/Touch automatisch aus).',
+                        lblLibraryBanner: 'Bibliotheks-Hero-Banner',
+                        descLibraryBanner: 'Zeigt ein animiertes Hintergrund-Banner oben in Film-, Serien- und Musikbibliotheken.',
+                        lblCustomOsd: 'Eigenes Videoplayer-OSD',
+                        descCustomOsd: 'Nutzt Novas schwebende OSD-Leiste und Touch-Gesten. Deaktivieren für den nativen Jellyfin-Player.',
+                        lblHeroVideo: 'Hintergrund-Theme-Video in Details',
+                        descHeroVideo: 'Spielt lokale Theme-Videos oder Trailer automatisch im Hintergrund der Detailseite ab.',
+                        secPerformance: 'Spotlight-Quelle & Leistung',
+                        lblSpotlightSource: 'Spotlight-Inhaltsquelle',
+                        optLatest: 'Zuletzt hinzugefügt (Standard)',
+                        optRandom: 'Zufällige Auswahl aus der Bibliothek',
+                        optTopRated: 'Bestbewertet (Community-Wertung)',
+                        optCollection: 'Bestimmte Sammlung / Wiedergabeliste',
+                        lblSelectCollection: 'Sammlung oder Wiedergabeliste wählen',
+                        lblCollectionId: 'Sammlungs- / Listen-ID (Optional manuell)',
+                        lblPerfMode: 'Leistungs- / Lite-Modus',
+                        optPerfAuto: 'Auto (Empfohlen — Schnell auf Smart TVs & schwächeren Geräten)',
+                        optPerfOff: 'Aus (Immer volle Kino-Effekte)',
+                        optPerfOn: 'Ein (Immer Ultra-Leicht-Modus)',
+                        descPerfMode: 'Auto behält volle Effekte auf PCs & modernen Smartphones bei und deaktiviert schwere Unschärfen und Animationen auf Smart TVs und Geräten mit wenig RAM.',
+                        deviceFull: 'Dieses Gerät: Voller Kino-Modus (Auto)',
+                        deviceLite: 'Dieses Gerät: Lite-Modus für maximale Geschwindigkeit aktiv',
+                        secProxy: 'Externer Bewertungs- & Trailer-Proxy (Optional)',
+                        descProxy: 'API-Schlüssel bleiben sicher auf deinem Jellyfin-Server und werden niemals an Browser gesendet. Ergebnisse werden 24 Std. im RAM zwischengespeichert.',
+                        lblProxy: 'Serverseitigen OMDb / TMDB Proxy aktivieren',
+                        descProxyToggle: 'Für rein lokale/Offline-Server ohne ausgehende Anfragen deaktivieren.',
+                        lblOmdb: 'OMDb API-Schlüssel (Live-IMDb-Wertungen)',
+                        phOmdb: 'Optionaler OMDb API-Schlüssel',
+                        lblTmdb: 'TMDB API-Schlüssel (Trailer & Hintergründe)',
+                        phTmdb: 'Optionaler TMDB v3 API-Schlüssel',
+                        saveHint: 'Wird sofort live in diesem Browser und allen offenen Tabs übernommen — kein Neuladen nötig.',
+                        btnReset: 'Standard wiederherstellen',
+                        btnSave: 'Speichern & sofort anwenden',
+                        toastSaved: 'Gespeichert & sofort live angewendet — kein Neuladen nötig!',
+                        toastPreset: 'Profil geladen — klicke auf Speichern zum Übernehmen.',
+                        toastReset: 'Standardwerte geladen — klicke auf Speichern zum Übernehmen.',
+                        toastError: 'Einstellungen konnten nicht gespeichert werden.',
+                        selectColPlaceholder: '-- Sammlung oder Wiedergabeliste wählen --',
+                        selectColManual: '-- ID unten eingeben --',
+                        selectColFailed: '-- Sammlungen konnten nicht geladen werden --'
+                    }
+                };
+
+                function detectInitialLang() {
+                    try {
+                        var saved = localStorage.getItem(LANG_STORAGE_KEY);
+                        if (saved && I18N[saved]) return saved;
+                    } catch (e) { }
+                    try {
+                        var nav = String(navigator.language || 'en').toLowerCase().slice(0, 2);
+                        if (I18N[nav]) return nav;
+                    } catch (e) { }
+                    return 'en';
+                }
+
+                function t(key) {
+                    var dict = I18N[currentLang] || I18N.en;
+                    return dict[key] || I18N.en[key] || key;
+                }
+
+                function showToast(msg) {
+                    var toast = document.querySelector('#novaToast');
+                    if (!toast) return;
+                    toast.textContent = msg;
+                    toast.classList.add('is-visible');
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(function () {
+                        toast.classList.remove('is-visible');
+                    }, 3400);
+                }
 
                 function normalizeHex(val) {
                     var str = String(val || '').trim().toLowerCase();
@@ -353,33 +1293,91 @@
                     ];
                 }
 
+                function detectDeviceAutoLite() {
+                    try {
+                        var ua = navigator.userAgent || '';
+                        var isTvUa = /web0s|webos|tizen|smart-tv|smarttv|appletv|aftb|aftt|aftm|afts|bravia|viera|netcast|xbox|playstation/i.test(ua);
+                        var lowMem = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 3;
+                        var lowCpu = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
+                        var reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                        var isTvLayout = Boolean(document.body && document.body.classList.contains('layout-tv'));
+                        return isTvUa || lowMem || lowCpu || reducedMotion || isTvLayout;
+                    } catch (e) {
+                        return false;
+                    }
+                }
+
+                function updateStatusIndicators() {
+                    var enabled = document.querySelector('#chkEnabled').checked;
+                    var perf = document.querySelector('#selPerformanceMode').value || 'auto';
+                    var liteNow = perf === 'on' || (perf === 'auto' && detectDeviceAutoLite());
+
+                    var statusText = document.querySelector('#novaStatusText');
+                    var statusPill = document.querySelector('#novaStatusPill');
+                    if (statusText && statusPill) {
+                        if (!enabled) {
+                            statusText.textContent = t('statusDisabled');
+                            statusPill.classList.remove('is-live');
+                        } else if (liteNow) {
+                            statusText.textContent = t('statusLite');
+                            statusPill.classList.add('is-live');
+                        } else {
+                            statusText.textContent = t('statusActive');
+                            statusPill.classList.add('is-live');
+                        }
+                    }
+
+                    var chip = document.querySelector('#novaDeviceChip');
+                    if (chip) {
+                        chip.textContent = '⚡ ' + (liteNow ? t('deviceLite') : t('deviceFull'));
+                    }
+                }
+
+                function applyLanguage(lang) {
+                    if (!I18N[lang]) lang = 'en';
+                    currentLang = lang;
+                    try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) { }
+
+                    var shell = document.querySelector('#NovaConfigForm');
+                    if (shell) shell.setAttribute('dir', I18N[lang].dir || 'ltr');
+
+                    var nodes = document.querySelectorAll('#NovaConfigPage [data-i18n]');
+                    for (var i = 0; i < nodes.length; i++) {
+                        var k = nodes[i].getAttribute('data-i18n');
+                        if (k) nodes[i].textContent = t(k);
+                    }
+                    var phNodes = document.querySelectorAll('#NovaConfigPage [data-i18n-placeholder]');
+                    for (var j = 0; j < phNodes.length; j++) {
+                        var pk = phNodes[j].getAttribute('data-i18n-placeholder');
+                        if (pk) phNodes[j].setAttribute('placeholder', t(pk));
+                    }
+
+                    var btns = document.querySelectorAll('#novaLangBar .nova-lang-btn');
+                    for (var b = 0; b < btns.length; b++) {
+                        btns[b].classList.toggle('is-active', btns[b].getAttribute('data-lang') === lang);
+                    }
+
+                    updateStatusIndicators();
+                }
+
                 function updateAccentUI(hex) {
                     var normalized = normalizeHex(hex);
+                    var rgb = hexToRgb(normalized);
+                    var pageEl = document.querySelector('#NovaConfigPage');
+                    if (pageEl) {
+                        pageEl.style.setProperty('--nc-accent', normalized);
+                        pageEl.style.setProperty('--nc-accent-rgb', rgb[0] + ', ' + rgb[1] + ', ' + rgb[2]);
+                    }
+
                     var colorInput = document.querySelector('#inpAccentColor');
                     var hexInput = document.querySelector('#inpAccentHex');
-                    var fill = document.querySelector('#novaPreviewFill');
-                    var knob = document.querySelector('#novaPreviewKnob');
-                    var badge = document.querySelector('#novaPreviewBadge');
                     if (colorInput) colorInput.value = normalized;
                     if (hexInput && document.activeElement !== hexInput) hexInput.value = normalized;
 
-                    var rgb = hexToRgb(normalized);
-                    if (fill) fill.style.background = normalized;
-                    if (knob) {
-                        knob.style.background = normalized;
-                        knob.style.boxShadow = '0 0 10px ' + normalized;
-                    }
-                    if (badge) {
-                        badge.style.color = normalized;
-                        badge.style.background = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.18)';
-                        badge.style.borderColor = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.45)';
-                    }
-
-                    var swatches = document.querySelectorAll('.nova-color-swatch');
+                    var swatches = document.querySelectorAll('#NovaConfigPage .nova-color-swatch');
                     for (var i = 0; i < swatches.length; i++) {
                         var sw = swatches[i];
-                        var swColor = normalizeHex(sw.getAttribute('data-color'));
-                        sw.classList.toggle('is-active', swColor === normalized);
+                        sw.classList.toggle('is-active', normalizeHex(sw.getAttribute('data-color')) === normalized);
                     }
                 }
 
@@ -387,7 +1385,7 @@
                     var srcSel = document.querySelector('#selSpotlightSource');
                     var wrap = document.querySelector('#novaCollectionWrap');
                     if (srcSel && wrap) {
-                        wrap.style.display = srcSel.value === 'collection' ? 'block' : 'none';
+                        wrap.style.display = srcSel.value === 'collection' ? 'flex' : 'none';
                     }
                 }
 
@@ -396,7 +1394,7 @@
                     if (!sel || !window.ApiClient) return;
                     var uid = typeof ApiClient.getCurrentUserId === 'function' ? ApiClient.getCurrentUserId() : '';
                     if (!uid || typeof ApiClient.getItems !== 'function') {
-                        sel.innerHTML = '<option value="">-- Enter Collection ID below --</option>';
+                        sel.innerHTML = '<option value="">' + t('selectColManual') + '</option>';
                         return;
                     }
                     ApiClient.getItems(uid, {
@@ -406,7 +1404,7 @@
                         SortOrder: 'Ascending'
                     }).then(function (res) {
                         var items = (res && res.Items) || [];
-                        var html = '<option value="">-- Select a Collection or Playlist --</option>';
+                        var html = '<option value="">' + t('selectColPlaceholder') + '</option>';
                         for (var i = 0; i < items.length; i++) {
                             var it = items[i];
                             var label = (it.Name || it.Id) + (it.Type === 'Playlist' ? ' [Playlist]' : ' [Collection]');
@@ -416,11 +1414,9 @@
                             html += '<option value="' + String(it.Id || '') + '">' + safeName + '</option>';
                         }
                         sel.innerHTML = html;
-                        if (selectedId) {
-                            sel.value = selectedId;
-                        }
+                        if (selectedId) sel.value = selectedId;
                     }).catch(function () {
-                        sel.innerHTML = '<option value="">-- Could not load collections --</option>';
+                        sel.innerHTML = '<option value="">' + t('selectColFailed') + '</option>';
                     });
                 }
 
@@ -445,8 +1441,8 @@
                     var colId = String(cfg.SpotlightCollectionId || '').trim();
                     document.querySelector('#inpSpotlightCollectionId').value = colId;
 
-                    var perf = String(cfg.PerformanceMode || 'off').toLowerCase();
-                    if (['off', 'auto', 'on'].indexOf(perf) === -1) perf = 'off';
+                    var perf = String(cfg.PerformanceMode || 'auto').toLowerCase();
+                    if (['off', 'auto', 'on'].indexOf(perf) === -1) perf = 'auto';
                     document.querySelector('#selPerformanceMode').value = perf;
 
                     document.querySelector('#chkEnableExternalMetadataProxy').checked = cfg.EnableExternalMetadataProxy !== false;
@@ -455,6 +1451,81 @@
 
                     toggleCollectionWrap();
                     loadCollectionsDropdown(colId);
+                    updateStatusIndicators();
+                }
+
+                function getServerBase() {
+                    try {
+                        if (window.ApiClient && typeof window.ApiClient.serverAddress === 'function') {
+                            var addr = String(window.ApiClient.serverAddress() || '').replace(/\/$/, '');
+                            if (addr) return addr;
+                        }
+                    } catch (e) { }
+                    return '';
+                }
+
+                // Hot-boot Nova into an already-open Jellyfin tab right after first-time install (zero refresh needed)
+                function ensureNovaHotBooted(serverCfg) {
+                    if (!serverCfg || serverCfg.enabled === false) return;
+                    var ver = String(serverCfg.version || '1.0.7.0');
+                    var base = getServerBase();
+                    var prefix = base ? (base + '/NovaUI/') : 'ui/';
+
+                    if (typeof window.__novaApplyConfig === 'function') {
+                        window.__novaApplyConfig(serverCfg, { broadcast: true });
+                        return;
+                    }
+
+                    window.__NOVA_CONFIG__ = serverCfg;
+                    var head = document.head || document.documentElement;
+                    if (!head) return;
+
+                    var cssFiles = ['abyss.css', 'library-banner.css', 'movie-details.css'];
+                    if (serverCfg.enableSpotlight !== false) cssFiles.push('spotlight.css');
+                    for (var i = 0; i < cssFiles.length; i++) {
+                        if (!document.querySelector('link[href*="' + cssFiles[i] + '"]')) {
+                            var link = document.createElement('link');
+                            link.rel = 'stylesheet';
+                            link.href = prefix + cssFiles[i] + '?v=' + ver;
+                            head.appendChild(link);
+                        }
+                    }
+
+                    var jsFiles = ['nova-boot.js', 'abyss-state.js', 'library-banner.js', 'movie-details.js'];
+                    if (serverCfg.enableSpotlight !== false) jsFiles.splice(2, 0, 'spotlight.js');
+                    var idx = 0;
+                    function loadNextScript() {
+                        if (idx >= jsFiles.length) return;
+                        var file = jsFiles[idx++];
+                        if (document.querySelector('script[src*="' + file + '"]')) {
+                            loadNextScript();
+                            return;
+                        }
+                        var s = document.createElement('script');
+                        s.src = prefix + file + '?v=' + ver;
+                        s.onload = loadNextScript;
+                        s.onerror = loadNextScript;
+                        head.appendChild(s);
+                    }
+                    loadNextScript();
+                }
+
+                function fetchLiveVersionJson() {
+                    var base = getServerBase();
+                    var url = (base ? (base + '/NovaUI/version.json') : 'ui/version.json') + '?t=' + Date.now();
+                    return fetch(url, { cache: 'no-store', credentials: 'same-origin' })
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .catch(function () { return null; });
+                }
+
+                // Event bindings
+                var langBar = document.querySelector('#novaLangBar');
+                if (langBar) {
+                    langBar.addEventListener('click', function (e) {
+                        var btn = e.target && e.target.closest ? e.target.closest('.nova-lang-btn') : null;
+                        if (!btn) return;
+                        applyLanguage(btn.getAttribute('data-lang'));
+                    });
                 }
 
                 var swatchesEl = document.querySelector('#novaColorSwatches');
@@ -478,9 +1549,7 @@
                 if (hexInput) {
                     hexInput.addEventListener('input', function () {
                         var raw = String(hexInput.value || '').trim();
-                        if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
-                            updateAccentUI(raw);
-                        }
+                        if (/^#?[0-9a-fA-F]{6}$/.test(raw)) updateAccentUI(raw);
                     });
                     hexInput.addEventListener('blur', function () {
                         var norm = normalizeHex(hexInput.value);
@@ -489,45 +1558,125 @@
                     });
                 }
 
-                var srcSelect = document.querySelector('#selSpotlightSource');
-                if (srcSelect) {
-                    srcSelect.addEventListener('change', toggleCollectionWrap);
-                }
+                document.querySelector('#selSpotlightSource').addEventListener('change', toggleCollectionWrap);
+                document.querySelector('#selPerformanceMode').addEventListener('change', updateStatusIndicators);
+                document.querySelector('#chkEnabled').addEventListener('change', updateStatusIndicators);
 
-                var colSelect = document.querySelector('#selSpotlightCollection');
-                if (colSelect) {
-                    colSelect.addEventListener('change', function () {
-                        document.querySelector('#inpSpotlightCollectionId').value = colSelect.value || '';
+                document.querySelector('#selSpotlightCollection').addEventListener('change', function () {
+                    document.querySelector('#inpSpotlightCollectionId').value = this.value || '';
+                });
+
+                var eyeBtns = document.querySelectorAll('#NovaConfigPage [data-toggle-secret]');
+                for (var eIdx = 0; eIdx < eyeBtns.length; eIdx++) {
+                    eyeBtns[eIdx].addEventListener('click', function () {
+                        var targetId = this.getAttribute('data-toggle-secret');
+                        var inp = document.getElementById(targetId);
+                        if (!inp) return;
+                        inp.type = inp.type === 'password' ? 'text' : 'password';
                     });
                 }
 
-                var resetBtn = document.querySelector('#btnNovaResetDefaults');
-                if (resetBtn) {
-                    resetBtn.addEventListener('click', function () {
-                        applyFormValues({
-                            Enabled: true,
-                            ForceDarkTheme: true,
-                            EnableSpotlight: true,
-                            EnableTop10Row: true,
-                            EnableHoverTrailers: true,
-                            EnableLibraryBanner: true,
-                            EnableCustomVideoOsd: true,
-                            EnableHeroThemeVideo: true,
-                            AccentColor: DEFAULT_ACCENT,
-                            SpotlightSource: 'latest',
-                            SpotlightCollectionId: '',
-                            PerformanceMode: 'off',
-                            EnableExternalMetadataProxy: true,
-                            OmdbApiKey: '',
-                            TmdbApiKey: ''
-                        });
+                document.querySelector('#btnPresetCinematic').addEventListener('click', function () {
+                    applyFormValues({
+                        Enabled: true,
+                        ForceDarkTheme: true,
+                        EnableSpotlight: true,
+                        EnableTop10Row: true,
+                        EnableHoverTrailers: true,
+                        EnableLibraryBanner: true,
+                        EnableCustomVideoOsd: true,
+                        EnableHeroThemeVideo: true,
+                        AccentColor: normalizeHex(document.querySelector('#inpAccentHex').value),
+                        SpotlightSource: document.querySelector('#selSpotlightSource').value || 'latest',
+                        SpotlightCollectionId: document.querySelector('#inpSpotlightCollectionId').value || '',
+                        PerformanceMode: 'auto',
+                        EnableExternalMetadataProxy: document.querySelector('#chkEnableExternalMetadataProxy').checked,
+                        OmdbApiKey: document.querySelector('#inpOmdbApiKey').value,
+                        TmdbApiKey: document.querySelector('#inpTmdbApiKey').value
                     });
-                }
+                    showToast(t('toastPreset'));
+                });
+
+                document.querySelector('#btnPresetTv').addEventListener('click', function () {
+                    applyFormValues({
+                        Enabled: true,
+                        ForceDarkTheme: true,
+                        EnableSpotlight: true,
+                        EnableTop10Row: true,
+                        EnableHoverTrailers: false,
+                        EnableLibraryBanner: true,
+                        EnableCustomVideoOsd: true,
+                        EnableHeroThemeVideo: false,
+                        AccentColor: normalizeHex(document.querySelector('#inpAccentHex').value),
+                        SpotlightSource: document.querySelector('#selSpotlightSource').value || 'latest',
+                        SpotlightCollectionId: document.querySelector('#inpSpotlightCollectionId').value || '',
+                        PerformanceMode: 'on',
+                        EnableExternalMetadataProxy: document.querySelector('#chkEnableExternalMetadataProxy').checked,
+                        OmdbApiKey: document.querySelector('#inpOmdbApiKey').value,
+                        TmdbApiKey: document.querySelector('#inpTmdbApiKey').value
+                    });
+                    showToast(t('toastPreset'));
+                });
+
+                document.querySelector('#btnPresetMinimal').addEventListener('click', function () {
+                    applyFormValues({
+                        Enabled: true,
+                        ForceDarkTheme: true,
+                        EnableSpotlight: true,
+                        EnableTop10Row: false,
+                        EnableHoverTrailers: false,
+                        EnableLibraryBanner: false,
+                        EnableCustomVideoOsd: false,
+                        EnableHeroThemeVideo: false,
+                        AccentColor: normalizeHex(document.querySelector('#inpAccentHex').value),
+                        SpotlightSource: document.querySelector('#selSpotlightSource').value || 'latest',
+                        SpotlightCollectionId: document.querySelector('#inpSpotlightCollectionId').value || '',
+                        PerformanceMode: 'auto',
+                        EnableExternalMetadataProxy: document.querySelector('#chkEnableExternalMetadataProxy').checked,
+                        OmdbApiKey: document.querySelector('#inpOmdbApiKey').value,
+                        TmdbApiKey: document.querySelector('#inpTmdbApiKey').value
+                    });
+                    showToast(t('toastPreset'));
+                });
+
+                document.querySelector('#btnNovaResetDefaults').addEventListener('click', function () {
+                    applyFormValues({
+                        Enabled: true,
+                        ForceDarkTheme: true,
+                        EnableSpotlight: true,
+                        EnableTop10Row: true,
+                        EnableHoverTrailers: true,
+                        EnableLibraryBanner: true,
+                        EnableCustomVideoOsd: true,
+                        EnableHeroThemeVideo: true,
+                        AccentColor: DEFAULT_ACCENT,
+                        SpotlightSource: 'latest',
+                        SpotlightCollectionId: '',
+                        PerformanceMode: 'auto',
+                        EnableExternalMetadataProxy: true,
+                        OmdbApiKey: '',
+                        TmdbApiKey: ''
+                    });
+                    showToast(t('toastReset'));
+                });
 
                 document.querySelector('#NovaConfigPage').addEventListener('pageshow', function () {
+                    applyLanguage(detectInitialLang());
                     Dashboard.showLoadingMsg();
-                    ApiClient.getPluginConfiguration(NovaPluginId).then(function (config) {
-                        applyFormValues(config || {});
+                    Promise.all([
+                        ApiClient.getPluginConfiguration(NovaPluginId).catch(function () { return {}; }),
+                        fetchLiveVersionJson()
+                    ]).then(function (results) {
+                        var config = results[0] || {};
+                        var liveMeta = results[1];
+                        applyFormValues(config);
+                        if (liveMeta && liveMeta.version) {
+                            var vp = document.querySelector('#novaVersionPill');
+                            if (vp) vp.textContent = 'v' + liveMeta.version;
+                            if (liveMeta.enabled !== false && typeof window.__novaApplyConfig !== 'function') {
+                                ensureNovaHotBooted(liveMeta);
+                            }
+                        }
                         Dashboard.hideLoadingMsg();
                     }).catch(function () {
                         Dashboard.hideLoadingMsg();
@@ -550,19 +1699,51 @@
                         config.AccentColor = normalizeHex(document.querySelector('#inpAccentHex').value || document.querySelector('#inpAccentColor').value);
                         config.SpotlightSource = document.querySelector('#selSpotlightSource').value || 'latest';
                         config.SpotlightCollectionId = String(document.querySelector('#inpSpotlightCollectionId').value || document.querySelector('#selSpotlightCollection').value || '').trim();
-                        config.PerformanceMode = document.querySelector('#selPerformanceMode').value || 'off';
+                        config.PerformanceMode = document.querySelector('#selPerformanceMode').value || 'auto';
                         config.EnableExternalMetadataProxy = document.querySelector('#chkEnableExternalMetadataProxy').checked;
                         config.OmdbApiKey = String(document.querySelector('#inpOmdbApiKey').value || '').trim();
                         config.TmdbApiKey = String(document.querySelector('#inpTmdbApiKey').value || '').trim();
 
-                        ApiClient.updatePluginConfiguration(NovaPluginId, config).then(function (result) {
-                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        return ApiClient.updatePluginConfiguration(NovaPluginId, config).then(function () {
+                            return fetchLiveVersionJson().then(function (serverCfg) {
+                                var liveCfg = serverCfg || {
+                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.7.0',
+                                    enabled: config.Enabled,
+                                    enableSpotlight: config.EnableSpotlight,
+                                    forceDarkTheme: config.ForceDarkTheme,
+                                    accentColor: config.AccentColor,
+                                    enableTop10Row: config.EnableTop10Row,
+                                    enableHoverTrailers: config.EnableHoverTrailers,
+                                    enableLibraryBanner: config.EnableLibraryBanner,
+                                    enableCustomVideoOsd: config.EnableCustomVideoOsd,
+                                    enableHeroThemeVideo: config.EnableHeroThemeVideo,
+                                    spotlightSource: config.SpotlightSource,
+                                    spotlightCollectionId: config.SpotlightCollectionId,
+                                    performanceMode: config.PerformanceMode,
+                                    enableExternalMetadataProxy: config.EnableExternalMetadataProxy && Boolean(config.OmdbApiKey || config.TmdbApiKey)
+                                };
+
+                                if (typeof window.__novaApplyConfig === 'function') {
+                                    window.__novaApplyConfig(liveCfg, { broadcast: true });
+                                } else {
+                                    ensureNovaHotBooted(liveCfg);
+                                }
+                                if (typeof window.__novaSyncFromServer === 'function') {
+                                    window.__novaSyncFromServer(true);
+                                }
+                                updateStatusIndicators();
+                                Dashboard.hideLoadingMsg();
+                                showToast(t('toastSaved'));
+                            });
                         });
                     }).catch(function () {
                         Dashboard.hideLoadingMsg();
+                        showToast(t('toastError'));
                     });
                     return false;
                 });
+
+                applyLanguage(detectInitialLang());
             })();
         </script>
     </div>

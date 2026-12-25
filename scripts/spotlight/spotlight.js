@@ -1394,13 +1394,15 @@
 			}
 		};
 
-		root.addEventListener('nova-spotlight-visibility', (e) => {
+		let io = null;
+		const onVisEvent = (e) => {
 			isHeroVisible = Boolean(e?.detail?.visible);
 			pauseOrResume();
-		});
+		};
+		root.addEventListener('nova-spotlight-visibility', onVisEvent);
 
 		if ('IntersectionObserver' in window && heroEl) {
-			const io = new IntersectionObserver((entries) => {
+			io = new IntersectionObserver((entries) => {
 				for (const entry of entries) {
 					isHeroVisible = entry.isIntersecting;
 					pauseOrResume();
@@ -1411,10 +1413,33 @@
 
 		window.addEventListener('hashchange', pauseOrResume, { passive: true });
 		document.addEventListener('visibilitychange', pauseOrResume, { passive: true });
+
+		root.__novaCleanup = () => {
+			stopAuto();
+			clearShowcaseHoverTimers();
+			if (activeShowcaseExpandedCard) collapseShowcaseCard(activeShowcaseExpandedCard, true);
+			try { if (io) io.disconnect(); } catch (e) { }
+			try { root.removeEventListener('nova-spotlight-visibility', onVisEvent); } catch (e) { }
+			try { window.removeEventListener('hashchange', pauseOrResume); } catch (e) { }
+			try { document.removeEventListener('visibilitychange', pauseOrResume); } catch (e) { }
+		};
+	}
+
+	function getSpotlightRenderSig() {
+		const c = getNovaCfg();
+		return JSON.stringify([
+			c.enabled !== false,
+			c.enableSpotlight !== false,
+			c.enableTop10Row !== false,
+			String(c.spotlightSource || 'latest').toLowerCase(),
+			String(c.spotlightCollectionId || '').trim(),
+			isNovaLiteMode()
+		]);
 	}
 
 	function mountSpotlight(homeTab) {
-		if (getNovaCfg().enableSpotlight === false) return null;
+		const cfg = getNovaCfg();
+		if (cfg.enabled === false || cfg.enableSpotlight === false) return null;
 		const target = homeTab || document.querySelector('#indexPage #homeTab, .homePage #homeTab');
 		if (!target) return null;
 
@@ -1437,11 +1462,34 @@
 			}
 		}
 
+		root.__novaRenderedSig = getSpotlightRenderSig();
 		initSpotlightInstance(root).catch(() => { });
 		return root;
 	}
 
 	window.__novaMountSpotlight = mountSpotlight;
+
+	// Live config update reaction (instant re-mount or teardown without browser refresh)
+	window.addEventListener('nova-config-updated', () => {
+		const cfg = getNovaCfg();
+		const existing = document.getElementById('nova-spotlight-root');
+		if (cfg.enabled === false || cfg.enableSpotlight === false) {
+			if (existing) {
+				try { if (typeof existing.__novaCleanup === 'function') existing.__novaCleanup(); } catch (e) { }
+				existing.remove();
+			}
+			return;
+		}
+		const sig = getSpotlightRenderSig();
+		if (existing && existing.__novaRenderedSig !== sig) {
+			const parentTab = existing.closest('#homeTab') || existing.parentElement;
+			try { if (typeof existing.__novaCleanup === 'function') existing.__novaCleanup(); } catch (e) { }
+			existing.remove();
+			mountSpotlight(parentTab);
+		} else if (!existing) {
+			mountSpotlight();
+		}
+	});
 
 	// Auto-mount if homeTab already exists
 	if (getNovaCfg().enableSpotlight !== false) {

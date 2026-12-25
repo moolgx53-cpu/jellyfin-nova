@@ -1100,7 +1100,7 @@ footer {
 
 /* Video Player OSD & Gesture HUD styles are served authoritatively from movie-details.css */
 
-/* DEDICATED BRIGHTNESS OVERLAY FOR MOBILE & DESKTOP VIDEO PLAYER */
+/* DEDICATED BRIGHTNESS OVERLAY FOR MOBILE & DESKTOP VIDEO PLAYER (strictly above video z=1, below OSD z=5/10000 & menus) */
 .abyss-brightness-overlay {
     position: fixed !important;
     top: 0 !important;
@@ -1110,7 +1110,7 @@ footer {
     width: 100% !important;
     height: 100% !important;
     pointer-events: none !important;
-    z-index: 999980 !important;
+    z-index: 4 !important;
     transition: opacity 0.05s ease, background-color 0.05s ease !important;
     opacity: 0;
     display: none;

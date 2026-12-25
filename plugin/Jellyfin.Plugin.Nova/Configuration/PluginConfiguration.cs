@@ -64,8 +64,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets the performance / lite mode: off, auto, or on.
+    /// Defaults to "auto" so Smart TVs and low-power devices automatically run smoothly while desktop/modern devices get the full experience.
     /// </summary>
-    public string PerformanceMode { get; set; } = "off";
+    public string PerformanceMode { get; set; } = "auto";
 
     /// <summary>
     /// Gets or sets a value indicating whether the server-side cached OMDb/TMDB metadata proxy is enabled.

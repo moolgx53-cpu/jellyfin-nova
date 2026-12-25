@@ -3308,7 +3308,10 @@ html:not(.nova-native-osd) .videoOsdBottom .btnFastForward {
 	position: absolute !important;
 	left: 0 !important;
 	top: 0 !important;
+	width: 100% !important;
 	height: 100% !important;
+	transform-origin: left center !important;
+	transform: scaleX(0);
 	background: var(--nova-accent, #00d26a) !important;
 	border-radius: 4px !important;
 	pointer-events: none !important;
@@ -3376,7 +3379,7 @@ html:not(.nova-native-osd) .videoOsdBottom .btnFastForward {
 	top: 50% !important;
 	height: 4px !important;
 	transform: translateY(-50%) !important;
-	background: #0284c7 !important;
+	background: var(--nova-accent, #00d26a) !important;
 	border-radius: 4px !important;
 	pointer-events: none !important;
 }
@@ -3385,12 +3388,12 @@ html:not(.nova-native-osd) .videoOsdBottom .btnFastForward {
 	position: absolute !important;
 	width: 12px !important;
 	height: 12px !important;
-	background: #0284c7 !important;
+	background: var(--nova-accent, #00d26a) !important;
 	border: 2px solid #ffffff !important;
 	border-radius: 50% !important;
 	transform: translate(-50%, -50%) !important;
 	top: 50% !important;
-	box-shadow: 0 0 8px #0284c7, 0 0 4px rgba(0, 0, 0, 0.5) !important;
+	box-shadow: 0 0 8px var(--nova-accent, #00d26a), 0 0 4px rgba(0, 0, 0, 0.5) !important;
 	pointer-events: none !important;
 	transition: transform 0.12s ease !important;
 }
@@ -3562,11 +3565,13 @@ body.is-mobile-device .abyss-vol-slider-wrap {
 }
 
 .abyss-hud-bar-fill {
+	width: 100% !important;
 	height: 100% !important;
 	background: var(--nova-accent, #00d26a) !important;
-	width: 0%;
+	transform-origin: left center !important;
+	transform: scaleX(0);
 	border-radius: 4px !important;
-	transition: width 0.05s linear !important;
+	transition: transform 0.05s linear !important;
 }
 
 .abyss-hud-val-text {
@@ -3679,218 +3684,6 @@ body.is-mobile-device .abyss-vol-slider-wrap {
 	transform: scale(1.08) !important;
 }
 
-body.is-mobile-device .abyss-vol-slider-wrap,
-.is-mobile-device .abyss-vol-slider-wrap,
-.layout-mobile .abyss-vol-slider-wrap,
-.layout-mobile .abyss-grp-left .abyss-vol-slider-wrap,
-body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
-	display: none !important;
-}
-
-@media (max-width: 768px) {
-
-	.abyss-vol-slider-wrap,
-	.abyss-grp-left .abyss-vol-slider-wrap,
-	.abyss-custom-osd-bar .abyss-vol-slider-wrap {
-		display: none !important;
-	}
-}
-
-/* FLOATING PILL CONTAINER */
-.abyss-pill-container {
-	background: #0f1015 !important;
-	border: 1px solid rgba(255, 255, 255, 0.12) !important;
-	border-radius: 16px !important;
-	box-shadow: 0 10px 36px rgba(0, 0, 0, 0.75) !important;
-	padding: 10px 20px !important;
-	display: flex !important;
-	flex-direction: column !important;
-	gap: 8px !important;
-	width: 100% !important;
-	max-width: 900px !important;
-	box-sizing: border-box !important;
-}
-
-/* ROW 1: SEEKBAR & TIME TEXTS */
-.abyss-seekbar-row {
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	width: 100% !important;
-	gap: 12px !important;
-}
-
-.abyss-time-text,
-.videoOsdBottom .osdPositionText,
-.videoOsdBottom .osdDurationText {
-	color: #ffffff !important;
-	font-size: 12px !important;
-	font-weight: 700 !important;
-	font-family: system-ui, -apple-system, sans-serif !important;
-	min-width: 45px !important;
-}
-
-/* NEON GREEN SEEKBAR KNOB & TRACK */
-.videoOsdBottom paper-slider,
-.videoOsdBottom .sliderContainer {
-	flex: 1 !important;
-	height: 12px !important;
-	display: flex !important;
-	align-items: center !important;
-}
-
-.videoOsdBottom .paper-slider-lower-container,
-.videoOsdBottom .sliderProgress,
-.videoOsdBottom .mdl-slider-background-lower {
-	background: var(--nova-accent, #00d26a) !important;
-	/* Neon Green */
-	border-radius: 4px !important;
-}
-
-.videoOsdBottom .sliderKnobInner,
-.videoOsdBottom .mdl-slider-knob {
-	background: var(--nova-accent, #00d26a) !important;
-	border: 2px solid #ffffff !important;
-	box-shadow: 0 0 10px var(--nova-accent, #00d26a), 0 0 4px rgba(0, 0, 0, 0.5) !important;
-	width: 12px !important;
-	height: 12px !important;
-	border-radius: 50% !important;
-}
-
-/* ROW 2: BUTTONS ROW (3 GROUPS) */
-.abyss-buttons-row {
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	width: 100% !important;
-}
-
-.abyss-group-left {
-	display: flex !important;
-	align-items: center !important;
-	gap: 8px !important;
-}
-
-.abyss-group-center {
-	display: flex !important;
-	align-items: center !important;
-	justify-content: center !important;
-	flex: 1 !important;
-	gap: 8px !important;
-}
-
-.abyss-group-right {
-	display: flex !important;
-	align-items: center !important;
-	gap: 8px !important;
-}
-
-/* GENERIC BUTTONS STYLING */
-.abyss-buttons-row button,
-.abyss-buttons-row .paper-icon-button-light {
-	color: #ffffff !important;
-	background: transparent !important;
-	border: none !important;
-	outline: none !important;
-	width: 32px !important;
-	height: 32px !important;
-	padding: 0 !important;
-	margin: 0 !important;
-	display: inline-flex !important;
-	align-items: center !important;
-	justify-content: center !important;
-	border-radius: 50% !important;
-	transition: transform 0.15s ease, opacity 0.15s ease !important;
-	opacity: 0.9 !important;
-}
-
-.abyss-buttons-row button:hover {
-	opacity: 1 !important;
-	transform: scale(1.08) !important;
-}
-
-/* CENTRAL CIRCLE PLAY/PAUSE BUTTON */
-.abyss-group-center .btnPause,
-.abyss-group-center .btnPlayPause,
-.abyss-group-center button[data-action="pause"],
-.abyss-group-center button[data-action="play"] {
-	width: 38px !important;
-	height: 38px !important;
-	min-width: 38px !important;
-	min-height: 38px !important;
-	border-radius: 50% !important;
-	border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-	/* Circle border ring */
-	background: rgba(255, 255, 255, 0.12) !important;
-	margin: 0 4px !important;
-	opacity: 1 !important;
-}
-
-/* BRIGHT BLUE VOLUME KNOB & TRACK */
-.abyss-group-left .volumeSliderContainer,
-.abyss-group-left .osdVolumeSliderContainer {
-	width: 60px !important;
-}
-
-.abyss-group-left .volumeSliderContainer .paper-slider-lower-container,
-.abyss-group-left .osdVolumeSliderContainer .sliderProgress {
-	background: #0284c7 !important;
-	/* Blue Volume Bar */
-}
-
-.abyss-group-left .volumeSliderContainer .sliderKnobInner {
-	background: #0284c7 !important;
-	box-shadow: 0 0 6px #0284c7 !important;
-}
-
-/* 4. BOTTOM ROW INSIDE PILL: EXACT ICON ORDERING MATCHING SCREENSHOT */
-.videoOsdBottom .osdMediaControls,
-.videoOsdBottom .osdTransportButtons,
-.videoOsdBottom .buttons-row,
-.videoOsdBottom .osdControls-buttons {
-	display: flex !important;
-	align-items: center !important;
-	justify-content: space-between !important;
-	width: 100% !important;
-}
-
-/* Generic OSD Button Styles inside bottom pill */
-.videoOsdBottom button,
-.videoOsdBottom .paper-icon-button-light,
-.videoOsdBottom .osdControlButton {
-	color: #ffffff !important;
-	background: transparent !important;
-	border: none !important;
-	outline: none !important;
-	box-shadow: none !important;
-	width: 32px !important;
-	height: 32px !important;
-	border-radius: 50% !important;
-	display: inline-flex !important;
-	align-items: center !important;
-	justify-content: center !important;
-	margin: 0 1px !important;
-	padding: 0 !important;
-	transition: transform 0.15s ease, opacity 0.15s ease !important;
-	opacity: 0.9 !important;
-}
-
-.videoOsdBottom button:hover,
-.videoOsdBottom .paper-icon-button-light:hover {
-	opacity: 1 !important;
-	background: rgba(255, 255, 255, 0.1) !important;
-}
-
-.videoOsdBottom button:active {
-	transform: scale(0.9) !important;
-}
-
-/* LEFT GROUP ORDER (Matching screenshot: Heart, CC, Music, Volume) */
-.videoOsdBottom .btnFavorite,
-.videoOsdBottom .btnFavoriteToggle {
-	order: 10 !important;
-}
-
 .abyss-btn-fav.is-favorite {
 	color: var(--nova-accent, #00d26a) !important;
 }
@@ -3901,159 +3694,56 @@ body.is-mobile-device .abyss-grp-left .abyss-vol-slider-wrap {
 	filter: drop-shadow(0 0 6px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.6)) !important;
 }
 
-.videoOsdBottom .btnSubtitles,
-.videoOsdBottom .btnAudioSubtitles {
-	order: 11 !important;
+/* TV Remote / Keyboard Focus Ring inside Custom OSD Bar */
+body.layout-tv .abyss-custom-osd-bar .abyss-btn:focus,
+body.layout-tv .abyss-custom-osd-bar .abyss-btn-playpause-circle:focus,
+.abyss-custom-osd-bar .abyss-btn:focus-visible,
+.abyss-custom-osd-bar .abyss-btn-playpause-circle:focus-visible {
+	outline: none !important;
+	box-shadow: 0 0 0 2.5px var(--nova-accent, #00d26a), 0 0 14px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.55) !important;
+	background: rgba(255, 255, 255, 0.22) !important;
+	transform: scale(1.12) !important;
 }
 
-.videoOsdBottom .btnAudio,
-.videoOsdBottom .btnAudioTracks {
-	order: 12 !important;
+.abyss-seekbar-track:focus-within {
+	height: 6px !important;
+	box-shadow: 0 0 0 2px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.55) !important;
 }
 
-.videoOsdBottom .volumeButton,
-.videoOsdBottom .btnVolume {
-	order: 13 !important;
+/* Native OSD fallback styles (when Custom Video OSD is disabled in Nova Settings) */
+html.nova-native-osd .videoOsdBottom .paper-slider-lower-container,
+html.nova-native-osd .videoOsdBottom .sliderProgress,
+html.nova-native-osd .videoOsdBottom .mdl-slider-background-lower {
+	background: var(--nova-accent, #00d26a) !important;
+	border-radius: 4px !important;
 }
 
-.videoOsdBottom .osdVolumeSliderContainer,
-.videoOsdBottom .volumeSliderContainer {
-	order: 14 !important;
-	width: 60px !important;
+html.nova-native-osd .videoOsdBottom .sliderKnobInner,
+html.nova-native-osd .videoOsdBottom .mdl-slider-knob {
+	background: var(--nova-accent, #00d26a) !important;
+	border: 2px solid #ffffff !important;
+	box-shadow: 0 0 10px var(--nova-accent, #00d26a), 0 0 4px rgba(0, 0, 0, 0.5) !important;
+	width: 12px !important;
+	height: 12px !important;
+	border-radius: 50% !important;
 }
 
-.videoOsdBottom .volumeSliderContainer .paper-slider-lower-container,
-.videoOsdBottom .osdVolumeSliderContainer .sliderProgress {
-	background: #0284c7 !important;
-	/* Blue volume indicator matching screenshot! */
-}
-
-.videoOsdBottom .volumeSliderContainer .sliderKnobInner {
-	background: #0284c7 !important;
-}
-
-/* CENTER PLAYBACK GROUP ORDER (Prev, Rewind 10, Fast Rewind, PLAY/PAUSE RING, Fast Forward, Forward 10, Next) */
-.videoOsdBottom .btnPreviousTrack,
-.videoOsdBottom .btnPrevious {
-	order: 20 !important;
-}
-
-.videoOsdBottom .btnRewind,
-.videoOsdBottom .btnRewind10,
-.videoOsdBottom .btnRewind30 {
-	order: 21 !important;
-}
-
-.videoOsdBottom .btnFastRewind {
-	order: 22 !important;
-}
-
-/* CENTRAL PLAY/PAUSE CIRCLE RING BUTTON (MATCHING SCREENSHOT) */
-#videoOsdPage .btnPause,
-#videoOsdPage .btnPlayPause,
-.videoOsdBottom .btnPause,
-.videoOsdBottom .btnPlayPause,
-.videoOsdBottom button.btnPause,
-.videoOsdBottom button.btnPlayPause {
-	order: 23 !important;
+html.nova-native-osd #videoOsdPage .btnPause,
+html.nova-native-osd #videoOsdPage .btnPlayPause,
+html.nova-native-osd .videoOsdBottom .btnPause,
+html.nova-native-osd .videoOsdBottom .btnPlayPause {
 	width: 36px !important;
 	height: 36px !important;
 	min-width: 36px !important;
 	min-height: 36px !important;
 	border-radius: 50% !important;
 	border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-	/* Distinct white circle ring from screenshot! */
 	background: rgba(255, 255, 255, 0.12) !important;
-	backdrop-filter: blur(10px) !important;
-	-webkit-backdrop-filter: blur(10px) !important;
-	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3) !important;
 	display: inline-flex !important;
 	align-items: center !important;
 	justify-content: center !important;
 	margin: 0 6px !important;
 	opacity: 1 !important;
-}
-
-#videoOsdPage .btnPause:hover,
-#videoOsdPage .btnPlayPause:hover,
-.videoOsdBottom .btnPause:hover,
-.videoOsdBottom .btnPlayPause:hover {
-	background: rgba(255, 255, 255, 0.25) !important;
-	border-color: #ffffff !important;
-	transform: scale(1.05) !important;
-}
-
-.videoOsdBottom .btnFastForward {
-	order: 24 !important;
-}
-
-.videoOsdBottom .btnFastForward10,
-.videoOsdBottom .btnFastForward30,
-.videoOsdBottom .btnForward {
-	order: 25 !important;
-}
-
-.videoOsdBottom .btnNextTrack,
-.videoOsdBottom .btnNext {
-	order: 26 !important;
-}
-
-/* RIGHT GROUP ORDER (PiP, Fullscreen, Settings, Display/Cast) */
-.videoOsdBottom .btnPip,
-.videoOsdBottom .btnPictureInPicture {
-	order: 30 !important;
-}
-
-.videoOsdBottom .btnFullscreen,
-.videoOsdBottom .btnToggleFullscreen {
-	order: 31 !important;
-}
-
-.videoOsdBottom .btnSettings,
-.videoOsdBottom .btnOsdSettings,
-.videoOsdBottom .btnVideoOsdSettings {
-	order: 32 !important;
-}
-
-.videoOsdBottom .btnAspectRatio,
-.videoOsdBottom .btnQuality,
-.videoOsdBottom .btnDisplay {
-	order: 33 !important;
-}
-
-
-/* 5. MOBILE ADAPTATIONS */
-@media screen and (max-width: 50em) {
-
-	#videoOsdPage .videoOsdBottom,
-	.videoOsdBottom {
-		width: calc(100% - 16px) !important;
-		bottom: 12px !important;
-	}
-
-	#videoOsdPage .videoOsdBottom .osdControls,
-	.videoOsdBottom .osdControls {
-		padding: 6px 10px !important;
-		border-radius: 14px !important;
-	}
-
-	.videoOsdBottom button,
-	.videoOsdBottom .paper-icon-button-light {
-		width: 26px !important;
-		height: 26px !important;
-		margin: 0 0.5px !important;
-	}
-
-	#videoOsdPage .btnPause,
-	#videoOsdPage .btnPlayPause,
-	.videoOsdBottom .btnPause,
-	.videoOsdBottom .btnPlayPause {
-		width: 32px !important;
-		height: 32px !important;
-		min-width: 32px !important;
-		min-height: 32px !important;
-		margin: 0 3px !important;
-	}
 }
 
 /* ==========================================================================

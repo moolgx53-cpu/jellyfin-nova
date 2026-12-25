@@ -3,7 +3,6 @@
 
 	if (window.__abyssLibraryBannerLoaded) return;
 	window.__abyssLibraryBannerLoaded = true;
-	if (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.enableLibraryBanner === false) return;
 
 	let cachedUserViews = null;
 	let cachedUserViewsUid = '';
@@ -188,6 +187,11 @@
 
 	async function updateLibraryBannerState() {
 		const mySeq = ++renderSeq;
+		const novaCfg = window.__NOVA_CONFIG__ || {};
+		if (novaCfg.enabled === false || novaCfg.enableLibraryBanner === false) {
+			document.querySelectorAll('.library-hero-banner').forEach(removeBannerEl);
+			return;
+		}
 
 		if (isNonLibraryPage()) {
 			document.querySelectorAll('.library-hero-banner').forEach(b => {
@@ -456,6 +460,7 @@
 	document.addEventListener('DOMContentLoaded', debouncedUpdate);
 	window.addEventListener('hashchange', debouncedUpdate);
 	window.addEventListener('load', debouncedUpdate);
+	window.addEventListener('nova-config-updated', debouncedUpdate);
 
 	// Targeted page observers (no full-body attribute subtree scanning)
 	const watchedPages = typeof WeakSet !== 'undefined' ? new WeakSet() : null;

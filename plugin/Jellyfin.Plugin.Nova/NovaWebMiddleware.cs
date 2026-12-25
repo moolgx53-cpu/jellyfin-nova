@@ -124,7 +124,7 @@ public class NovaWebMiddleware
     {
         var plugin = Plugin.Instance;
         var config = plugin?.Configuration;
-        if (plugin is null || config is null || !config.Enabled)
+        if (plugin is null || config is null)
         {
             return _next(context);
         }
@@ -139,6 +139,19 @@ public class NovaWebMiddleware
 
         var method = context.Request.Method;
         var isGetOrHead = HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
+
+        // Always allow version.json so open tabs detect live enable/disable & plugin upgrades immediately
+        if (isGetOrHead
+            && TryExtractAssetFileName(path, out var probeFileName)
+            && probeFileName.Equals("version.json", StringComparison.OrdinalIgnoreCase))
+        {
+            return ServeEmbeddedAssetAsync(context, plugin, probeFileName, method);
+        }
+
+        if (!config.Enabled)
+        {
+            return _next(context);
+        }
 
         // 0. Server-side cached OMDb/TMDB metadata proxy under /NovaUI/api/{endpoint} or /web/nova/api/{endpoint}
         if (HttpMethods.IsGet(method) && TryExtractProxyEndpoint(path, out var proxyEndpoint))
@@ -173,6 +186,7 @@ public class NovaWebMiddleware
         return string.Join(
             ":",
             plugin.AssetVersion,
+            config.Enabled,
             config.EnableSpotlight,
             config.ForceDarkTheme,
             accentColor,
@@ -572,7 +586,7 @@ public class NovaWebMiddleware
     private static string NormalizePerformanceMode(string? value)
     {
         var normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
-        return normalized is "off" or "auto" or "on" ? normalized : "off";
+        return normalized is "off" or "auto" or "on" ? normalized : "auto";
     }
 
     private static string BuildClientConfigJson(Plugin plugin)
@@ -581,6 +595,7 @@ public class NovaWebMiddleware
         var payload = new
         {
             version = plugin.AssetVersion,
+            enabled = config.Enabled,
             enableSpotlight = config.EnableSpotlight,
             forceDarkTheme = config.ForceDarkTheme,
             accentColor = NormalizeAccentColor(config.AccentColor),

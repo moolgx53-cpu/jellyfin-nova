@@ -158,9 +158,11 @@
 		const checkAndOpenOsd = () => {
 			if ((Date.now() - lastFullscreenPlayIntentTime) > 8000) return;
 			if (isVideoOsdPageActive()) {
-				applyExactVideoPlayerDesign();
-				if (isVideoOsdCurrentlyHidden()) {
-					wakeUpVideoOsd();
+				if (getNovaCfg().enableCustomVideoOsd !== false) {
+					applyExactVideoPlayerDesign();
+					if (isVideoOsdCurrentlyHidden()) {
+						wakeUpVideoOsd();
+					}
 				}
 				return;
 			}
@@ -186,7 +188,7 @@
 				}
 			}
 			setTimeout(() => {
-				if (isVideoOsdPageActive()) {
+				if (isVideoOsdPageActive() && getNovaCfg().enableCustomVideoOsd !== false) {
 					applyExactVideoPlayerDesign();
 					wakeUpVideoOsd();
 				}
@@ -5542,10 +5544,16 @@
 			btn.disabled = false;
 			btn.removeAttribute('disabled');
 
-			let origGetRect = null;
 			if (anchorBtn && typeof anchorBtn.getBoundingClientRect === 'function') {
+				if (btn._abyssRestoreTimer) {
+					clearTimeout(btn._abyssRestoreTimer);
+					btn._abyssRestoreTimer = null;
+				}
 				const rect = anchorBtn.getBoundingClientRect();
-				origGetRect = Object.prototype.hasOwnProperty.call(btn, 'getBoundingClientRect') ? btn.getBoundingClientRect : null;
+				if (!btn._abyssRectPatched) {
+					btn._abyssRectPatched = true;
+					btn._abyssOrigGetRect = Object.prototype.hasOwnProperty.call(btn, 'getBoundingClientRect') ? btn.getBoundingClientRect : null;
+				}
 				btn.getBoundingClientRect = () => anchorBtn.getBoundingClientRect();
 				btn.style.setProperty('position', 'fixed', 'important');
 				btn.style.setProperty('left', rect.left + 'px', 'important');
@@ -5555,10 +5563,12 @@
 				btn.style.setProperty('opacity', '0', 'important');
 				btn.style.setProperty('pointer-events', 'none', 'important');
 				btn.style.setProperty('z-index', '-1', 'important');
-				setTimeout(() => {
+				btn._abyssRestoreTimer = setTimeout(() => {
+					btn._abyssRestoreTimer = null;
 					try {
-						if (origGetRect) btn.getBoundingClientRect = origGetRect;
+						if (btn._abyssOrigGetRect) btn.getBoundingClientRect = btn._abyssOrigGetRect;
 						else delete btn.getBoundingClientRect;
+						btn._abyssRectPatched = false;
 						btn.style.removeProperty('position');
 						btn.style.removeProperty('left');
 						btn.style.removeProperty('top');
@@ -5568,7 +5578,7 @@
 						btn.style.removeProperty('pointer-events');
 						btn.style.removeProperty('z-index');
 					} catch (e) { }
-				}, 600);
+				}, 650);
 			}
 
 			// Dispatch pointerdown/mousedown first so Jellyfin's Edge/Firefox capture guard (Fe) records btn as active target M
@@ -5766,18 +5776,6 @@
 		const favBtn = customBar.querySelector('.abyss-btn-fav');
 		if (!favBtn) return;
 
-		// Respect session override if set by user click
-		if (customBar.dataset.overrideFav !== undefined) {
-			const isFavOverride = customBar.dataset.overrideFav === 'true';
-			favBtn.classList.toggle('is-favorite', isFavOverride);
-			const svg = favBtn.querySelector('svg');
-			if (svg) {
-				svg.setAttribute('fill', 'currentColor');
-				svg.style.color = isFavOverride ? 'var(--nova-accent, #00d26a)' : 'currentColor';
-			}
-			return;
-		}
-
 		const itemId = getPlayerCurrentItemId();
 		const item = getPlayerCurrentItem();
 		const nativeFavBtn = queryInActiveVideoOsd('#videoOsdPage .btnFavorite, .videoOsdHeader .btnFavorite, .videoOsdBottom .btnFavorite, .btnFavoriteToggle, #videoOsdPage .btnUserRating, .btnUserRating');
@@ -5807,6 +5805,7 @@
 
 	let isDraggingSeek = false;
 	let isDraggingVol = false;
+	let activeSeekCommitFn = null;
 	let lastManualSeekTime = 0;
 	let pendingSeekTargetTicks = null;
 	let lastNonZeroVolPct = 100;
@@ -5816,10 +5815,62 @@
 	let seekSessionActive = false;
 	let seekSessionWasPlaying = false;
 	let accumulatedSeekDeltaSecs = 0;
+	let lastSyncedPlayerItemId = null;
+	let lastBoundVideoSrc = '';
 
-	window.addEventListener('pointerup', () => { isDraggingSeek = false; isDraggingVol = false; }, { passive: true });
-	window.addEventListener('mouseup', () => { isDraggingSeek = false; isDraggingVol = false; }, { passive: true });
-	window.addEventListener('touchend', () => { isDraggingSeek = false; isDraggingVol = false; }, { passive: true });
+	const flushActiveDragRelease = () => {
+		if (isDraggingSeek && typeof activeSeekCommitFn === 'function') {
+			const fn = activeSeekCommitFn;
+			activeSeekCommitFn = null;
+			fn();
+		}
+		isDraggingSeek = false;
+		isDraggingVol = false;
+	};
+	if (window.PointerEvent) {
+		window.addEventListener('pointerup', flushActiveDragRelease, { passive: true });
+		window.addEventListener('pointercancel', flushActiveDragRelease, { passive: true });
+	} else {
+		window.addEventListener('mouseup', flushActiveDragRelease, { passive: true });
+		window.addEventListener('touchend', flushActiveDragRelease, { passive: true });
+	}
+
+	function resetVideoBrightness(videoEl) {
+		__abyssBrightnessVal = 1.0;
+		const v = videoEl || boundVideoEl;
+		if (v) {
+			try { v.style.removeProperty('filter'); } catch (e) { }
+		}
+		const brightOv = document.getElementById('abyss-brightness-overlay');
+		if (brightOv) {
+			brightOv.style.opacity = '0';
+			brightOv.style.display = 'none';
+		}
+	}
+
+	function resetPlayerMediaState(videoEl) {
+		pendingSeekTargetTicks = null;
+		seekSessionActive = false;
+		seekSessionWasPlaying = false;
+		accumulatedSeekDeltaSecs = 0;
+		clearTimeout(seekCommitTimer);
+		clearTimeout(seekInFlightWaitTimer);
+		seekCommitTimer = null;
+		seekInFlightWaitTimer = null;
+		lastSyncedPlayerItemId = null;
+
+		const v = videoEl || boundVideoEl;
+		const curSrc = v ? (v.currentSrc || v.src || '') : '';
+		if (v && curSrc && curSrc !== lastBoundVideoSrc) {
+			lastBoundVideoSrc = curSrc;
+			v.setAttribute('data-abyss-aspect', 'contain');
+			v.style.removeProperty('object-fit');
+		}
+		const bar = getActiveCustomOsdBar();
+		if (bar) {
+			syncPlayerFavorite(bar);
+		}
+	}
 
 	const formatTime = (secs) => {
 		if (!Number.isFinite(secs) || secs < 0) return '0:00';
@@ -5850,13 +5901,20 @@
 		return (fallback && !fallback.closest('#videoOsdPage.hide, .videoOsdPage.hide')) ? fallback : null;
 	}
 
+	let cachedActiveCustomBar = null;
+
 	function getActiveCustomOsdBar() {
+		if (cachedActiveCustomBar && cachedActiveCustomBar.isConnected && !cachedActiveCustomBar.closest('#videoOsdPage.hide, .videoOsdPage.hide')) {
+			return cachedActiveCustomBar;
+		}
 		const osdBottom = getActiveVideoOsdBottom();
 		if (osdBottom) {
-			return osdBottom.querySelector('.abyss-custom-osd-bar');
+			cachedActiveCustomBar = osdBottom.querySelector('.abyss-custom-osd-bar');
+			return cachedActiveCustomBar;
 		}
 		const activePage = getActiveVideoOsdPage();
-		return activePage ? activePage.querySelector('.abyss-custom-osd-bar') : null;
+		cachedActiveCustomBar = activePage ? activePage.querySelector('.abyss-custom-osd-bar') : null;
+		return cachedActiveCustomBar;
 	}
 
 	function queryInActiveVideoOsd(sel) {
@@ -5960,6 +6018,27 @@
 
 		syncOsdHeaderVisibility();
 		scheduleOsdSync();
+	}
+
+	function hideVideoOsd() {
+		if (!isVideoOsdPageActive()) return;
+		const activePage = getActiveVideoOsdPage();
+		const osdBottoms = new Set();
+		if (activePage) {
+			activePage.querySelectorAll('.videoOsdBottom, .videoOsdBottom-maincontrols').forEach(el => osdBottoms.add(el));
+		}
+		document.querySelectorAll('.videoOsdBottom, .videoOsdBottom-maincontrols').forEach(el => {
+			if (!el.closest('#videoOsdPage.hide, .videoOsdPage.hide')) {
+				osdBottoms.add(el);
+			}
+		});
+		osdBottoms.forEach(el => {
+			el.classList.add('videoOsdBottom-hidden');
+		});
+		document.querySelectorAll('.skinHeader, #videoOsdPage .videoOsdHeader, .videoOsdHeader').forEach(el => {
+			el.classList.add('osdHeader-hidden');
+		});
+		document.body.classList.add('abyss-osd-hidden');
 	}
 
 	function isVideoCurrentlyPlaying() {
@@ -6089,22 +6168,32 @@
 				if (playMethod === 'Transcode') {
 					isTranscodeWithOffset = true;
 				}
+				const rawToTicks = (val) => {
+					if (!Number.isFinite(val) || val < 0) return 0;
+					// Auto-detect whether PlaybackManager returned ticks or milliseconds
+					if (durTicks > 0 && val * 10000 > durTicks * 1.05 && val <= durTicks * 1.05) {
+						return Math.round(val);
+					}
+					return Math.round(val * 10000);
+				};
 				if (player && typeof pm.getCurrentTicks === 'function') {
 					const t = Number(pm.getCurrentTicks(player));
 					if (Number.isFinite(t) && t >= 0) {
 						curTicks = t;
 					}
 				} else if (typeof pm.currentTime === 'function') {
-					// In Jellyfin PlaybackManager, pm.currentTime(player) returns milliseconds (ticks / 1e4)
-					const ms = Number(player ? pm.currentTime(player) : pm.currentTime());
-					if (Number.isFinite(ms) && ms >= 0) {
-						curTicks = Math.round(ms * 10000);
+					const raw = Number(player ? pm.currentTime(player) : pm.currentTime());
+					if (Number.isFinite(raw) && raw >= 0) {
+						curTicks = rawToTicks(raw);
 					}
 				} else if (player && typeof player.currentTime === 'function') {
-					const ms = Number(player.currentTime());
-					if (Number.isFinite(ms) && ms >= 0) {
-						curTicks = Math.round(ms * 10000);
+					const raw = Number(player.currentTime());
+					if (Number.isFinite(raw) && raw >= 0) {
+						curTicks = rawToTicks(raw);
 					}
+				}
+				if (durTicks > 0 && curTicks > durTicks) {
+					curTicks = durTicks;
 				}
 			} catch (e) { }
 		}
@@ -6213,7 +6302,7 @@
 				}
 				const pctFixed = Math.round(pct * 10) / 10;
 				if (refs.fill && refs.fill._lastPct !== pctFixed) {
-					refs.fill.style.width = pctFixed + '%';
+					refs.fill.style.transform = `scaleX(${pctFixed / 100})`;
 					refs.fill._lastPct = pctFixed;
 				}
 				if (refs.knob && refs.knob._lastPct !== pctFixed) {
@@ -6251,7 +6340,7 @@
 				if (refs.nativeSlider && !isNaN(parseFloat(refs.nativeSlider.value))) {
 					const sPct = parseFloat(refs.nativeSlider.value);
 					if (refs.fill && refs.fill._lastPct !== sPct) {
-						refs.fill.style.width = sPct + '%';
+						refs.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, sPct / 100))})`;
 						refs.fill._lastPct = sPct;
 					}
 					if (refs.knob && refs.knob._lastPct !== sPct) {
@@ -6264,6 +6353,13 @@
 					}
 				}
 			}
+		}
+
+		// 1b. Keep favorite icon in sync when auto-advancing to next episode/item
+		const curItemId = getPlayerCurrentItemId();
+		if (curItemId && curItemId !== lastSyncedPlayerItemId) {
+			lastSyncedPlayerItemId = curItemId;
+			syncPlayerFavorite(customBar);
 		}
 
 		// 2. Play/Pause state sync
@@ -6354,7 +6450,10 @@
 		}, { passive: true });
 		v.addEventListener('volumechange', scheduleOsdSync, { passive: true });
 		v.addEventListener('durationchange', scheduleOsdSync, { passive: true });
-		v.addEventListener('loadedmetadata', scheduleOsdSync, { passive: true });
+		v.addEventListener('loadedmetadata', () => {
+			resetPlayerMediaState(v);
+			scheduleOsdSync();
+		}, { passive: true });
 
 		scheduleOsdSync();
 	}
@@ -6373,11 +6472,11 @@
 		const remTimeText = '-' + formatTime(Math.max(0, durSecs - curSecs));
 		const pctFixed = Math.round(pct * 10) / 10;
 
-		if (refs.timeCurr) refs.timeCurr.textContent = curTimeText;
-		if (refs.timeRem) refs.timeRem.textContent = remTimeText;
-		if (refs.fill) refs.fill.style.width = pctFixed + '%';
-		if (refs.knob) refs.knob.style.left = pctFixed + '%';
-		if (refs.seekInput) refs.seekInput.value = pctFixed;
+		if (refs.timeCurr) { refs.timeCurr.textContent = curTimeText; refs.timeCurr._lastVal = curTimeText; }
+		if (refs.timeRem) { refs.timeRem.textContent = remTimeText; refs.timeRem._lastVal = remTimeText; }
+		if (refs.fill) { refs.fill.style.transform = `scaleX(${pctFixed / 100})`; refs.fill._lastPct = pctFixed; }
+		if (refs.knob) { refs.knob.style.left = pctFixed + '%'; refs.knob._lastPct = pctFixed; }
+		if (refs.seekInput) { refs.seekInput.value = pctFixed; refs.seekInput._lastPct = pctFixed; }
 	}
 
 	let resumeAfterSeekTimer1 = null;
@@ -6559,6 +6658,8 @@
 	function syncOsdHeaderVisibility() {
 		const mainHeader = document.querySelector('.skinHeader');
 		if (!isVideoOsdPageActive()) {
+			cachedActiveCustomBar = null;
+			resetVideoBrightness();
 			if (document.body.classList.contains('abyss-video-playing')) {
 				document.body.classList.remove('abyss-video-playing');
 			}
@@ -6630,16 +6731,9 @@
 		const active = isVideoOsdPageActive();
 		syncOsdHeaderVisibility();
 		if (!active) {
-			if (boundVideoEl) {
-				try { boundVideoEl.style.removeProperty('filter'); } catch (e) { }
-				boundVideoEl = null;
-			}
-			__abyssBrightnessVal = 1.0;
-			const brightOv = document.getElementById('abyss-brightness-overlay');
-			if (brightOv) {
-				brightOv.style.opacity = '0';
-				brightOv.style.display = 'none';
-			}
+			cachedActiveCustomBar = null;
+			resetVideoBrightness(boundVideoEl);
+			boundVideoEl = null;
 			return;
 		}
 
@@ -6664,67 +6758,67 @@
 				<div class="abyss-seekbar-container">
 					<span class="abyss-time-curr">0:00</span>
 					<div class="abyss-seekbar-track">
-						<div class="abyss-seekbar-fill" style="width: 0%;"></div>
+						<div class="abyss-seekbar-fill" style="transform: scaleX(0);"></div>
 						<div class="abyss-seekbar-knob" style="left: 0%;"></div>
-						<input type="range" class="abyss-seekbar-input" min="0" max="100" value="0" step="0.1">
+						<input type="range" class="abyss-seekbar-input" aria-label="Seek timeline" min="0" max="100" value="0" step="0.1">
 					</div>
 					<span class="abyss-time-rem">-0:00</span>
 				</div>
 				<div class="abyss-controls-row">
 					<div class="abyss-grp-left">
-						<button class="abyss-btn abyss-btn-fav" type="button" title="Favorite">
+						<button class="abyss-btn abyss-btn-fav emby-button" type="button" title="Favorite" aria-label="Favorite">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-sub" type="button" title="Subtitles">
+						<button class="abyss-btn abyss-btn-sub emby-button" type="button" title="Subtitles" aria-label="Subtitles">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4H5c-1.11 0-2 .9-2 2v12c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1zm7 0h-1.5v-.5h-2v3h2V13H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-aud" type="button" title="Audio">
+						<button class="abyss-btn abyss-btn-aud emby-button" type="button" title="Audio" aria-label="Audio track">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-vol" type="button" title="Volume">
+						<button class="abyss-btn abyss-btn-vol emby-button" type="button" title="Volume" aria-label="Mute or unmute">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
 						</button>
 						<div class="abyss-vol-slider-wrap" title="Scroll or drag to adjust volume">
 							<div class="abyss-vol-fill" style="width: 100%;"></div>
 							<div class="abyss-vol-knob" style="left: 100%;"></div>
-							<input type="range" class="abyss-vol-input" min="0" max="100" step="1" value="100">
+							<input type="range" class="abyss-vol-input" aria-label="Volume" min="0" max="100" step="1" value="100">
 						</div>
 					</div>
 					<div class="abyss-grp-center">
-						<button class="abyss-btn abyss-btn-prev" type="button" title="Previous">
+						<button class="abyss-btn abyss-btn-prev emby-button" type="button" title="Previous" aria-label="Previous">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-rew" type="button" title="Rewind 10s">
+						<button class="abyss-btn abyss-btn-rew emby-button" type="button" title="Rewind 10s" aria-label="Rewind 10 seconds">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-fastrew" type="button" title="Fast Rewind 30s">
+						<button class="abyss-btn abyss-btn-fastrew emby-button" type="button" title="Fast Rewind 30s" aria-label="Rewind 30 seconds">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
 						</button>
-						<button class="abyss-btn-playpause-circle" type="button" title="Play/Pause">
+						<button class="abyss-btn-playpause-circle emby-button" type="button" title="Play/Pause" aria-label="Play or pause">
 							<svg class="abyss-icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
 							<svg class="abyss-icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-fastfwd" type="button" title="Fast Forward 30s">
+						<button class="abyss-btn abyss-btn-fastfwd emby-button" type="button" title="Fast Forward 30s" aria-label="Forward 30 seconds">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-fwd" type="button" title="Forward 10s">
+						<button class="abyss-btn abyss-btn-fwd emby-button" type="button" title="Forward 10s" aria-label="Forward 10 seconds">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-next" type="button" title="Next">
+						<button class="abyss-btn abyss-btn-next emby-button" type="button" title="Next" aria-label="Next">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
 						</button>
 					</div>
 					<div class="abyss-grp-right">
-						<button class="abyss-btn abyss-btn-pip" type="button" title="Picture in Picture">
+						<button class="abyss-btn abyss-btn-pip emby-button" type="button" title="Picture in Picture" aria-label="Picture in Picture">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-aspect" type="button" title="Aspect Ratio">
+						<button class="abyss-btn abyss-btn-aspect emby-button" type="button" title="Aspect Ratio" aria-label="Aspect Ratio">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-fs" type="button" title="Fullscreen">
+						<button class="abyss-btn abyss-btn-fs emby-button" type="button" title="Fullscreen" aria-label="Fullscreen">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
 						</button>
-						<button class="abyss-btn abyss-btn-sett" type="button" title="Settings">
+						<button class="abyss-btn abyss-btn-sett emby-button" type="button" title="Settings" aria-label="Player Settings">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
 						</button>
 					</div>
@@ -6733,6 +6827,7 @@
 
 			const osdControls = osdBottom.querySelector('.osdControls') || osdBottom;
 			osdControls.appendChild(customBar);
+			cachedActiveCustomBar = customBar;
 
 			const vid = () => getMainPlayerVideo();
 
@@ -6747,14 +6842,17 @@
 
 			const updateSeekUI = (valPct) => {
 				const clamped = Math.max(0, Math.min(100, Number(valPct) || 0));
-				if (fill) fill.style.width = clamped + '%';
-				if (knob) knob.style.left = clamped + '%';
-				if (seekInput) seekInput.value = clamped;
+				const pctFixed = Math.round(clamped * 10) / 10;
+				if (fill) { fill.style.transform = `scaleX(${pctFixed / 100})`; fill._lastPct = pctFixed; }
+				if (knob) { knob.style.left = pctFixed + '%'; knob._lastPct = pctFixed; }
+				if (seekInput) { seekInput.value = pctFixed; seekInput._lastPct = pctFixed; }
 				const { durSecs } = getPlayerTiming();
 				if (durSecs > 0) {
 					const targetSecs = (clamped / 100) * durSecs;
-					if (timeCurr) timeCurr.textContent = formatTime(targetSecs);
-					if (timeRem) timeRem.textContent = '-' + formatTime(Math.max(0, durSecs - targetSecs));
+					const curTxt = formatTime(targetSecs);
+					const remTxt = '-' + formatTime(Math.max(0, durSecs - targetSecs));
+					if (timeCurr) { timeCurr.textContent = curTxt; timeCurr._lastVal = curTxt; }
+					if (timeRem) { timeRem.textContent = remTxt; timeRem._lastVal = remTxt; }
 				}
 			};
 
@@ -6762,40 +6860,47 @@
 				seekInput.dataset.bound = 'true';
 				let lastSeekCommitTime = 0;
 
-				const onSeekStart = () => {
-					if (!seekSessionActive) {
-						seekSessionActive = true;
-						seekSessionWasPlaying = isVideoCurrentlyPlaying();
-					}
-					isDraggingSeek = true;
-				};
-
-				const onSeekMove = (e) => {
-					isDraggingSeek = true;
-					const val = parseFloat(e.target.value);
-					updateSeekUI(val);
-				};
-
-				const onSeekEnd = () => {
+				const commitCurrentSeekInput = () => {
 					const now = Date.now();
 					isDraggingSeek = false;
+					activeSeekCommitFn = null;
 					if (typeof seekInput.blur === 'function') seekInput.blur();
-					if (now - lastSeekCommitTime < 150) return;
+					if (now - lastSeekCommitTime < 120) return;
 					lastSeekCommitTime = now;
 					const val = parseFloat(seekInput.value);
 					updateSeekUI(val);
 					doSeek(val);
 				};
 
-				seekInput.addEventListener('pointerdown', onSeekStart);
-				seekInput.addEventListener('mousedown', onSeekStart);
-				seekInput.addEventListener('touchstart', onSeekStart, { passive: true });
+				const onSeekStart = () => {
+					if (!seekSessionActive) {
+						seekSessionActive = true;
+						seekSessionWasPlaying = isVideoCurrentlyPlaying();
+					}
+					isDraggingSeek = true;
+					activeSeekCommitFn = commitCurrentSeekInput;
+				};
+
+				const onSeekMove = (e) => {
+					isDraggingSeek = true;
+					activeSeekCommitFn = commitCurrentSeekInput;
+					const val = parseFloat(e.target.value);
+					updateSeekUI(val);
+				};
+
+				if (window.PointerEvent) {
+					seekInput.addEventListener('pointerdown', onSeekStart);
+					seekInput.addEventListener('pointerup', commitCurrentSeekInput);
+					seekInput.addEventListener('pointercancel', commitCurrentSeekInput);
+				} else {
+					seekInput.addEventListener('mousedown', onSeekStart);
+					seekInput.addEventListener('touchstart', onSeekStart, { passive: true });
+					seekInput.addEventListener('mouseup', commitCurrentSeekInput);
+					seekInput.addEventListener('touchend', commitCurrentSeekInput);
+				}
 
 				seekInput.addEventListener('input', onSeekMove);
-				seekInput.addEventListener('change', onSeekEnd);
-				seekInput.addEventListener('pointerup', onSeekEnd);
-				seekInput.addEventListener('mouseup', onSeekEnd);
-				seekInput.addEventListener('touchend', onSeekEnd);
+				seekInput.addEventListener('change', commitCurrentSeekInput);
 			}
 
 			// Volume Slider: 1%-step precision + exact pointer coordinate tracking + mouse wheel scrolling
@@ -7168,6 +7273,7 @@
 
 	let __abyssBrightnessVal = 1.0;
 	let __abyssDocTouchWakeupBound = false;
+	let __abyssIsGestureDoubleTap = false;
 
 	function initMobileVideoGestures() {
 		if (getNovaCfg().enableCustomVideoOsd === false) return;
@@ -7248,7 +7354,8 @@
 		let initialBright = __abyssBrightnessVal;
 		let initialTime = 0;
 		let currentSeekTargetTime = null;
-		let singleTapWakeTimer = null;
+		let singleTapToggleTimer = null;
+		let osdWasHiddenOnTouchStart = false;
 
 		let gestureType = null;
 		let isSwiping = false;
@@ -7258,26 +7365,24 @@
 		let lastTapX = 0;
 		let lastTapY = 0;
 
-		let isGestureDoubleTap = false;
 		let resetDoubleTapTimer = null;
 
 		const isInteractiveTarget = (target) => {
 			if (!target) return false;
-			return !!target.closest('button, input, select, a, .abyss-custom-osd-bar, .videoOsdHeader, .headerTop, .paper-icon-button-light');
+			return !!target.closest('button, input, select, a, .abyss-custom-osd-bar, .videoOsdHeader, .headerTop, .paper-icon-button-light, .dialog, .actionSheet');
 		};
 
-		const blockDblClickIfGesture = (e) => {
-			if (isGestureDoubleTap) {
-				e.preventDefault();
-				e.stopPropagation();
-				if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-				isGestureDoubleTap = false;
-			}
-		};
-
-		videoContainer.addEventListener('dblclick', blockDblClickIfGesture, true);
-		const vEl = video();
-		if (vEl) vEl.addEventListener('dblclick', blockDblClickIfGesture, true);
+		if (!window.__abyssVideoDblClickGuardBound) {
+			window.__abyssVideoDblClickGuardBound = true;
+			document.addEventListener('dblclick', (e) => {
+				if (__abyssIsGestureDoubleTap && isVideoOsdPageActive()) {
+					e.preventDefault();
+					e.stopPropagation();
+					if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+					__abyssIsGestureDoubleTap = false;
+				}
+			}, true);
+		}
 
 		const showHudVisible = () => {
 			clearTimeout(hudTimeout);
@@ -7318,7 +7423,7 @@
 					: `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L9 9H5zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`);
 
 			ensureBarHudNodes('vol', iconKey, iconSvg);
-			if (pillContent._barFill) pillContent._barFill.style.width = `${p}%`;
+			if (pillContent._barFill) pillContent._barFill.style.transform = `scaleX(${p / 100})`;
 			if (pillContent._barVal) pillContent._barVal.textContent = `${p}%`;
 			showHudVisible();
 		};
@@ -7328,7 +7433,7 @@
 			const iconSvg = `<svg viewBox="0 0 24 24"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>`;
 
 			ensureBarHudNodes('bright', 'bright', iconSvg);
-			if (pillContent._barFill) pillContent._barFill.style.width = `${p}%`;
+			if (pillContent._barFill) pillContent._barFill.style.transform = `scaleX(${p / 100})`;
 			if (pillContent._barVal) pillContent._barVal.textContent = `${p}%`;
 			showHudVisible();
 		};
@@ -7360,6 +7465,7 @@
 
 		const applyVideoBrightness = (newBright, v) => {
 			let brightOv = document.getElementById('abyss-brightness-overlay');
+			const mountTarget = document.fullscreenElement || document.body;
 			if (newBright <= 1.0) {
 				if (v) v.style.removeProperty('filter');
 				if (newBright >= 0.99) {
@@ -7372,7 +7478,9 @@
 						brightOv = document.createElement('div');
 						brightOv.id = 'abyss-brightness-overlay';
 						brightOv.className = 'abyss-brightness-overlay';
-						document.body.appendChild(brightOv);
+					}
+					if (brightOv.parentNode !== mountTarget) {
+						mountTarget.appendChild(brightOv);
 					}
 					brightOv.style.display = 'block';
 					brightOv.style.backgroundColor = '#000000';
@@ -7409,19 +7517,20 @@
 			if (e.touches.length !== 1) return;
 			if (isInteractiveTarget(e.target)) return;
 
-			// Always ensure OSD wakes up when user touches the video screen while OSD is hidden
-			if (isVideoOsdCurrentlyHidden()) {
+			osdWasHiddenOnTouchStart = isVideoOsdCurrentlyHidden();
+			if (osdWasHiddenOnTouchStart) {
 				wakeUpVideoOsd();
 			}
 
 			const touch = e.touches[0];
 			const v = video();
-			const pm = getInternalPlaybackManager();
 			const { curSecs } = getPlayerTiming();
 
 			cachedTouchRect = videoContainer.getBoundingClientRect();
 			startX = touch.clientX;
 			startY = touch.clientY;
+			latestTouchX = startX;
+			latestTouchY = startY;
 
 			const volState = getPlayerVolumeState();
 			initialVolPct = volState.isMuted ? 0 : volState.volPct;
@@ -7431,16 +7540,16 @@
 
 			gestureType = null;
 			isSwiping = false;
-			clearTimeout(singleTapWakeTimer);
+			clearTimeout(singleTapToggleTimer);
 
 			const now = Date.now();
 			const timeDiff = now - lastTapTime;
 			const distDiff = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
 
 			if (timeDiff < 320 && distDiff < 50) {
-				isGestureDoubleTap = true;
+				__abyssIsGestureDoubleTap = true;
 				clearTimeout(resetDoubleTapTimer);
-				resetDoubleTapTimer = setTimeout(() => { isGestureDoubleTap = false; }, 400);
+				resetDoubleTapTimer = setTimeout(() => { __abyssIsGestureDoubleTap = false; }, 400);
 
 				const rect = cachedTouchRect || videoContainer.getBoundingClientRect();
 				const relX = touch.clientX - rect.left;
@@ -7455,10 +7564,10 @@
 					lastTapTime = 0;
 					return;
 				} else {
-					// Center double tap -> Toggle Play / Pause
+					// Capture state BEFORE toggle so async play/pause always shows accurate HUD
+					const willBePaused = isVideoCurrentlyPlaying();
 					togglePlayPauseAction();
-					const isPaused = (pm && typeof pm.paused === 'function') ? Boolean(pm.paused()) : (v ? v.paused : false);
-					showPillHUD(`<div class="abyss-hud-icon-wrap">${isPaused ? '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>'}</div><div class="abyss-hud-val-text">${isPaused ? 'Pause' : 'Play'}</div>`);
+					showPillHUD(`<div class="abyss-hud-icon-wrap">${willBePaused ? '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>'}</div><div class="abyss-hud-val-text">${willBePaused ? 'Pause' : 'Play'}</div>`);
 					lastTapTime = 0;
 					return;
 				}
@@ -7517,10 +7626,28 @@
 			if (isInteractiveTarget(e.target)) return;
 			latestTouchX = e.touches[0].clientX;
 			latestTouchY = e.touches[0].clientY;
+			if (!isSwiping && (Math.abs(latestTouchX - startX) > 14 || Math.abs(latestTouchY - startY) > 14)) {
+				if (e.cancelable) e.preventDefault();
+			} else if (isSwiping && e.cancelable) {
+				e.preventDefault();
+			}
 			if (!touchMoveRafId) {
 				touchMoveRafId = requestAnimationFrame(processTouchSwipeFrame);
 			}
-		}, { passive: true });
+		}, { passive: false });
+
+		const resetTouchGestureState = () => {
+			if (touchMoveRafId) {
+				cancelAnimationFrame(touchMoveRafId);
+				touchMoveRafId = 0;
+			}
+			cachedTouchRect = null;
+			gestureType = null;
+			isSwiping = false;
+			currentSeekTargetTime = null;
+		};
+
+		videoContainer.addEventListener('touchcancel', resetTouchGestureState, { passive: true });
 
 		videoContainer.addEventListener('touchend', () => {
 			if (touchMoveRafId) {
@@ -7528,6 +7655,7 @@
 				touchMoveRafId = 0;
 				processTouchSwipeFrame();
 			}
+			const tapMoveDist = Math.hypot(latestTouchX - startX, latestTouchY - startY);
 			cachedTouchRect = null;
 			if (gestureType === 'seek' && currentSeekTargetTime !== null) {
 				const { durTicks } = getPlayerTiming();
@@ -7538,8 +7666,17 @@
 					applyImmediateSeekBarUI(targetTicks, durTicks);
 				}
 				commitPlayerSeek(targetTicks, 0);
-			} else if (!isSwiping && !isGestureDoubleTap && isVideoOsdCurrentlyHidden()) {
-				wakeUpVideoOsd();
+			} else if (!isSwiping && !__abyssIsGestureDoubleTap && tapMoveDist < 14) {
+				if (osdWasHiddenOnTouchStart) {
+					wakeUpVideoOsd();
+				} else if (!isVideoOsdCurrentlyHidden()) {
+					clearTimeout(singleTapToggleTimer);
+					singleTapToggleTimer = setTimeout(() => {
+						if (!__abyssIsGestureDoubleTap && !isVideoOsdCurrentlyHidden()) {
+							hideVideoOsd();
+						}
+					}, 280);
+				}
 			}
 
 			gestureType = null;
@@ -7648,8 +7785,12 @@
 	let lastDetailItemIdForMedia = resolveItemId();
 	window.addEventListener('hashchange', () => {
 		const nextId = resolveItemId();
-		if (!window.location.hash.includes('details') || nextId !== lastDetailItemIdForMedia) {
+		const lowHash = (window.location.hash || '').toLowerCase();
+		if (!lowHash.includes('details') || nextId !== lastDetailItemIdForMedia) {
 			stopHeroThemeMedia();
+		}
+		if (!lowHash.includes('video') && !lowHash.includes('player')) {
+			resetVideoBrightness();
 		}
 		lastDetailItemIdForMedia = nextId;
 		triggerEnhance();
@@ -8635,6 +8776,28 @@
 				clearHoverCardTimers();
 				hoveredCardEl = null;
 				if (activeExpandedCardEl) collapseExpandedCard(activeExpandedCardEl);
+			}
+		});
+
+		window.addEventListener('nova-config-updated', () => {
+			const c = getNovaCfg();
+			if (c.enabled === false || c.enableHoverTrailers === false || isNovaLiteMode()) {
+				clearHoverCardTimers();
+				hoveredCardEl = null;
+				if (activeExpandedCardEl) collapseExpandedCard(activeExpandedCardEl, true);
+			}
+			if (c.enabled === false || c.enableHeroThemeVideo === false || isNovaLiteMode()) {
+				document.querySelectorAll('.abyss-hero-theme-video, video.hero-theme-video').forEach((el) => {
+					try { el.pause?.(); } catch (e) { }
+					try { el.remove(); } catch (e) { }
+				});
+			}
+			if (c.enabled === false || c.enableCustomVideoOsd === false) {
+				document.querySelectorAll('.abyss-custom-osd-bar').forEach((el) => el.remove());
+				cachedActiveCustomBar = null;
+			} else if (isVideoOsdPageActive()) {
+				applyExactVideoPlayerDesign();
+				scheduleOsdSync();
 			}
 		});
 	}
