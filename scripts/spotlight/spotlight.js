@@ -1032,28 +1032,93 @@
 
 		let touchStartX = 0;
 		let touchStartY = 0;
+		let touchAxis = null;
+		let isHorizontalSwipe = false;
+		let lastSwipeTime = 0;
 
 		const heroEl = $('hero-wrapper');
 		if (heroEl) {
+			const stopTouchPropagation = e => {
+				if (e.target && e.target.closest && e.target.closest('.sp-top10-container')) return;
+				e.stopPropagation();
+			};
+			const stopNonMousePointer = e => {
+				if (e.pointerType === 'mouse') return;
+				if (e.target && e.target.closest && e.target.closest('.sp-top10-container')) return;
+				e.stopPropagation();
+			};
+
 			heroEl.addEventListener('touchstart', e => {
-				if (e.target.closest('.sp-top10-container')) return;
-				touchStartX = e.changedTouches[0].screenX;
-				touchStartY = e.changedTouches[0].screenY;
+				if (e.target && e.target.closest && e.target.closest('.sp-top10-container')) return;
+				e.stopPropagation();
+				const t = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0]);
+				if (!t) return;
+				touchStartX = t.clientX;
+				touchStartY = t.clientY;
+				touchAxis = null;
+				isHorizontalSwipe = false;
 			}, { passive: true });
 
+			heroEl.addEventListener('touchmove', e => {
+				if (e.target && e.target.closest && e.target.closest('.sp-top10-container')) return;
+				e.stopPropagation();
+				const t = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0]);
+				if (!t) return;
+				const dx = t.clientX - touchStartX;
+				const dy = t.clientY - touchStartY;
+				if (!touchAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+					touchAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+				}
+				if (touchAxis === 'x') {
+					isHorizontalSwipe = true;
+					if (e.cancelable) e.preventDefault();
+				}
+			}, { passive: false });
+
 			heroEl.addEventListener('touchend', e => {
-				if (e.target.closest('.sp-top10-container')) return;
-				const diffX = e.changedTouches[0].screenX - touchStartX;
-				const diffY = e.changedTouches[0].screenY - touchStartY;
-				if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50 && items.length > 1) {
+				if (e.target && e.target.closest && e.target.closest('.sp-top10-container')) return;
+				e.stopPropagation();
+				const t = e.changedTouches && e.changedTouches[0];
+				if (!t) {
+					touchAxis = null;
+					isHorizontalSwipe = false;
+					return;
+				}
+				const diffX = t.clientX - touchStartX;
+				const diffY = t.clientY - touchStartY;
+				const wasHorizontal = touchAxis === 'x' || Math.abs(diffX) > Math.abs(diffY);
+				touchAxis = null;
+				if (wasHorizontal && Math.abs(diffX) > 36 && items.length > 1) {
+					isHorizontalSwipe = true;
+					lastSwipeTime = Date.now();
+					if (e.cancelable) e.preventDefault();
 					stopAuto();
 					currentIndex = diffX < 0
 						? (currentIndex + 1) % items.length
 						: (currentIndex - 1 + items.length) % items.length;
 					renderItem(currentIndex);
 					startAuto();
+				} else {
+					isHorizontalSwipe = false;
 				}
+			}, { passive: false });
+
+			heroEl.addEventListener('touchcancel', e => {
+				stopTouchPropagation(e);
+				touchAxis = null;
+				isHorizontalSwipe = false;
 			}, { passive: true });
+
+			['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(evtName => {
+				heroEl.addEventListener(evtName, stopNonMousePointer, { passive: true });
+			});
+
+			['swipeleft', 'swiperight'].forEach(evtName => {
+				heroEl.addEventListener(evtName, e => {
+					e.stopPropagation();
+					if (e.cancelable) e.preventDefault();
+				});
+			});
 		}
 
 		async function renderItem(index) {
@@ -1215,6 +1280,7 @@
 			if (clickzone) {
 				let lastNavTime = 0;
 				const triggerNav = (e) => {
+					if (Date.now() - lastSwipeTime < 350) return;
 					if (e) {
 						if (e.cancelable) e.preventDefault();
 						e.stopPropagation();
@@ -1226,8 +1292,9 @@
 				};
 				clickzone.onclick = triggerNav;
 				clickzone.ontouchend = (e) => {
+					if (isHorizontalSwipe || Date.now() - lastSwipeTime < 350) return;
 					const t = e.changedTouches && e.changedTouches[0];
-					if (t && Math.abs(t.screenX - touchStartX) < 15 && Math.abs(t.screenY - touchStartY) < 15) {
+					if (t && Math.abs(t.clientX - touchStartX) < 15 && Math.abs(t.clientY - touchStartY) < 15) {
 						triggerNav(e);
 					}
 				};
@@ -1361,6 +1428,24 @@
 			const rightBtn = $('top10-arrow-right');
 			if (leftBtn) leftBtn.onclick = () => row.scrollBy({ left: -380, behavior: 'smooth' });
 			if (rightBtn) rightBtn.onclick = () => row.scrollBy({ left: 380, behavior: 'smooth' });
+
+			if (!row.dataset.novaSwipeGuard) {
+				row.dataset.novaSwipeGuard = '1';
+				const stopRowTouch = e => e.stopPropagation();
+				const stopRowPointer = e => { if (e.pointerType !== 'mouse') e.stopPropagation(); };
+				['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(evtName => {
+					row.addEventListener(evtName, stopRowTouch, { passive: true });
+				});
+				['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(evtName => {
+					row.addEventListener(evtName, stopRowPointer, { passive: true });
+				});
+				['swipeleft', 'swiperight'].forEach(evtName => {
+					row.addEventListener(evtName, e => {
+						e.stopPropagation();
+						if (e.cancelable) e.preventDefault();
+					});
+				});
+			}
 		}
 
 		items = await fetchItems();
