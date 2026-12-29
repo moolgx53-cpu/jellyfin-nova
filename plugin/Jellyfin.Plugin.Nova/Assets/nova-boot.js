@@ -19,8 +19,9 @@
     window.__novaBootInitialized = true;
 
     var cfg = Object.assign({}, window.__NOVA_CONFIG__ || {});
-    var VER = String(cfg.version || '1.0.7.3');
+    var VER = String(cfg.version || '1.0.8.0');
     var ENABLED = cfg.enabled !== false;
+    var ACTIVE_THEME = 'nova';
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
     var FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
     var ENABLE_CUSTOM_VIDEO_OSD = cfg.enableCustomVideoOsd !== false;
@@ -33,6 +34,19 @@
     var lastServerCheckTs = 0;
     var serverCheckInFlight = false;
     var syncChannel = null;
+
+    function normalizeTheme(val) {
+        var t = String(val || 'nova').trim().toLowerCase();
+        return t === 'nothing' ? 'nothing' : 'nova';
+    }
+
+    function isNovaThemeActive() {
+        return ENABLED && ACTIVE_THEME === 'nova';
+    }
+
+    function isNothingThemeActive() {
+        return ENABLED && ACTIVE_THEME === 'nothing';
+    }
 
     function normalizeHexColor(val) {
         var s = String(val || '').trim().toLowerCase();
@@ -63,6 +77,7 @@
         return JSON.stringify([
             String(c.version || ''),
             c.enabled !== false,
+            normalizeTheme(c.activeTheme),
             c.enableSpotlight !== false,
             c.forceDarkTheme !== false,
             normalizeHexColor(c.accentColor),
@@ -102,12 +117,23 @@
         try {
             var rootEl = document.documentElement;
             if (!rootEl) return;
+            var novaActive = isNovaThemeActive();
+            var nothingActive = isNothingThemeActive();
+
+            rootEl.setAttribute('data-nova-theme', ENABLED ? ACTIVE_THEME : 'none');
+            rootEl.classList.toggle('nova-theme-nova', novaActive);
+            rootEl.classList.toggle('nova-theme-nothing', nothingActive);
+            if (document.body) {
+                document.body.classList.toggle('nova-theme-nova', novaActive);
+                document.body.classList.toggle('nova-theme-nothing', nothingActive);
+            }
+
             rootEl.style.setProperty('--nova-accent', ACCENT_COLOR);
             rootEl.style.setProperty('--nova-accent-rgb', ACCENT_RGB);
             rootEl.style.setProperty('--nova-accent-contrast', ACCENT_CONTRAST);
             rootEl.style.setProperty('--abyss-accent-color', ACCENT_COLOR);
 
-            var useNativeOsd = !ENABLED || !ENABLE_CUSTOM_VIDEO_OSD;
+            var useNativeOsd = !novaActive || !ENABLE_CUSTOM_VIDEO_OSD;
             rootEl.classList.toggle('nova-native-osd', useNativeOsd);
             if (document.body) document.body.classList.toggle('nova-native-osd', useNativeOsd);
 
@@ -130,8 +156,7 @@
         } catch (e) { }
     }
 
-    function setNovaStylesheetsDisabled(disabled) {
-        var keys = ['abyss.css', 'library-banner.css', 'movie-details.css', 'spotlight.css'];
+    function setStylesheetsDisabled(keys, disabled) {
         var links = document.querySelectorAll('link[rel="stylesheet"]');
         for (var i = 0; i < links.length; i++) {
             var href = String(links[i].getAttribute('href') || '');
@@ -144,12 +169,20 @@
         }
     }
 
+    function setNovaStylesheetsDisabled(disabled) {
+        setStylesheetsDisabled(['abyss.css', 'library-banner.css', 'movie-details.css', 'spotlight.css'], disabled);
+    }
+
+    function setNothingStylesheetsDisabled(disabled) {
+        setStylesheetsDisabled(['nothing.css'], disabled);
+    }
+
     function ensureLayoutStyle() {
         var head = document.head || document.documentElement;
         if (!head) return;
 
         var existingAccent = document.getElementById('nova-accent-override-style');
-        if (!ENABLED) {
+        if (!isNovaThemeActive()) {
             if (existingAccent) existingAccent.remove();
             var existingLiteOff = document.getElementById('nova-lite-mode-style');
             if (existingLiteOff) existingLiteOff.remove();
@@ -213,11 +246,43 @@
         }
     }
 
+    function ensureStylesheet(head, key, href, forceVersion, v) {
+        var link = document.querySelector('link[href*="' + key + '"]');
+        if (!link) {
+            link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            head.appendChild(link);
+        } else {
+            link.disabled = false;
+            if (forceVersion && String(link.getAttribute('href') || '').indexOf('v=' + v) === -1) {
+                link.href = href;
+            }
+        }
+    }
+
+    function ensureScript(head, key, src, onload) {
+        if (document.querySelector('script[src*="' + key + '"]')) return;
+        var s = document.createElement('script');
+        s.src = src;
+        s.defer = true;
+        if (typeof onload === 'function') s.onload = onload;
+        head.appendChild(s);
+    }
+
     function ensureAssetsLoaded(forceVersion) {
         if (!ENABLED) return;
         var head = document.head || document.documentElement;
         if (!head) return;
         var v = forceVersion || VER;
+
+        if (isNothingThemeActive()) {
+            ensureStylesheet(head, 'nothing.css', 'ui/nothing.css?v=' + v, forceVersion, v);
+            ensureScript(head, 'nothing.js', 'ui/nothing.js?v=' + v);
+            return;
+        }
+
+        if (!isNovaThemeActive()) return;
 
         var styles = [
             ['abyss.css', 'ui/abyss.css?v=' + v],
@@ -228,32 +293,17 @@
             styles.push(['spotlight.css', 'ui/spotlight.css?v=' + v]);
         }
         for (var i = 0; i < styles.length; i++) {
-            var key = styles[i][0];
-            var href = styles[i][1];
-            var link = document.querySelector('link[href*="' + key + '"]');
-            if (!link) {
-                link = document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = href;
-                head.appendChild(link);
-            } else {
-                link.disabled = false;
-                if (forceVersion && String(link.getAttribute('href') || '').indexOf('v=' + v) === -1) {
-                    link.href = href;
-                }
-            }
+            ensureStylesheet(head, styles[i][0], styles[i][1], forceVersion, v);
         }
-        if (ENABLE_SPOTLIGHT && !document.querySelector('script[src*="spotlight.js"]')) {
-            var spScript = document.createElement('script');
-            spScript.src = 'ui/spotlight.js?v=' + v;
-            spScript.defer = true;
-            spScript.onload = function () { mountSpotlightIframe(); };
-            head.appendChild(spScript);
+        if (ENABLE_SPOTLIGHT) {
+            ensureScript(head, 'spotlight.js', 'ui/spotlight.js?v=' + v, function () { mountSpotlightIframe(); });
         }
+        ensureScript(head, 'library-banner.js', 'ui/library-banner.js?v=' + v);
+        ensureScript(head, 'movie-details.js', 'ui/movie-details.js?v=' + v);
     }
 
     function mountSpotlightIframe() {
-        if (!ENABLED || !ENABLE_SPOTLIGHT) {
+        if (!isNovaThemeActive() || !ENABLE_SPOTLIGHT) {
             var roots = document.querySelectorAll('#nova-spotlight-root');
             for (var r = 0; r < roots.length; r++) {
                 try {
@@ -319,8 +369,9 @@
             cfg = Object.assign({}, cfg, nextCfg);
         }
 
-        VER = String(cfg.version || VER || '1.0.7.3');
+        VER = String(cfg.version || VER || '1.0.8.0');
         ENABLED = cfg.enabled !== false;
+        ACTIVE_THEME = normalizeTheme(cfg.activeTheme);
         ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
         FORCE_DARK_THEME = cfg.forceDarkTheme !== false;
         ENABLE_CUSTOM_VIDEO_OSD = cfg.enableCustomVideoOsd !== false;
@@ -339,6 +390,7 @@
 
         cfg.version = VER;
         cfg.enabled = ENABLED;
+        cfg.activeTheme = ACTIVE_THEME;
         cfg.accentColor = ACCENT_COLOR;
         cfg.performanceMode = PERF_MODE;
         cfg.isLiteMode = IS_LITE_MODE;
@@ -346,7 +398,8 @@
         lastAppliedSig = buildConfigSig(cfg);
 
         syncRootClassesAndVars();
-        setNovaStylesheetsDisabled(!ENABLED);
+        setNovaStylesheetsDisabled(!isNovaThemeActive());
+        setNothingStylesheetsDisabled(!isNothingThemeActive());
         applyForceDarkTheme();
         ensureLayoutStyle();
         if (ENABLED) {
@@ -495,7 +548,7 @@
             }, 60);
         };
 
-        if (ENABLED && ENABLE_SPOTLIGHT) {
+        if (isNovaThemeActive() && ENABLE_SPOTLIGHT) {
             obs = new MutationObserver(function (mutations) {
                 for (var i = 0; i < mutations.length; i++) {
                     var m = mutations[i];

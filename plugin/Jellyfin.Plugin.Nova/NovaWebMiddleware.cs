@@ -39,6 +39,10 @@ public class NovaWebMiddleware
         ["spotlight.html"] = "text/html; charset=utf-8",
         ["spotlight.css"] = "text/css; charset=utf-8",
         ["spotlight.js"] = "application/javascript; charset=utf-8",
+        ["nothing.css"] = "text/css; charset=utf-8",
+        ["nothing.js"] = "application/javascript; charset=utf-8",
+        ["doto-latin.woff2"] = "font/woff2",
+        ["doto-latin-ext.woff2"] = "font/woff2",
         ["material-icons-round.woff2"] = "font/woff2"
     };
 
@@ -89,8 +93,8 @@ public class NovaWebMiddleware
         } catch(e){}
     </script>
     <style>
-        html:not(.is-jmp-app),
-        html:not(.is-jmp-app) body {
+        html.nova-theme-nova:not(.is-jmp-app),
+        html.nova-theme-nova:not(.is-jmp-app) body {
             background-color: #000000 !important;
         }
         .is-jmp-app .backgroundContainer-transparent:not(.withBackdrop),
@@ -177,6 +181,7 @@ public class NovaWebMiddleware
     private static string BuildConfigCacheKey(Plugin plugin)
     {
         var config = plugin.Configuration;
+        var activeTheme = NormalizeActiveTheme(config.ActiveTheme);
         var accentColor = NormalizeAccentColor(config.AccentColor);
         var spotlightSource = NormalizeSpotlightSource(config.SpotlightSource);
         var collectionId = (config.SpotlightCollectionId ?? string.Empty).Trim();
@@ -187,6 +192,7 @@ public class NovaWebMiddleware
             ":",
             plugin.AssetVersion,
             config.Enabled,
+            activeTheme,
             config.EnableSpotlight,
             config.ForceDarkTheme,
             accentColor,
@@ -571,6 +577,17 @@ public class NovaWebMiddleware
         return text;
     }
 
+    private static string NormalizeActiveTheme(string? value)
+    {
+        var normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
+        if (normalized == "nothing")
+        {
+            return "nothing";
+        }
+
+        return "nova";
+    }
+
     private static string NormalizeAccentColor(string? value)
     {
         var trimmed = (value ?? string.Empty).Trim();
@@ -596,6 +613,7 @@ public class NovaWebMiddleware
         {
             version = plugin.AssetVersion,
             enabled = config.Enabled,
+            activeTheme = NormalizeActiveTheme(config.ActiveTheme),
             enableSpotlight = config.EnableSpotlight,
             forceDarkTheme = config.ForceDarkTheme,
             accentColor = NormalizeAccentColor(config.AccentColor),
@@ -986,26 +1004,49 @@ public class NovaWebMiddleware
     {
         var ver = plugin.AssetVersion;
         var configJson = BuildClientConfigJson(plugin);
+        var activeTheme = NormalizeActiveTheme(plugin.Configuration.ActiveTheme);
 
         // Strip any legacy manual setup tags so nothing loads twice
         html = LegacyAssetTagRegex.Replace(html, string.Empty);
 
-        // Inject JMP/Web detection, config, and stylesheets into <head> to avoid FOUC & double layout passes
-        var spotlightCssLink = plugin.Configuration.EnableSpotlight
-            ? $"    <link rel=\"stylesheet\" href=\"ui/spotlight.css?v={ver}\">\n"
-            : string.Empty;
-        var spotlightJsScript = plugin.Configuration.EnableSpotlight
-            ? $"    <script src=\"ui/spotlight.js?v={ver}\" defer></script>\n"
-            : string.Empty;
+        // Synchronously tag <html> with the active theme before first paint to prevent FOUC
+        var themePreTagScript =
+            $"    <script>try{{document.documentElement.setAttribute('data-nova-theme','{activeTheme}');document.documentElement.classList.add('nova-theme-{activeTheme}');}}catch(e){{}}</script>\n";
+
+        string themeCssLinks;
+        string themeJsScripts;
+        if (activeTheme == "nothing")
+        {
+            themeCssLinks = $"    <link rel=\"stylesheet\" href=\"ui/nothing.css?v={ver}\">\n";
+            themeJsScripts = $"    <script src=\"ui/nothing.js?v={ver}\" defer></script>\n";
+        }
+        else
+        {
+            var spotlightCssLink = plugin.Configuration.EnableSpotlight
+                ? $"    <link rel=\"stylesheet\" href=\"ui/spotlight.css?v={ver}\">\n"
+                : string.Empty;
+            var spotlightJsScript = plugin.Configuration.EnableSpotlight
+                ? $"    <script src=\"ui/spotlight.js?v={ver}\" defer></script>\n"
+                : string.Empty;
+
+            themeCssLinks =
+                $"    <link rel=\"stylesheet\" href=\"ui/abyss.css?v={ver}\">\n" +
+                $"    <link rel=\"stylesheet\" href=\"ui/library-banner.css?v={ver}\">\n" +
+                $"    <link rel=\"stylesheet\" href=\"ui/movie-details.css?v={ver}\">\n" +
+                spotlightCssLink;
+
+            themeJsScripts =
+                spotlightJsScript +
+                $"    <script src=\"ui/library-banner.js?v={ver}\" defer></script>\n" +
+                $"    <script src=\"ui/movie-details.js?v={ver}\" defer></script>\n";
+        }
 
         var headAssets =
             (html.Contains("is-jmp-app", StringComparison.OrdinalIgnoreCase) ? string.Empty : HeadPreloadSnippet + "\n") +
             "    <!-- Jellyfin Nova Head Start -->\n" +
+            themePreTagScript +
             $"    <script>window.__NOVA_CONFIG__={configJson};</script>\n" +
-            $"    <link rel=\"stylesheet\" href=\"ui/abyss.css?v={ver}\">\n" +
-            $"    <link rel=\"stylesheet\" href=\"ui/library-banner.css?v={ver}\">\n" +
-            $"    <link rel=\"stylesheet\" href=\"ui/movie-details.css?v={ver}\">\n" +
-            spotlightCssLink +
+            themeCssLinks +
             "    <!-- Jellyfin Nova Head End -->\n";
 
         var headCloseIndex = html.LastIndexOf("</head>", StringComparison.OrdinalIgnoreCase);
@@ -1014,21 +1055,17 @@ public class NovaWebMiddleware
             html = html.Insert(headCloseIndex, headAssets);
         }
 
-        // Load nova-boot.js and abyss-state.js FIRST (so :has() guard & config flags run before feature scripts)
+        // Load nova-boot.js and abyss-state.js FIRST (so :has() guard & config flags run before theme scripts)
         var bodySnippet =
             "\n    <!-- Jellyfin Nova Plugin Start -->\n" +
             (headCloseIndex < 0
-                ? $"    <script>window.__NOVA_CONFIG__={configJson};</script>\n" +
-                  $"    <link rel=\"stylesheet\" href=\"ui/abyss.css?v={ver}\">\n" +
-                  $"    <link rel=\"stylesheet\" href=\"ui/library-banner.css?v={ver}\">\n" +
-                  $"    <link rel=\"stylesheet\" href=\"ui/movie-details.css?v={ver}\">\n" +
-                  spotlightCssLink
+                ? themePreTagScript +
+                  $"    <script>window.__NOVA_CONFIG__={configJson};</script>\n" +
+                  themeCssLinks
                 : string.Empty) +
             $"    <script src=\"ui/nova-boot.js?v={ver}\" defer></script>\n" +
             $"    <script src=\"ui/abyss-state.js?v={ver}\" defer></script>\n" +
-            spotlightJsScript +
-            $"    <script src=\"ui/library-banner.js?v={ver}\" defer></script>\n" +
-            $"    <script src=\"ui/movie-details.js?v={ver}\" defer></script>\n" +
+            themeJsScripts +
             "    <!-- Jellyfin Nova Plugin End -->\n";
 
         var bodyCloseIndex = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);

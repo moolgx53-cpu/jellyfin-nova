@@ -7,6 +7,7 @@ on:
     paths:
       - 'abyss.css'
       - 'scripts/spotlight/**'
+      - 'themes/**'
       - 'plugin/**'
       - '.github/workflows/build-plugin.yml'
   workflow_dispatch:
@@ -68,12 +69,14 @@ jobs:
             "scripts/spotlight/spotlight.js"
             "scripts/spotlight/library-banner.js"
             "scripts/spotlight/movie-details.js"
+            "themes/nothing/nothing.js"
           )
           CSS_FILES=(
             "abyss.css"
             "scripts/spotlight/library-banner.css"
             "scripts/spotlight/movie-details.css"
             "scripts/spotlight/spotlight.css"
+            "themes/nothing/nothing.css"
           )
 
           for f in "${JS_FILES[@]}"; do
@@ -118,7 +121,7 @@ jobs:
       - name: Restore unminified source assets before git commit
         shell: bash
         run: |
-          git checkout -- abyss.css plugin/Jellyfin.Plugin.Nova/Assets/nova-boot.js scripts/spotlight/
+          git checkout -- abyss.css plugin/Jellyfin.Plugin.Nova/Assets/nova-boot.js scripts/spotlight/ themes/
           rm -rf node_modules package.json package-lock.json
 
       - name: Package plugin zip & compute MD5 checksum

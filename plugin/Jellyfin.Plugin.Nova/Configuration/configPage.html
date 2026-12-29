@@ -197,6 +197,172 @@
             #NovaConfigPage .nova-card.is-wide {
                 grid-column: 1 / -1;
             }
+            #NovaConfigPage [data-theme-section].is-hidden {
+                display: none !important;
+            }
+            #NovaConfigPage .nova-theme-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+            }
+            @media (max-width: 720px) {
+                #NovaConfigPage .nova-theme-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+            #NovaConfigPage .nova-theme-card {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                padding: 14px;
+                border-radius: 14px;
+                background: rgba(255, 255, 255, 0.035);
+                border: 1.5px solid rgba(255, 255, 255, 0.11);
+                color: inherit;
+                text-align: inherit;
+                cursor: pointer;
+                transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+            }
+            #NovaConfigPage .nova-theme-card:hover {
+                border-color: rgba(var(--nc-accent-rgb), 0.45);
+                background: rgba(255, 255, 255, 0.06);
+                transform: translateY(-2px);
+            }
+            #NovaConfigPage .nova-theme-card.is-selected {
+                border-color: var(--nc-accent);
+                background: rgba(var(--nc-accent-rgb), 0.09);
+                box-shadow: 0 0 0 3px rgba(var(--nc-accent-rgb), 0.16), 0 10px 26px rgba(0, 0, 0, 0.35);
+            }
+            #NovaConfigPage .nova-theme-preview {
+                position: relative;
+                height: 86px;
+                border-radius: 10px;
+                overflow: hidden;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                direction: ltr;
+            }
+            #NovaConfigPage .nova-theme-preview.is-nova {
+                background:
+                    radial-gradient(220px 110px at 18% 20%, rgba(var(--nc-accent-rgb), 0.42), transparent 70%),
+                    linear-gradient(135deg, #10151f 0%, #06080d 100%);
+            }
+            #NovaConfigPage .nova-theme-preview.is-nova::before {
+                content: '';
+                position: absolute;
+                left: 14px;
+                bottom: 14px;
+                width: 58px;
+                height: 18px;
+                border-radius: 999px;
+                background: var(--nc-accent);
+                box-shadow: 0 4px 14px rgba(var(--nc-accent-rgb), 0.45);
+            }
+            #NovaConfigPage .nova-theme-preview.is-nova::after {
+                content: '';
+                position: absolute;
+                right: 14px;
+                bottom: 14px;
+                width: 96px;
+                height: 44px;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+            }
+            #NovaConfigPage .nova-theme-preview.is-nothing {
+                background-color: #050506;
+                background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+                background-size: 10px 10px;
+            }
+            #NovaConfigPage .nova-theme-preview.is-nothing::before {
+                content: '';
+                position: absolute;
+                left: 14px;
+                top: 14px;
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #d71921;
+                box-shadow: 0 0 12px rgba(215, 25, 33, 0.75);
+            }
+            #NovaConfigPage .nova-theme-preview.is-nothing::after {
+                content: 'NOTHING';
+                position: absolute;
+                left: 14px;
+                bottom: 12px;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 13px;
+                font-weight: 700;
+                letter-spacing: 0.28em;
+                color: rgba(255, 255, 255, 0.88);
+            }
+            #NovaConfigPage .nova-theme-meta {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            #NovaConfigPage .nova-theme-title-wrap {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            #NovaConfigPage .nova-theme-name {
+                font-size: 1.05em;
+                font-weight: 700;
+                color: #fff;
+            }
+            #NovaConfigPage .nova-theme-tag {
+                padding: 2px 8px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 600;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                color: var(--nc-muted);
+            }
+            #NovaConfigPage .nova-theme-card.is-selected .nova-theme-tag {
+                background: rgba(var(--nc-accent-rgb), 0.18);
+                border-color: rgba(var(--nc-accent-rgb), 0.45);
+                color: var(--nc-accent);
+            }
+            #NovaConfigPage .nova-theme-check {
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                border: 1.5px solid rgba(255, 255, 255, 0.25);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+                font-weight: 800;
+                color: transparent;
+                flex-shrink: 0;
+                transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+            }
+            #NovaConfigPage .nova-theme-card.is-selected .nova-theme-check {
+                background: var(--nc-accent);
+                border-color: var(--nc-accent);
+                color: var(--nc-accent-contrast);
+            }
+            #NovaConfigPage .nova-theme-desc {
+                margin: 0;
+                font-size: 0.84em;
+                line-height: 1.48;
+                color: var(--nc-muted);
+            }
+            #NovaConfigPage .nova-nothing-stage {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 14px 16px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.035);
+                border: 1px dashed rgba(255, 255, 255, 0.18);
+            }
             #NovaConfigPage .nova-card-head {
                 display: flex;
                 align-items: center;
@@ -570,7 +736,7 @@
                                 <div>
                                     <h2 data-i18n="title">Jellyfin Nova Settings</h2>
                                     <div class="nova-badges">
-                                        <span class="nova-pill" id="novaVersionPill">v1.0.7.3</span>
+                                        <span class="nova-pill" id="novaVersionPill">v1.0.8.0</span>
                                         <span class="nova-pill is-live" id="novaStatusPill">
                                             <span class="nova-dot"></span>
                                             <span id="novaStatusText" data-i18n="statusActive">Active • Instant Apply</span>
@@ -593,7 +759,7 @@
                             Configure the Jellyfin Nova cinematic UI, accent color, Spotlight source, feature modules, and Smart TV performance mode. Changes apply live immediately—no browser refresh or server restart needed.
                         </p>
 
-                        <div class="nova-presets">
+                        <div class="nova-presets" data-theme-section="nova">
                             <span class="nova-presets-label" data-i18n="quickPresets">Quick Presets:</span>
                             <button type="button" class="nova-preset-btn" id="btnPresetCinematic" data-i18n="presetCinematic">Cinematic (Auto)</button>
                             <button type="button" class="nova-preset-btn" id="btnPresetTv" data-i18n="presetTv">Ultra-Fast / TV</button>
@@ -602,6 +768,47 @@
                     </div>
 
                     <div class="nova-grid">
+                        <!-- Card 0: Full Theme Switcher (Full Width) -->
+                        <div class="nova-card is-wide">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">◈</div>
+                                <h3 data-i18n="secTheme">Active Theme</h3>
+                            </div>
+                            <p class="nova-card-desc" data-i18n="descTheme">
+                                Switch between complete, isolated Jellyfin UI themes instantly with zero overlap.
+                            </p>
+                            <input type="hidden" id="inpActiveTheme" value="nova" />
+                            <div class="nova-theme-grid" id="novaThemeGrid" role="radiogroup" aria-label="Active Theme">
+                                <button type="button" class="nova-theme-card is-selected" data-theme-option="nova" role="radio" aria-checked="true">
+                                    <div class="nova-theme-preview is-nova"></div>
+                                    <div class="nova-theme-meta">
+                                        <div class="nova-theme-title-wrap">
+                                            <span class="nova-theme-name">Nova</span>
+                                            <span class="nova-theme-tag" data-i18n="themeNovaTag">Complete Theme</span>
+                                        </div>
+                                        <span class="nova-theme-check">✓</span>
+                                    </div>
+                                    <p class="nova-theme-desc" data-i18n="themeNovaDesc">
+                                        Full cinematic dark glass experience with Home Spotlight Hero, Top 10 row, Library Banners, enhanced Details, and custom Video Player OSD.
+                                    </p>
+                                </button>
+
+                                <button type="button" class="nova-theme-card" data-theme-option="nothing" role="radio" aria-checked="false">
+                                    <div class="nova-theme-preview is-nothing"></div>
+                                    <div class="nova-theme-meta">
+                                        <div class="nova-theme-title-wrap">
+                                            <span class="nova-theme-name">Nothing</span>
+                                            <span class="nova-theme-tag" data-i18n="themeNothingTag">New • In Progress</span>
+                                        </div>
+                                        <span class="nova-theme-check">✓</span>
+                                    </div>
+                                    <p class="nova-theme-desc" data-i18n="themeNothingDesc">
+                                        Brand-new standalone theme built from scratch with 100% isolated CSS &amp; JS, expanding step by step.
+                                    </p>
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- Card 1: General -->
                         <div class="nova-card">
                             <div class="nova-card-head">
@@ -634,7 +841,7 @@
                         </div>
 
                         <!-- Card 2: Accent Color Studio -->
-                        <div class="nova-card">
+                        <div class="nova-card" data-theme-section="nova">
                             <div class="nova-card-head">
                                 <div class="nova-card-icon">🎨</div>
                                 <h3 data-i18n="secAccent">Accent Color</h3>
@@ -670,6 +877,23 @@
                             </div>
                         </div>
 
+                        <!-- Card 2B: Nothing Theme Workspace -->
+                        <div class="nova-card is-hidden" data-theme-section="nothing">
+                            <div class="nova-card-head">
+                                <div class="nova-card-icon">◎</div>
+                                <h3 data-i18n="secNothing">Nothing Theme</h3>
+                            </div>
+                            <p class="nova-card-desc" data-i18n="descNothingPanel">
+                                Nothing runs completely isolated from Nova — all Nova stylesheets, Spotlight, Library Banners, and custom OSD overrides are automatically turned off while Nothing is active.
+                            </p>
+                            <div class="nova-nothing-stage">
+                                <div>
+                                    <span class="nova-toggle-title" data-i18n="nothingStageTitle">Foundation Ready (Stage 1)</span>
+                                    <span class="nova-toggle-sub" data-i18n="nothingStageDesc">Theme switcher, isolated CSS/JS pipeline, and live mount/unmount lifecycle are active. Theme-specific controls will appear here as each stage is built.</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Card 3: Feature Modules (Full Width) -->
                         <div class="nova-card is-wide">
                             <div class="nova-card-head">
@@ -699,7 +923,7 @@
                                     </span>
                                 </label>
 
-                                <label class="nova-toggle-row">
+                                <label class="nova-toggle-row" data-theme-section="nova">
                                     <span class="nova-toggle-text">
                                         <span class="nova-toggle-title" data-i18n="lblHoverTrailers">Hover Card Trailers</span>
                                         <span class="nova-toggle-sub" data-i18n="descHoverTrailers">Expands movie &amp; show cards into 16:9 trailer previews on mouse hover (auto-off on TV/touch).</span>
@@ -710,7 +934,7 @@
                                     </span>
                                 </label>
 
-                                <label class="nova-toggle-row">
+                                <label class="nova-toggle-row" data-theme-section="nova">
                                     <span class="nova-toggle-text">
                                         <span class="nova-toggle-title" data-i18n="lblLibraryBanner">Library Hero Banner</span>
                                         <span class="nova-toggle-sub" data-i18n="descLibraryBanner">Shows the ambient rotating backdrop banner at the top of Movies, TV, and Music libraries.</span>
@@ -721,7 +945,7 @@
                                     </span>
                                 </label>
 
-                                <label class="nova-toggle-row">
+                                <label class="nova-toggle-row" data-theme-section="nova">
                                     <span class="nova-toggle-text">
                                         <span class="nova-toggle-title" data-i18n="lblCustomOsd">Custom Video Player OSD</span>
                                         <span class="nova-toggle-sub" data-i18n="descCustomOsd">Uses Nova's floating OSD bar and touch gestures. Turn off for Jellyfin's native player controls.</span>
@@ -732,7 +956,7 @@
                                     </span>
                                 </label>
 
-                                <label class="nova-toggle-row">
+                                <label class="nova-toggle-row" data-theme-section="nova">
                                     <span class="nova-toggle-text">
                                         <span class="nova-toggle-title" data-i18n="lblHeroVideo">Hero Theme Video on Details</span>
                                         <span class="nova-toggle-sub" data-i18n="descHeroVideo">Plays local backdrop theme videos or trailers automatically in the background of details pages.</span>
@@ -864,6 +1088,16 @@
                         presetTv: 'Ultra-Fast / TV',
                         presetMinimal: 'Minimal / Native Player',
                         secGeneral: 'General',
+                        secTheme: 'Active Theme',
+                        descTheme: 'Switch between complete, isolated Jellyfin UI themes instantly with zero overlap.',
+                        themeNovaTag: 'Complete Theme',
+                        themeNovaDesc: 'Full cinematic dark glass experience with Home Spotlight Hero, Top 10 row, Library Banners, enhanced Details, and custom Video Player OSD.',
+                        themeNothingTag: 'New • In Progress',
+                        themeNothingDesc: 'Brand-new standalone theme built from scratch with 100% isolated CSS & JS, expanding step by step.',
+                        secNothing: 'Nothing Theme',
+                        descNothingPanel: 'Nothing runs completely isolated from Nova — all Nova stylesheets, Spotlight, Library Banners, and custom OSD overrides are automatically turned off while Nothing is active.',
+                        nothingStageTitle: 'Home Page Active (Stage 2)',
+                        nothingStageDesc: 'Full-bleed Vertical Film-Reel Hero, Dot-Matrix Top 10, floating transparent header, offline Doto font, and Nothing Home rails are live. Configure Spotlight, Top 10, Performance, and TMDB Proxy below.',
                         lblEnabled: 'Enable Jellyfin Nova Theme',
                         descEnabled: 'Injects the Nova stylesheet, hero details, library banners, and custom player OSD across Web, Mobile, and Jellyfin Media Player.',
                         lblForceDark: 'Force Dark Theme',
@@ -930,6 +1164,16 @@
                         presetTv: 'أقصى سرعة / تلفزيون',
                         presetMinimal: 'بسيط / مشغل جيليفين الأصلي',
                         secGeneral: 'الإعدادات العامة',
+                        secTheme: 'اختيار الثيم الكامل (Active Theme)',
+                        descTheme: 'بدّل بين ثيمات كاملة ومستقلة تماماً لواجهة Jellyfin فوراً بدون أي تداخل بينها.',
+                        themeNovaTag: 'ثيم كامل',
+                        themeNovaDesc: 'تجربة Nova السينمائية الكاملة مع الـ Spotlight، وصف أفضل 10، وبانر المكتبات، وصفحة التفاصيل المطوّرة، ومشغل الفيديو المخصص.',
+                        themeNothingTag: 'جديد • قيد البناء',
+                        themeNothingDesc: 'ثيم جديد مستقل بالكامل مبني من الصفر بملفات CSS و JS معزولة، نطوّره معاً مرحلة بمرحلة.',
+                        secNothing: 'إعدادات ثيم Nothing',
+                        descNothingPanel: 'يعمل ثيم Nothing بعزل تام عن Nova — يتم إيقاف جميع ملفات وتعديلات Nova تلقائياً عند اختيار Nothing.',
+                        nothingStageTitle: 'الصفحة الرئيسية مفعّلة (المرحلة 2)',
+                        nothingStageDesc: 'بانر الـ Vertical Film-Reel الكامل، وصف Top 10، والهيدر الشفاف العائم، وخط Doto المحلي، وصفوف الصفحة الرئيسية تعمل الآن. يمكنك التحكم في مصدر الـ Spotlight و Top 10 والأداء والبروكسي بالأسفل.',
                         lblEnabled: 'تفعيل ثيم Jellyfin Nova',
                         descEnabled: 'يُطبّق تصميم Nova، وصفحة التفاصيل، وبانر المكتبات، ومشغل الفيديو المخصص على الويب والموبايل وتطبيق Jellyfin Media Player.',
                         lblForceDark: 'فرض الوضع الداكن',
@@ -996,6 +1240,16 @@
                         presetTv: 'Ultra Rápido / TV',
                         presetMinimal: 'Minimal / Reproductor nativo',
                         secGeneral: 'General',
+                        secTheme: 'Tema activo',
+                        descTheme: 'Cambia al instante entre temas completos y totalmente aislados para Jellyfin.',
+                        themeNovaTag: 'Tema completo',
+                        themeNovaDesc: 'Experiencia cinematográfica completa con Spotlight, Top 10, banners de biblioteca, detalles mejorados y OSD personalizado.',
+                        themeNothingTag: 'Nuevo • En progreso',
+                        themeNothingDesc: 'Nuevo tema independiente creado desde cero con CSS y JS aislados, evolucionando paso a paso.',
+                        secNothing: 'Tema Nothing',
+                        descNothingPanel: 'Nothing funciona totalmente aislado de Nova — todos los estilos y módulos de Nova se desactivan automáticamente.',
+                        nothingStageTitle: 'Inicio activo (Fase 2)',
+                        nothingStageDesc: 'Film-Reel vertical a pantalla completa, Top 10 Dot-Matrix, cabecera flotante, fuente Doto local y filas de Inicio activos. Configura Spotlight, Top 10, rendimiento y proxy abajo.',
                         lblEnabled: 'Activar tema Jellyfin Nova',
                         descEnabled: 'Inyecta los estilos Nova, vista hero de detalles, banners de biblioteca y barra OSD personalizada en Web, Móvil y Jellyfin Media Player.',
                         lblForceDark: 'Forzar tema oscuro',
@@ -1062,6 +1316,16 @@
                         presetTv: 'Ultra-Rapide / TV',
                         presetMinimal: 'Minimal / Lecteur natif',
                         secGeneral: 'Général',
+                        secTheme: 'Thème actif',
+                        descTheme: 'Basculez instantanément entre des thèmes Jellyfin complets et totalement isolés.',
+                        themeNovaTag: 'Thème complet',
+                        themeNovaDesc: 'Expérience cinématique complète avec Spotlight, Top 10, bannières de bibliothèque, fiches détaillées et lecteur OSD personnalisé.',
+                        themeNothingTag: 'Nouveau • En cours',
+                        themeNothingDesc: 'Nouveau thème autonome créé de zéro avec CSS et JS isolés, développé étape par étape.',
+                        secNothing: 'Thème Nothing',
+                        descNothingPanel: 'Nothing est totalement isolé de Nova — tous les styles et modules Nova sont automatiquement désactivés.',
+                        nothingStageTitle: 'Accueil actif (Étape 2)',
+                        nothingStageDesc: 'Film-Reel vertical plein écran, Top 10 Dot-Matrix, en-tête flottant, police Doto locale et rangées d\'accueil actifs. Réglez Spotlight, Top 10, performances et proxy ci-dessous.',
                         lblEnabled: 'Activer le thème Jellyfin Nova',
                         descEnabled: 'Injecte le thème Nova, les fiches détaillées, les bannières de bibliothèque et le lecteur OSD sur Web, Mobile et Jellyfin Media Player.',
                         lblForceDark: 'Forcer le thème sombre',
@@ -1128,6 +1392,16 @@
                         presetTv: '极速 / 智能电视',
                         presetMinimal: '简洁 / 原生播放器',
                         secGeneral: '常规设置',
+                        secTheme: '当前主题',
+                        descTheme: '在完全独立隔离的 Jellyfin 完整主题之间实时一键切换。',
+                        themeNovaTag: '完整主题',
+                        themeNovaDesc: '完整的影院级暗黑玻璃界面，包含主页 Spotlight、Top 10、媒体库横幅、详情页增强及自定义播放器。',
+                        themeNothingTag: '全新 • 构建中',
+                        themeNothingDesc: '从零开始打造的全新独立主题，CSS 与 JS 完全隔离，逐步迭代构建。',
+                        secNothing: 'Nothing 主题',
+                        descNothingPanel: 'Nothing 与 Nova 完全隔离运行——启用 Nothing 时会自动关闭所有 Nova 样式与功能模块。',
+                        nothingStageTitle: '主页已就绪（第 2 阶段）',
+                        nothingStageDesc: '全屏纵向胶片轮播、点阵 Top 10、悬浮透明顶栏、离线 Doto 字体与主页海报行均已启用。可在下方配置 Spotlight、Top 10、性能模式与代理。',
                         lblEnabled: '启用 Jellyfin Nova 主题',
                         descEnabled: '在网页端、移动端和 Jellyfin Media Player 中启用 Nova 样式、详情页海报横幅、媒体库横幅及自定义播放器控制栏。',
                         lblForceDark: '强制深色主题',
@@ -1194,6 +1468,16 @@
                         presetTv: 'Ultra-Schnell / TV',
                         presetMinimal: 'Minimal / Nativer Player',
                         secGeneral: 'Allgemein',
+                        secTheme: 'Aktives Theme',
+                        descTheme: 'Wechsle sofort zwischen vollständigen, komplett isolierten Jellyfin-Themes.',
+                        themeNovaTag: 'Komplettes Theme',
+                        themeNovaDesc: 'Vollständiges Kino-Design mit Spotlight-Hero, Top-10-Reihe, Bibliotheks-Bannern, Details-Ansicht und eigenem Video-OSD.',
+                        themeNothingTag: 'Neu • Im Aufbau',
+                        themeNothingDesc: 'Brandneues eigenständiges Theme von Grund auf mit isoliertem CSS & JS, Schritt für Schritt aufgebaut.',
+                        secNothing: 'Nothing Theme',
+                        descNothingPanel: 'Nothing läuft komplett isoliert von Nova — alle Nova-Styles und Module werden automatisch deaktiviert.',
+                        nothingStageTitle: 'Startseite aktiv (Phase 2)',
+                        nothingStageDesc: 'Full-Bleed Film-Reel-Hero, Dot-Matrix Top 10, schwebender Header, lokale Doto-Schrift und Startseiten-Reihen sind aktiv. Spotlight, Top 10, Leistung und Proxy lassen sich unten steuern.',
                         lblEnabled: 'Jellyfin Nova Theme aktivieren',
                         descEnabled: 'Aktiviert das Nova-Design, Detail-Hero-Ansichten, Bibliotheks-Banner und das benutzerdefinierte Video-OSD in Web, Mobil-Apps und Jellyfin Media Player.',
                         lblForceDark: 'Dunkles Design erzwingen',
@@ -1308,8 +1592,36 @@
                     }
                 }
 
+                function normalizeTheme(val) {
+                    var str = String(val || 'nova').trim().toLowerCase();
+                    return str === 'nothing' ? 'nothing' : 'nova';
+                }
+
+                function updateThemeUI(theme) {
+                    var active = normalizeTheme(theme);
+                    var hiddenInp = document.querySelector('#inpActiveTheme');
+                    if (hiddenInp) hiddenInp.value = active;
+
+                    var cards = document.querySelectorAll('#novaThemeGrid .nova-theme-card');
+                    for (var i = 0; i < cards.length; i++) {
+                        var isSel = cards[i].getAttribute('data-theme-option') === active;
+                        cards[i].classList.toggle('is-selected', isSel);
+                        cards[i].setAttribute('aria-checked', isSel ? 'true' : 'false');
+                    }
+
+                    var sections = document.querySelectorAll('#NovaConfigPage [data-theme-section]');
+                    for (var s = 0; s < sections.length; s++) {
+                        var secTheme = sections[s].getAttribute('data-theme-section');
+                        sections[s].classList.toggle('is-hidden', secTheme !== active);
+                    }
+
+                    updateStatusIndicators();
+                }
+
                 function updateStatusIndicators() {
                     var enabled = document.querySelector('#chkEnabled').checked;
+                    var activeTheme = normalizeTheme((document.querySelector('#inpActiveTheme') || {}).value);
+                    var themeLabel = activeTheme === 'nothing' ? 'Nothing' : 'Nova';
                     var perf = document.querySelector('#selPerformanceMode').value || 'auto';
                     var liteNow = perf === 'on' || (perf === 'auto' && detectDeviceAutoLite());
 
@@ -1320,10 +1632,10 @@
                             statusText.textContent = t('statusDisabled');
                             statusPill.classList.remove('is-live');
                         } else if (liteNow) {
-                            statusText.textContent = t('statusLite');
+                            statusText.textContent = themeLabel + ' • ' + t('statusLite');
                             statusPill.classList.add('is-live');
                         } else {
-                            statusText.textContent = t('statusActive');
+                            statusText.textContent = themeLabel + ' • ' + t('statusActive');
                             statusPill.classList.add('is-live');
                         }
                     }
@@ -1454,7 +1766,7 @@
 
                     toggleCollectionWrap();
                     loadCollectionsDropdown(colId);
-                    updateStatusIndicators();
+                    updateThemeUI(cfg.ActiveTheme || 'nova');
                 }
 
                 function getServerBase() {
@@ -1470,7 +1782,7 @@
                 // Hot-boot Nova into an already-open Jellyfin tab right after first-time install (zero refresh needed)
                 function ensureNovaHotBooted(serverCfg) {
                     if (!serverCfg || serverCfg.enabled === false) return;
-                    var ver = String(serverCfg.version || '1.0.7.3');
+                    var ver = String(serverCfg.version || '1.0.8.0');
                     var base = getServerBase();
                     var prefix = base ? (base + '/NovaUI/') : 'ui/';
 
@@ -1483,8 +1795,11 @@
                     var head = document.head || document.documentElement;
                     if (!head) return;
 
-                    var cssFiles = ['abyss.css', 'library-banner.css', 'movie-details.css'];
-                    if (serverCfg.enableSpotlight !== false) cssFiles.push('spotlight.css');
+                    var activeTheme = normalizeTheme(serverCfg.activeTheme);
+                    var cssFiles = activeTheme === 'nothing'
+                        ? ['nothing.css']
+                        : ['abyss.css', 'library-banner.css', 'movie-details.css'];
+                    if (activeTheme === 'nova' && serverCfg.enableSpotlight !== false) cssFiles.push('spotlight.css');
                     for (var i = 0; i < cssFiles.length; i++) {
                         if (!document.querySelector('link[href*="' + cssFiles[i] + '"]')) {
                             var link = document.createElement('link');
@@ -1494,8 +1809,10 @@
                         }
                     }
 
-                    var jsFiles = ['nova-boot.js', 'abyss-state.js', 'library-banner.js', 'movie-details.js'];
-                    if (serverCfg.enableSpotlight !== false) jsFiles.splice(2, 0, 'spotlight.js');
+                    var jsFiles = activeTheme === 'nothing'
+                        ? ['nova-boot.js', 'abyss-state.js', 'nothing.js']
+                        : ['nova-boot.js', 'abyss-state.js', 'library-banner.js', 'movie-details.js'];
+                    if (activeTheme === 'nova' && serverCfg.enableSpotlight !== false) jsFiles.splice(2, 0, 'spotlight.js');
                     var idx = 0;
                     function loadNextScript() {
                         if (idx >= jsFiles.length) return;
@@ -1522,6 +1839,16 @@
                 }
 
                 // Event bindings
+                var themeGrid = document.querySelector('#novaThemeGrid');
+                if (themeGrid) {
+                    themeGrid.addEventListener('click', function (e) {
+                        var card = e.target && e.target.closest ? e.target.closest('.nova-theme-card') : null;
+                        if (!card) return;
+                        var chosen = card.getAttribute('data-theme-option');
+                        if (chosen) updateThemeUI(chosen);
+                    });
+                }
+
                 var langBar = document.querySelector('#novaLangBar');
                 if (langBar) {
                     langBar.addEventListener('click', function (e) {
@@ -1582,6 +1909,7 @@
                 document.querySelector('#btnPresetCinematic').addEventListener('click', function () {
                     applyFormValues({
                         Enabled: true,
+                        ActiveTheme: 'nova',
                         ForceDarkTheme: true,
                         EnableSpotlight: true,
                         EnableTop10Row: true,
@@ -1603,6 +1931,7 @@
                 document.querySelector('#btnPresetTv').addEventListener('click', function () {
                     applyFormValues({
                         Enabled: true,
+                        ActiveTheme: 'nova',
                         ForceDarkTheme: true,
                         EnableSpotlight: true,
                         EnableTop10Row: true,
@@ -1624,6 +1953,7 @@
                 document.querySelector('#btnPresetMinimal').addEventListener('click', function () {
                     applyFormValues({
                         Enabled: true,
+                        ActiveTheme: 'nova',
                         ForceDarkTheme: true,
                         EnableSpotlight: true,
                         EnableTop10Row: false,
@@ -1645,6 +1975,7 @@
                 document.querySelector('#btnNovaResetDefaults').addEventListener('click', function () {
                     applyFormValues({
                         Enabled: true,
+                        ActiveTheme: 'nova',
                         ForceDarkTheme: true,
                         EnableSpotlight: true,
                         EnableTop10Row: true,
@@ -1692,6 +2023,7 @@
                     ApiClient.getPluginConfiguration(NovaPluginId).then(function (config) {
                         config = config || {};
                         config.Enabled = document.querySelector('#chkEnabled').checked;
+                        config.ActiveTheme = normalizeTheme((document.querySelector('#inpActiveTheme') || {}).value);
                         config.ForceDarkTheme = document.querySelector('#chkForceDarkTheme').checked;
                         config.EnableSpotlight = document.querySelector('#chkEnableSpotlight').checked;
                         config.EnableTop10Row = document.querySelector('#chkEnableTop10Row').checked;
@@ -1710,8 +2042,9 @@
                         return ApiClient.updatePluginConfiguration(NovaPluginId, config).then(function () {
                             return fetchLiveVersionJson().then(function (serverCfg) {
                                 var liveCfg = serverCfg || {
-                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.7.3',
+                                    version: (window.__NOVA_CONFIG__ && window.__NOVA_CONFIG__.version) || '1.0.8.0',
                                     enabled: config.Enabled,
+                                    activeTheme: config.ActiveTheme,
                                     enableSpotlight: config.EnableSpotlight,
                                     forceDarkTheme: config.ForceDarkTheme,
                                     accentColor: config.AccentColor,

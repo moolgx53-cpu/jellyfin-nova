@@ -13,6 +13,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool Enabled { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets the active full UI theme: nova or nothing.
+    /// </summary>
+    public string ActiveTheme { get; set; } = "nova";
+
+    /// <summary>
     /// Gets or sets a value indicating whether the Home Spotlight Hero &amp; Top 10 banner is enabled.
     /// </summary>
     public bool EnableSpotlight { get; set; } = true;

@@ -11,6 +11,11 @@
 		return window.__NOVA_CONFIG__ || {};
 	}
 
+	function isNovaThemeActive() {
+		const c = getNovaCfg();
+		return c.enabled !== false && String(c.activeTheme || 'nova').toLowerCase() === 'nova';
+	}
+
 	function isNovaLiteMode() {
 		return Boolean(getNovaCfg().isLiteMode || document.documentElement.classList.contains('nova-lite-mode'));
 	}
@@ -180,7 +185,7 @@
 					document.body.classList.add('abyss-video-playing');
 					document.body.classList.remove('abyss-item-detail', 'abyss-play-pending');
 				} catch (e) { }
-				if (getNovaCfg().enableCustomVideoOsd !== false) {
+				if (isNovaThemeActive() && getNovaCfg().enableCustomVideoOsd !== false) {
 					applyExactVideoPlayerDesign();
 					if (isVideoOsdCurrentlyHidden()) {
 						wakeUpVideoOsd();
@@ -212,7 +217,7 @@
 				}
 			}
 			setTimeout(() => {
-				if (isVideoOsdPageActive() && getNovaCfg().enableCustomVideoOsd !== false) {
+				if (isVideoOsdPageActive() && isNovaThemeActive() && getNovaCfg().enableCustomVideoOsd !== false) {
 					document.body.classList.add('abyss-video-playing');
 					document.body.classList.remove('abyss-item-detail', 'abyss-play-pending');
 					applyExactVideoPlayerDesign();
@@ -1288,7 +1293,7 @@
 	}
 
 	function isThemeVideosEnabled() {
-		if (getNovaCfg().enableHeroThemeVideo === false || isNovaLiteMode()) {
+		if (!isNovaThemeActive() || getNovaCfg().enableHeroThemeVideo === false || isNovaLiteMode()) {
 			return false;
 		}
 		try {
@@ -1394,7 +1399,7 @@
 	}
 
 	function initHeroThemeVideo(customWrap, themeVideoItem, item) {
-		if (getNovaCfg().enableHeroThemeVideo === false || isNovaLiteMode()) return;
+		if (!isNovaThemeActive() || getNovaCfg().enableHeroThemeVideo === false || isNovaLiteMode()) return;
 		if (!customWrap || !customWrap.isConnected || !themeVideoItem) return;
 		if (isVideoOsdPageActive() || document.querySelector('.abyss-trailer-player-overlay')) return;
 		cleanupNativeBackgroundThemePlayer();
@@ -4894,7 +4899,7 @@
 	async function enhanceMovieDetailsPage(bypassCache = false) {
 		const page = getActiveItemPage();
 		if (!page) return;
-		if (getNovaCfg().enabled === false) {
+		if (!isNovaThemeActive()) {
 			cleanUpCustomMovieLayout(page);
 			page.removeAttribute('data-enhanced-item-id');
 			return;
@@ -6767,7 +6772,7 @@
 	}
 
 	function applyExactVideoPlayerDesign() {
-		if (getNovaCfg().enableCustomVideoOsd === false) {
+		if (!isNovaThemeActive() || getNovaCfg().enableCustomVideoOsd === false) {
 			return;
 		}
 		const active = isVideoOsdPageActive();
@@ -7292,7 +7297,7 @@
 	}
 
 	function applyCompactTopHeader() {
-		if (getNovaCfg().enableCustomVideoOsd === false) return;
+		if (!isNovaThemeActive() || getNovaCfg().enableCustomVideoOsd === false) return;
 		syncOsdHeaderVisibility();
 		const mainHeader = document.querySelector('.skinHeader');
 		if (mainHeader) {
@@ -7318,7 +7323,7 @@
 	let __abyssIsGestureDoubleTap = false;
 
 	function initMobileVideoGestures() {
-		if (getNovaCfg().enableCustomVideoOsd === false) return;
+		if (!isNovaThemeActive() || getNovaCfg().enableCustomVideoOsd === false) return;
 		if (!isVideoOsdPageActive()) return;
 
 		// Document-level capture fallback so touching ANYWHERE on the screen (including .videoPlayerContainer or <video>)
@@ -8009,7 +8014,7 @@
 	let videoInitTimer = null;
 	let osdHeaderSyncScheduled = false;
 	const scheduleOsdHeaderSync = () => {
-		if (osdHeaderSyncScheduled || getNovaCfg().enableCustomVideoOsd === false) return;
+		if (osdHeaderSyncScheduled || !isNovaThemeActive() || getNovaCfg().enableCustomVideoOsd === false) return;
 		osdHeaderSyncScheduled = true;
 		requestAnimationFrame(() => {
 			osdHeaderSyncScheduled = false;
@@ -8041,7 +8046,7 @@
 		}
 
 		if (shouldSyncSpotlight) syncSpotlightIframeVersion();
-		if (shouldInitVideo && getNovaCfg().enableCustomVideoOsd !== false && !videoInitTimer) {
+		if (shouldInitVideo && isNovaThemeActive() && getNovaCfg().enableCustomVideoOsd !== false && !videoInitTimer) {
 			videoInitTimer = setTimeout(() => {
 				videoInitTimer = null;
 				applyExactVideoPlayerDesign();
@@ -8115,7 +8120,7 @@
 
 		if (shouldRebindTargets) bindTargetedAttrObservers();
 		if (shouldSyncSpotlight) syncSpotlightIframeVersion();
-		if (shouldInitVideo && getNovaCfg().enableCustomVideoOsd !== false) {
+		if (shouldInitVideo && isNovaThemeActive() && getNovaCfg().enableCustomVideoOsd !== false) {
 			if (!videoInitTimer) {
 				videoInitTimer = setTimeout(() => {
 					videoInitTimer = null;
@@ -8441,7 +8446,7 @@
 	}
 
 	async function expandCardWithTrailer(card, itemId) {
-		if (getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
+		if (!isNovaThemeActive() || getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
 		if (!card || !card.isConnected || hoveredCardEl !== card || document.hidden) return;
 		if (document.body.classList.contains('abyss-video-playing') || document.querySelector('#videoOsdPage:not(.hide)')) return;
 
@@ -8697,7 +8702,7 @@
 
 		document.addEventListener('pointerover', (e) => {
 			if (e.pointerType === 'touch') return;
-			if (getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
+			if (!isNovaThemeActive() || getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
 			const card = e.target?.closest?.('.card');
 			if (card === hoveredCardEl || (card && card === lastPointerCardEl)) return;
 			lastPointerCardEl = card || null;
@@ -8823,7 +8828,8 @@
 
 		window.addEventListener('nova-config-updated', () => {
 			const c = getNovaCfg();
-			if (c.enabled === false) {
+			const novaActive = isNovaThemeActive();
+			if (!novaActive) {
 				document.querySelectorAll('#itemDetailPage, .itemDetailPage').forEach((p) => {
 					cleanUpCustomMovieLayout(p);
 					p.removeAttribute('data-enhanced-item-id');
@@ -8831,18 +8837,18 @@
 			} else {
 				triggerEnhance();
 			}
-			if (c.enabled === false || c.enableHoverTrailers === false || isNovaLiteMode()) {
+			if (!novaActive || c.enableHoverTrailers === false || isNovaLiteMode()) {
 				clearHoverCardTimers();
 				hoveredCardEl = null;
 				if (activeExpandedCardEl) collapseExpandedCard(activeExpandedCardEl, true);
 			}
-			if (c.enabled === false || c.enableHeroThemeVideo === false || isNovaLiteMode()) {
+			if (!novaActive || c.enableHeroThemeVideo === false || isNovaLiteMode()) {
 				document.querySelectorAll('.abyss-hero-theme-video, video.hero-theme-video').forEach((el) => {
 					try { el.pause?.(); } catch (e) { }
 					try { el.remove(); } catch (e) { }
 				});
 			}
-			if (c.enabled === false || c.enableCustomVideoOsd === false) {
+			if (!novaActive || c.enableCustomVideoOsd === false) {
 				document.querySelectorAll('.abyss-custom-osd-bar').forEach((el) => el.remove());
 				cachedActiveCustomBar = null;
 			} else if (isVideoOsdPageActive()) {

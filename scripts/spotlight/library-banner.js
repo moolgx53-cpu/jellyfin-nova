@@ -188,7 +188,8 @@
 	async function updateLibraryBannerState() {
 		const mySeq = ++renderSeq;
 		const novaCfg = window.__NOVA_CONFIG__ || {};
-		if (novaCfg.enabled === false || novaCfg.enableLibraryBanner === false) {
+		const isNovaTheme = novaCfg.enabled !== false && String(novaCfg.activeTheme || 'nova').toLowerCase() === 'nova';
+		if (!isNovaTheme || novaCfg.enableLibraryBanner === false) {
 			document.querySelectorAll('.library-hero-banner').forEach(removeBannerEl);
 			return;
 		}

@@ -23,6 +23,11 @@
 		return window.__NOVA_CONFIG__ || {};
 	}
 
+	function isNovaThemeActive() {
+		const c = getNovaCfg();
+		return c.enabled !== false && String(c.activeTheme || 'nova').toLowerCase() === 'nova';
+	}
+
 	function isNovaLiteMode() {
 		return Boolean(getNovaCfg().isLiteMode || document.documentElement.classList.contains('nova-lite-mode'));
 	}
@@ -1513,7 +1518,7 @@
 	function getSpotlightRenderSig() {
 		const c = getNovaCfg();
 		return JSON.stringify([
-			c.enabled !== false,
+			isNovaThemeActive(),
 			c.enableSpotlight !== false,
 			c.enableTop10Row !== false,
 			String(c.spotlightSource || 'latest').toLowerCase(),
@@ -1524,7 +1529,7 @@
 
 	function mountSpotlight(homeTab) {
 		const cfg = getNovaCfg();
-		if (cfg.enabled === false || cfg.enableSpotlight === false) return null;
+		if (!isNovaThemeActive() || cfg.enableSpotlight === false) return null;
 		const target = homeTab || document.querySelector('#indexPage #homeTab, .homePage #homeTab');
 		if (!target) return null;
 
@@ -1558,7 +1563,7 @@
 	window.addEventListener('nova-config-updated', () => {
 		const cfg = getNovaCfg();
 		const existing = document.getElementById('nova-spotlight-root');
-		if (cfg.enabled === false || cfg.enableSpotlight === false) {
+		if (!isNovaThemeActive() || cfg.enableSpotlight === false) {
 			if (existing) {
 				try { if (typeof existing.__novaCleanup === 'function') existing.__novaCleanup(); } catch (e) { }
 				existing.remove();
@@ -1577,16 +1582,17 @@
 	});
 
 	// Auto-mount if homeTab already exists
-	if (getNovaCfg().enableSpotlight !== false) {
+	if (isNovaThemeActive() && getNovaCfg().enableSpotlight !== false) {
 		mountSpotlight();
-		document.addEventListener('viewshow', () => mountSpotlight(), { passive: true });
-		document.addEventListener('apiclientready', () => {
-			const root = document.getElementById('nova-spotlight-root');
-			if (root && root.dataset.novaSpotlightInit !== '1') {
-				initSpotlightInstance(root).catch(() => { });
-			} else {
-				mountSpotlight();
-			}
-		}, { passive: true });
 	}
+	document.addEventListener('viewshow', () => mountSpotlight(), { passive: true });
+	document.addEventListener('apiclientready', () => {
+		if (!isNovaThemeActive()) return;
+		const root = document.getElementById('nova-spotlight-root');
+		if (root && root.dataset.novaSpotlightInit !== '1') {
+			initSpotlightInstance(root).catch(() => { });
+		} else {
+			mountSpotlight();
+		}
+	}, { passive: true });
 })();

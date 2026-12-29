@@ -8,9 +8,9 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.7.3</Version>
-    <AssemblyVersion>1.0.7.3</AssemblyVersion>
-    <FileVersion>1.0.7.3</FileVersion>
+    <Version>1.0.8.0</Version>
+    <AssemblyVersion>1.0.8.0</AssemblyVersion>
+    <FileVersion>1.0.8.0</FileVersion>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
@@ -28,6 +28,8 @@
     <EmbeddedResource Include="Configuration\configPage.html" LogicalName="Jellyfin.Plugin.Nova.Configuration.configPage.html" />
     <EmbeddedResource Include="Assets\nova-boot.js" LogicalName="Jellyfin.Plugin.Nova.Assets.nova-boot.js" />
     <EmbeddedResource Include="Assets\material-icons-round.woff2" LogicalName="Jellyfin.Plugin.Nova.Assets.material-icons-round.woff2" />
+    <EmbeddedResource Include="Assets\doto-latin.woff2" LogicalName="Jellyfin.Plugin.Nova.Assets.doto-latin.woff2" />
+    <EmbeddedResource Include="Assets\doto-latin-ext.woff2" LogicalName="Jellyfin.Plugin.Nova.Assets.doto-latin-ext.woff2" />
     <EmbeddedResource Include="..\..\abyss.css" LogicalName="Jellyfin.Plugin.Nova.Assets.abyss.css" />
     <EmbeddedResource Include="..\..\scripts\spotlight\library-banner.css" LogicalName="Jellyfin.Plugin.Nova.Assets.library-banner.css" />
     <EmbeddedResource Include="..\..\scripts\spotlight\library-banner.js" LogicalName="Jellyfin.Plugin.Nova.Assets.library-banner.js" />
@@ -37,6 +39,8 @@
     <EmbeddedResource Include="..\..\scripts\spotlight\spotlight.html" LogicalName="Jellyfin.Plugin.Nova.Assets.spotlight.html" />
     <EmbeddedResource Include="..\..\scripts\spotlight\spotlight.css" LogicalName="Jellyfin.Plugin.Nova.Assets.spotlight.css" />
     <EmbeddedResource Include="..\..\scripts\spotlight\spotlight.js" LogicalName="Jellyfin.Plugin.Nova.Assets.spotlight.js" />
+    <EmbeddedResource Include="..\..\themes\nothing\nothing.css" LogicalName="Jellyfin.Plugin.Nova.Assets.nothing.css" />
+    <EmbeddedResource Include="..\..\themes\nothing\nothing.js" LogicalName="Jellyfin.Plugin.Nova.Assets.nothing.js" />
   </ItemGroup>
 
 </Project>
