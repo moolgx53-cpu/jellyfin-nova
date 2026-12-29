@@ -38,6 +38,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool EnableTop10Row { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets the Top 10 layout style for the Nothing theme: carousel or interactive.
+    /// </summary>
+    public string NothingTop10Style { get; set; } = "carousel";
+
+    /// <summary>
     /// Gets or sets a value indicating whether hover trailer previews on cards are enabled.
     /// </summary>
     public bool EnableHoverTrailers { get; set; } = true;

@@ -19,7 +19,7 @@
     window.__novaBootInitialized = true;
 
     var cfg = Object.assign({}, window.__NOVA_CONFIG__ || {});
-    var VER = String(cfg.version || '1.0.8.0');
+    var VER = String(cfg.version || '1.0.13.7');
     var ENABLED = cfg.enabled !== false;
     var ACTIVE_THEME = 'nova';
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
@@ -33,6 +33,7 @@
     var lastAppliedSig = '';
     var lastServerCheckTs = 0;
     var serverCheckInFlight = false;
+    var pendingReloadVer = '';
     var syncChannel = null;
 
     function normalizeTheme(val) {
@@ -82,6 +83,7 @@
             c.forceDarkTheme !== false,
             normalizeHexColor(c.accentColor),
             c.enableTop10Row !== false,
+            String(c.nothingTop10Style || 'carousel').toLowerCase(),
             c.enableHoverTrailers !== false,
             c.enableLibraryBanner !== false,
             c.enableCustomVideoOsd !== false,
@@ -133,7 +135,7 @@
             rootEl.style.setProperty('--nova-accent-contrast', ACCENT_CONTRAST);
             rootEl.style.setProperty('--abyss-accent-color', ACCENT_COLOR);
 
-            var useNativeOsd = !novaActive || !ENABLE_CUSTOM_VIDEO_OSD;
+            var useNativeOsd = !ENABLED || !ENABLE_CUSTOM_VIDEO_OSD;
             rootEl.classList.toggle('nova-native-osd', useNativeOsd);
             if (document.body) document.body.classList.toggle('nova-native-osd', useNativeOsd);
 
@@ -152,6 +154,9 @@
                 window.__NOVA_CONFIG__ = cfg;
                 syncRootClassesAndVars();
                 ensureLayoutStyle();
+                try {
+                    window.dispatchEvent(new CustomEvent('nova-config-updated', { detail: Object.assign({}, cfg) }));
+                } catch (e2) { }
             }
         } catch (e) { }
     }
@@ -246,12 +251,23 @@
         }
     }
 
+    function resolveAssetPrefix() {
+        try {
+            if (window.ApiClient && typeof window.ApiClient.serverAddress === 'function') {
+                var addr = String(window.ApiClient.serverAddress() || '').replace(/\/$/, '');
+                if (addr) return addr + '/NovaUI/';
+            }
+        } catch (e) { }
+        return 'ui/';
+    }
+
     function ensureStylesheet(head, key, href, forceVersion, v) {
-        var link = document.querySelector('link[href*="' + key + '"]');
+        var link = document.querySelector('link[rel="stylesheet"][href*="' + key + '"]');
         if (!link) {
             link = document.createElement('link');
             link.rel = 'stylesheet';
             link.href = href;
+            link.onerror = function () { link.remove(); };
             head.appendChild(link);
         } else {
             link.disabled = false;
@@ -265,8 +281,9 @@
         if (document.querySelector('script[src*="' + key + '"]')) return;
         var s = document.createElement('script');
         s.src = src;
-        s.defer = true;
+        s.async = false;
         if (typeof onload === 'function') s.onload = onload;
+        s.onerror = function () { s.remove(); };
         head.appendChild(s);
     }
 
@@ -275,31 +292,32 @@
         var head = document.head || document.documentElement;
         if (!head) return;
         var v = forceVersion || VER;
+        var prefix = resolveAssetPrefix();
 
         if (isNothingThemeActive()) {
-            ensureStylesheet(head, 'nothing.css', 'ui/nothing.css?v=' + v, forceVersion, v);
-            ensureScript(head, 'nothing.js', 'ui/nothing.js?v=' + v);
+            ensureStylesheet(head, 'nothing.css', prefix + 'nothing.css?v=' + v, forceVersion, v);
+            ensureScript(head, 'nothing.js', prefix + 'nothing.js?v=' + v);
             return;
         }
 
         if (!isNovaThemeActive()) return;
 
         var styles = [
-            ['abyss.css', 'ui/abyss.css?v=' + v],
-            ['library-banner.css', 'ui/library-banner.css?v=' + v],
-            ['movie-details.css', 'ui/movie-details.css?v=' + v]
+            ['abyss.css', prefix + 'abyss.css?v=' + v],
+            ['library-banner.css', prefix + 'library-banner.css?v=' + v],
+            ['movie-details.css', prefix + 'movie-details.css?v=' + v]
         ];
         if (ENABLE_SPOTLIGHT) {
-            styles.push(['spotlight.css', 'ui/spotlight.css?v=' + v]);
+            styles.push(['spotlight.css', prefix + 'spotlight.css?v=' + v]);
         }
         for (var i = 0; i < styles.length; i++) {
             ensureStylesheet(head, styles[i][0], styles[i][1], forceVersion, v);
         }
         if (ENABLE_SPOTLIGHT) {
-            ensureScript(head, 'spotlight.js', 'ui/spotlight.js?v=' + v, function () { mountSpotlightIframe(); });
+            ensureScript(head, 'spotlight.js', prefix + 'spotlight.js?v=' + v, function () { mountSpotlightIframe(); });
         }
-        ensureScript(head, 'library-banner.js', 'ui/library-banner.js?v=' + v);
-        ensureScript(head, 'movie-details.js', 'ui/movie-details.js?v=' + v);
+        ensureScript(head, 'library-banner.js', prefix + 'library-banner.js?v=' + v);
+        ensureScript(head, 'movie-details.js', prefix + 'movie-details.js?v=' + v);
     }
 
     function mountSpotlightIframe() {
@@ -369,7 +387,7 @@
             cfg = Object.assign({}, cfg, nextCfg);
         }
 
-        VER = String(cfg.version || VER || '1.0.8.0');
+        VER = String(cfg.version || VER || '1.0.13.7');
         ENABLED = cfg.enabled !== false;
         ACTIVE_THEME = normalizeTheme(cfg.activeTheme);
         ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
@@ -424,7 +442,8 @@
 
     function isVideoPlaybackActive() {
         try {
-            if (document.body && document.body.classList.contains('abyss-video-playing')) return true;
+            if (document.body && (document.body.classList.contains('abyss-video-playing') || document.body.classList.contains('is-video-playing'))) return true;
+            if (document.querySelector('.nothing-trailer-overlay')) return true;
             var h = String(window.location.hash || '').toLowerCase();
             if (h.indexOf('#/video') === 0 || h.indexOf('#!/video') === 0) return true;
         } catch (e) { }
@@ -432,13 +451,7 @@
     }
 
     function resolveVersionJsonUrl() {
-        try {
-            if (window.ApiClient && typeof window.ApiClient.serverAddress === 'function') {
-                var addr = String(window.ApiClient.serverAddress() || '').replace(/\/$/, '');
-                if (addr) return addr + '/NovaUI/version.json?t=' + Date.now();
-            }
-        } catch (e) { }
-        return 'ui/version.json?t=' + Date.now();
+        return resolveAssetPrefix() + 'version.json?t=' + Date.now();
     }
 
     function checkServerVersionAndConfig(force) {
@@ -459,25 +472,33 @@
             .then(function (serverCfg) {
                 if (!serverCfg || typeof serverCfg !== 'object') return null;
 
+                var prevVer = VER;
                 var serverVer = String(serverCfg.version || '');
-                if (serverVer && VER && serverVer !== VER) {
-                    // New plugin version installed on server: hot-swap CSS and reload once when safe
-                    VER = serverVer;
-                    ensureAssetsLoaded(serverVer);
-                    if (!isVideoPlaybackActive()) {
-                        try {
-                            if (sessionStorage.getItem('nova_auto_reloaded_ver') !== serverVer) {
-                                sessionStorage.setItem('nova_auto_reloaded_ver', serverVer);
-                                window.location.reload();
-                                return serverCfg;
-                            }
-                        } catch (e) { }
-                    }
+                var verChanged = Boolean(serverVer && prevVer && serverVer !== prevVer);
+                if (verChanged) {
+                    pendingReloadVer = serverVer;
                 }
 
                 var nextSig = buildConfigSig(serverCfg);
                 if (nextSig && nextSig !== lastAppliedSig) {
                     applyNovaConfigLive(serverCfg, { broadcast: Boolean(force) });
+                }
+
+                if (verChanged && ENABLED) {
+                    ensureAssetsLoaded(serverVer);
+                }
+
+                if (pendingReloadVer && !isVideoPlaybackActive()) {
+                    var reloadTarget = pendingReloadVer;
+                    try {
+                        if (sessionStorage.getItem('nova_auto_reloaded_ver') !== reloadTarget) {
+                            sessionStorage.setItem('nova_auto_reloaded_ver', reloadTarget);
+                            pendingReloadVer = '';
+                            window.location.reload();
+                            return serverCfg;
+                        }
+                        pendingReloadVer = '';
+                    } catch (e) { }
                 }
                 return serverCfg;
             })
@@ -522,9 +543,7 @@
             mountSpotlightIframe();
         }, { once: true });
     }
-    if (PERF_MODE === 'auto' && !IS_LITE_MODE) {
-        document.addEventListener('viewshow', checkLateTvLayoutForAutoLite, { once: true, passive: true });
-    }
+    document.addEventListener('viewshow', checkLateTvLayoutForAutoLite, { passive: true });
 
     // Mount observer for Home Spotlight (disconnects once bound to #homeTab)
     try {

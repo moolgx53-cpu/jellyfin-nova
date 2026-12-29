@@ -12,7 +12,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Nova.Configuration;
+using MediaBrowser.Controller.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Nova;
@@ -46,11 +49,15 @@ public class NovaWebMiddleware
         ["material-icons-round.woff2"] = "font/woff2"
     };
 
-    private sealed record AssetEntry(byte[] Raw, byte[] Gzip, byte[] Brotli, string ETag);
+    private sealed record AssetEntry(byte[] Raw, byte[] Gzip, byte[] Brotli, string ETagBase);
+
+    private sealed record CachedVersionEntry(string Key, byte[] Payload);
+
+    private sealed record CachedIndexEntry(string Key, AssetEntry Entry);
 
     private sealed record ProxyCacheEntry(byte[] Payload, DateTimeOffset ExpiresAt);
 
-    private static readonly ConcurrentDictionary<string, AssetEntry?> CachedAssets = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, AssetEntry> CachedAssets = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly ConcurrentDictionary<string, ProxyCacheEntry> ProxyCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -63,11 +70,9 @@ public class NovaWebMiddleware
     private static readonly Regex NumericIdRegex = new(@"^\d{1,10}$", RegexOptions.Compiled);
     private static readonly Regex YearRegex = new(@"^\d{4}$", RegexOptions.Compiled);
 
-    private static volatile string? _cachedVersionKey;
-    private static volatile byte[]? _cachedVersionBytes;
+    private static volatile CachedVersionEntry? _cachedVersion;
 
-    private static volatile string? _cachedIndexKey;
-    private static volatile AssetEntry? _cachedIndexEntry;
+    private static volatile CachedIndexEntry? _cachedIndex;
 
     private static readonly Regex LegacyAssetTagRegex = new(
         @"<(?:link[^>]+href=[""'](?:/?web/)?ui/(?:abyss|library-banner|movie-details|spotlight)\.css[^""']*[""'][^>]*>|script[^>]+src=[""'](?:/?web/)?ui/(?:library-banner|movie-details|abyss-state|nova-boot|spotlight)\.js[^""']*[""'][^>]*>\s*</script>)",
@@ -94,7 +99,9 @@ public class NovaWebMiddleware
     </script>
     <style>
         html.nova-theme-nova:not(.is-jmp-app),
-        html.nova-theme-nova:not(.is-jmp-app) body {
+        html.nova-theme-nova:not(.is-jmp-app) body,
+        html.nova-theme-nothing:not(.is-jmp-app),
+        html.nova-theme-nothing:not(.is-jmp-app) body {
             background-color: #000000 !important;
         }
         .is-jmp-app .backgroundContainer-transparent:not(.withBackdrop),
@@ -141,6 +148,7 @@ public class NovaWebMiddleware
             return _next(context);
         }
 
+        var assetVersion = plugin.AssetVersion;
         var method = context.Request.Method;
         var isGetOrHead = HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
 
@@ -149,7 +157,7 @@ public class NovaWebMiddleware
             && TryExtractAssetFileName(path, out var probeFileName)
             && probeFileName.Equals("version.json", StringComparison.OrdinalIgnoreCase))
         {
-            return ServeEmbeddedAssetAsync(context, plugin, probeFileName, method);
+            return ServeEmbeddedAssetAsync(context, assetVersion, config, probeFileName, method);
         }
 
         if (!config.Enabled)
@@ -160,28 +168,28 @@ public class NovaWebMiddleware
         // 0. Server-side cached OMDb/TMDB metadata proxy under /NovaUI/api/{endpoint} or /web/nova/api/{endpoint}
         if (HttpMethods.IsGet(method) && TryExtractProxyEndpoint(path, out var proxyEndpoint))
         {
-            return HandleMetadataProxyAsync(context, plugin, proxyEndpoint);
+            return HandleMetadataProxyAsync(context, config, proxyEndpoint);
         }
 
         // 1. Serve embedded Nova assets under /web/ui/{file}, /web/nova/{file}, or /NovaUI/{file}
         if (isGetOrHead && TryExtractAssetFileName(path, out var fileName))
         {
-            return ServeEmbeddedAssetAsync(context, plugin, fileName, method);
+            return ServeEmbeddedAssetAsync(context, assetVersion, config, fileName, method);
         }
 
         // 2. Intercept Jellyfin Web index.html and inject Nova scripts & styles in memory
         if (HttpMethods.IsGet(method) && IsWebIndexRequest(path))
         {
-            return HandleIndexHtmlInjectionAsync(context, plugin);
+            return HandleIndexHtmlInjectionAsync(context, assetVersion, config);
         }
 
         return _next(context);
     }
 
-    private static string BuildConfigCacheKey(Plugin plugin)
+    private static string BuildConfigCacheKey(string assetVersion, PluginConfiguration config)
     {
-        var config = plugin.Configuration;
         var activeTheme = NormalizeActiveTheme(config.ActiveTheme);
+        var nothingTop10Style = NormalizeNothingTop10Style(config.NothingTop10Style);
         var accentColor = NormalizeAccentColor(config.AccentColor);
         var spotlightSource = NormalizeSpotlightSource(config.SpotlightSource);
         var collectionId = (config.SpotlightCollectionId ?? string.Empty).Trim();
@@ -190,13 +198,14 @@ public class NovaWebMiddleware
             && (!string.IsNullOrWhiteSpace(config.OmdbApiKey) || !string.IsNullOrWhiteSpace(config.TmdbApiKey));
         return string.Join(
             ":",
-            plugin.AssetVersion,
+            assetVersion,
             config.Enabled,
             activeTheme,
             config.EnableSpotlight,
             config.ForceDarkTheme,
             accentColor,
             config.EnableTop10Row,
+            nothingTop10Style,
             config.EnableHoverTrailers,
             config.EnableLibraryBanner,
             config.EnableCustomVideoOsd,
@@ -207,18 +216,37 @@ public class NovaWebMiddleware
             hasProxyKeys);
     }
 
-    private static async Task ServeEmbeddedAssetAsync(HttpContext context, Plugin plugin, string fileName, string method)
+    private static (byte[] Bytes, string? ContentEncoding, string ETag) SelectEncodedPayload(AssetEntry entry, string acceptEncoding)
+    {
+        if (acceptEncoding.Contains("br", StringComparison.OrdinalIgnoreCase) && entry.Brotli.Length < entry.Raw.Length)
+        {
+            return (entry.Brotli, "br", $"\"{entry.ETagBase}-br\"");
+        }
+
+        if (acceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase) && entry.Gzip.Length < entry.Raw.Length)
+        {
+            return (entry.Gzip, "gzip", $"\"{entry.ETagBase}-gz\"");
+        }
+
+        return (entry.Raw, null, $"\"{entry.ETagBase}-id\"");
+    }
+
+    private static async Task ServeEmbeddedAssetAsync(HttpContext context, string assetVersion, PluginConfiguration config, string fileName, string method)
     {
         if (fileName.Equals("version.json", StringComparison.OrdinalIgnoreCase))
         {
-            var verKey = BuildConfigCacheKey(plugin);
-            var payload = _cachedVersionBytes;
-            if (payload is null || !string.Equals(_cachedVersionKey, verKey, StringComparison.Ordinal))
+            var verKey = BuildConfigCacheKey(assetVersion, config);
+            var cachedVer = _cachedVersion;
+            byte[] payload;
+            if (cachedVer is not null && string.Equals(cachedVer.Key, verKey, StringComparison.Ordinal))
             {
-                var versionJson = BuildClientConfigJson(plugin);
+                payload = cachedVer.Payload;
+            }
+            else
+            {
+                var versionJson = BuildClientConfigJson(assetVersion, config);
                 payload = Encoding.UTF8.GetBytes(versionJson);
-                _cachedVersionBytes = payload;
-                _cachedVersionKey = verKey;
+                _cachedVersion = new CachedVersionEntry(verKey, payload);
             }
 
             context.Response.StatusCode = StatusCodes.Status200OK;
@@ -239,42 +267,27 @@ public class NovaWebMiddleware
             return;
         }
 
-        var entry = GetEmbeddedAssetEntry(fileName, plugin.AssetVersion);
+        var entry = GetEmbeddedAssetEntry(fileName, assetVersion);
         if (entry is null)
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
-        context.Response.Headers["ETag"] = entry.ETag;
+        var acceptEncoding = context.Request.Headers.AcceptEncoding.ToString();
+        var (responseBytes, contentEncoding, etag) = SelectEncodedPayload(entry, acceptEncoding);
+
+        context.Response.Headers["ETag"] = etag;
         context.Response.Headers["Vary"] = "Accept-Encoding";
         context.Response.Headers["Cache-Control"] = context.Request.Query.ContainsKey("v")
             ? "public, max-age=31536000, immutable"
             : "no-cache";
 
         var ifNoneMatch = context.Request.Headers.IfNoneMatch.ToString();
-        if (!string.IsNullOrEmpty(ifNoneMatch) && ifNoneMatch.Contains(entry.ETag, StringComparison.Ordinal))
+        if (!string.IsNullOrEmpty(ifNoneMatch) && ifNoneMatch.Contains(etag, StringComparison.Ordinal))
         {
             context.Response.StatusCode = StatusCodes.Status304NotModified;
             return;
-        }
-
-        var acceptEncoding = context.Request.Headers.AcceptEncoding.ToString();
-        byte[] responseBytes;
-        string? contentEncoding = null;
-        if (acceptEncoding.Contains("br", StringComparison.OrdinalIgnoreCase) && entry.Brotli.Length < entry.Raw.Length)
-        {
-            responseBytes = entry.Brotli;
-            contentEncoding = "br";
-        }
-        else if (acceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase) && entry.Gzip.Length < entry.Raw.Length)
-        {
-            responseBytes = entry.Gzip;
-            contentEncoding = "gzip";
-        }
-        else
-        {
-            responseBytes = entry.Raw;
         }
 
         context.Response.StatusCode = StatusCodes.Status200OK;
@@ -306,7 +319,7 @@ public class NovaWebMiddleware
                     if (candidate.Equals("version.json", StringComparison.OrdinalIgnoreCase)
                         || AssetContentTypes.ContainsKey(candidate))
                     {
-                        fileName = candidate;
+                        fileName = candidate.ToLowerInvariant();
                         return true;
                     }
                 }
@@ -328,94 +341,100 @@ public class NovaWebMiddleware
 
     private static AssetEntry? GetEmbeddedAssetEntry(string fileName, string assetVersion)
     {
-        var cacheKey = $"{fileName}:{assetVersion}";
-        return CachedAssets.GetOrAdd(cacheKey, _ =>
+        var normalizedName = fileName.ToLowerInvariant();
+        var cacheKey = $"{normalizedName}:{assetVersion}";
+        if (CachedAssets.TryGetValue(cacheKey, out var cached))
         {
-            var assembly = typeof(NovaWebMiddleware).Assembly;
-            var resourceName = ResourcePrefix + fileName;
-            using var stream = assembly.GetManifestResourceStream(resourceName);
-            if (stream is null)
-            {
-                return null;
-            }
+            return cached;
+        }
 
-            byte[] raw;
-            if (fileName.Equals("spotlight.html", StringComparison.OrdinalIgnoreCase))
-            {
-                using var reader = new StreamReader(stream, Encoding.UTF8);
-                var html = reader.ReadToEnd();
-                html = SpotlightCssHrefRegex.Replace(html, $"spotlight.css?v={assetVersion}");
-                raw = Encoding.UTF8.GetBytes(html);
-            }
-            else
-            {
-                using var ms = new MemoryStream();
-                stream.CopyTo(ms);
-                raw = ms.ToArray();
-            }
+        var assembly = typeof(NovaWebMiddleware).Assembly;
+        var resourceName = ResourcePrefix + normalizedName;
+        using var stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+        {
+            return null;
+        }
 
-            if (raw.Length == 0)
-            {
-                return null;
-            }
+        byte[] raw;
+        if (normalizedName.Equals("spotlight.html", StringComparison.OrdinalIgnoreCase))
+        {
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var html = reader.ReadToEnd();
+            html = SpotlightCssHrefRegex.Replace(html, $"spotlight.css?v={assetVersion}");
+            raw = Encoding.UTF8.GetBytes(html);
+        }
+        else
+        {
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            raw = ms.ToArray();
+        }
 
-            byte[] gzip;
-            byte[] brotli;
-            if (fileName.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
+        if (raw.Length == 0)
+        {
+            return null;
+        }
+
+        byte[] gzip;
+        byte[] brotli;
+        if (normalizedName.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
+        {
+            // WOFF2 is already Brotli-compressed; skip redundant re-compression
+            gzip = raw;
+            brotli = raw;
+        }
+        else
+        {
+            using (var gzOut = new MemoryStream())
             {
-                // WOFF2 is already Brotli-compressed; skip redundant re-compression
-                gzip = raw;
-                brotli = raw;
-            }
-            else
-            {
-                using (var gzOut = new MemoryStream())
+                using (var gz = new GZipStream(gzOut, CompressionLevel.Optimal, leaveOpen: true))
                 {
-                    using (var gz = new GZipStream(gzOut, CompressionLevel.Optimal, leaveOpen: true))
-                    {
-                        gz.Write(raw, 0, raw.Length);
-                    }
-
-                    gzip = gzOut.ToArray();
+                    gz.Write(raw, 0, raw.Length);
                 }
 
-                using (var brOut = new MemoryStream())
-                {
-                    using (var br = new BrotliStream(brOut, CompressionLevel.Optimal, leaveOpen: true))
-                    {
-                        br.Write(raw, 0, raw.Length);
-                    }
-
-                    brotli = brOut.ToArray();
-                }
+                gzip = gzOut.ToArray();
             }
 
-            var hashBytes = SHA256.HashData(raw);
-            var etag = $"\"{Convert.ToHexString(hashBytes, 0, 8)}-{assetVersion}\"";
-            return new AssetEntry(raw, gzip, brotli, etag);
-        });
+            using (var brOut = new MemoryStream())
+            {
+                using (var br = new BrotliStream(brOut, CompressionLevel.Optimal, leaveOpen: true))
+                {
+                    br.Write(raw, 0, raw.Length);
+                }
+
+                brotli = brOut.ToArray();
+            }
+        }
+
+        var hashBytes = SHA256.HashData(raw);
+        var etagBase = $"{Convert.ToHexString(hashBytes, 0, 8)}-{assetVersion}";
+        var created = new AssetEntry(raw, gzip, brotli, etagBase);
+        CachedAssets.TryAdd(cacheKey, created);
+        return created;
     }
 
-    private async Task HandleIndexHtmlInjectionAsync(HttpContext context, Plugin plugin)
+    private async Task HandleIndexHtmlInjectionAsync(HttpContext context, string assetVersion, PluginConfiguration config)
     {
         var clientAcceptEncoding = context.Request.Headers.AcceptEncoding.ToString();
         var clientIfNoneMatch = context.Request.Headers.IfNoneMatch.ToString();
-        var configKey = BuildConfigCacheKey(plugin);
+        var configKey = BuildConfigCacheKey(assetVersion, config);
 
         // Fast path: if we already have a cached injected index.html for the current config and client ETag matches, return 304 immediately
-        var existingEntry = _cachedIndexEntry;
-        var existingKey = _cachedIndexKey;
-        if (existingEntry is not null
-            && existingKey is not null
-            && existingKey.EndsWith("|" + configKey, StringComparison.Ordinal)
-            && !string.IsNullOrEmpty(clientIfNoneMatch)
-            && clientIfNoneMatch.Contains(existingEntry.ETag, StringComparison.Ordinal))
+        var cachedIndex = _cachedIndex;
+        if (cachedIndex is not null
+            && cachedIndex.Key.EndsWith("|" + configKey, StringComparison.Ordinal)
+            && !string.IsNullOrEmpty(clientIfNoneMatch))
         {
-            context.Response.Headers["ETag"] = existingEntry.ETag;
-            context.Response.Headers["Vary"] = "Accept-Encoding";
-            context.Response.Headers["Cache-Control"] = "no-cache";
-            context.Response.StatusCode = StatusCodes.Status304NotModified;
-            return;
+            var (_, _, existingEtag) = SelectEncodedPayload(cachedIndex.Entry, clientAcceptEncoding);
+            if (clientIfNoneMatch.Contains(existingEtag, StringComparison.Ordinal))
+            {
+                context.Response.Headers["ETag"] = existingEtag;
+                context.Response.Headers["Vary"] = "Accept-Encoding";
+                context.Response.Headers["Cache-Control"] = "no-cache";
+                context.Response.StatusCode = StatusCodes.Status304NotModified;
+                return;
+            }
         }
 
         // Request uncompressed fresh response from downstream static file middleware
@@ -461,10 +480,15 @@ public class NovaWebMiddleware
             var rawHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(html)), 0, 8);
             var fullIndexKey = $"{rawHash}|{configKey}";
 
-            var entry = _cachedIndexEntry;
-            if (entry is null || !string.Equals(_cachedIndexKey, fullIndexKey, StringComparison.Ordinal))
+            var currentCached = _cachedIndex;
+            AssetEntry entry;
+            if (currentCached is not null && string.Equals(currentCached.Key, fullIndexKey, StringComparison.Ordinal))
             {
-                var modifiedHtml = InjectNovaMarkup(html, plugin);
+                entry = currentCached.Entry;
+            }
+            else
+            {
+                var modifiedHtml = InjectNovaMarkup(html, assetVersion, config);
                 var modifiedBytes = Encoding.UTF8.GetBytes(modifiedHtml);
 
                 byte[] gzip;
@@ -490,41 +514,25 @@ public class NovaWebMiddleware
                 }
 
                 var modHash = Convert.ToHexString(SHA256.HashData(modifiedBytes), 0, 8);
-                var etag = $"\"nova-idx-{modHash}\"";
-                entry = new AssetEntry(modifiedBytes, gzip, brotli, etag);
-                _cachedIndexEntry = entry;
-                _cachedIndexKey = fullIndexKey;
+                var etagBase = $"nova-idx-{modHash}";
+                entry = new AssetEntry(modifiedBytes, gzip, brotli, etagBase);
+                _cachedIndex = new CachedIndexEntry(fullIndexKey, entry);
             }
+
+            var (outBytes, outEncoding, outEtag) = SelectEncodedPayload(entry, clientAcceptEncoding);
 
             context.Response.Body = originalBody;
             context.Response.Headers.Remove("Content-Encoding");
             context.Response.Headers.Remove("Last-Modified");
-            context.Response.Headers["ETag"] = entry.ETag;
+            context.Response.Headers["ETag"] = outEtag;
             context.Response.Headers["Vary"] = "Accept-Encoding";
             context.Response.Headers["Cache-Control"] = "no-cache";
 
-            if (!string.IsNullOrEmpty(clientIfNoneMatch) && clientIfNoneMatch.Contains(entry.ETag, StringComparison.Ordinal))
+            if (!string.IsNullOrEmpty(clientIfNoneMatch) && clientIfNoneMatch.Contains(outEtag, StringComparison.Ordinal))
             {
                 context.Response.ContentLength = null;
                 context.Response.StatusCode = StatusCodes.Status304NotModified;
                 return;
-            }
-
-            byte[] outBytes;
-            string? outEncoding = null;
-            if (clientAcceptEncoding.Contains("br", StringComparison.OrdinalIgnoreCase) && entry.Brotli.Length < entry.Raw.Length)
-            {
-                outBytes = entry.Brotli;
-                outEncoding = "br";
-            }
-            else if (clientAcceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase) && entry.Gzip.Length < entry.Raw.Length)
-            {
-                outBytes = entry.Gzip;
-                outEncoding = "gzip";
-            }
-            else
-            {
-                outBytes = entry.Raw;
             }
 
             if (outEncoding is not null)
@@ -535,11 +543,15 @@ public class NovaWebMiddleware
             context.Response.ContentLength = outBytes.Length;
             await originalBody.WriteAsync(outBytes).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // Client disconnected while reading/writing index.html
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Jellyfin Nova failed to inject web assets into index.html.");
             context.Response.Body = originalBody;
-            if (buffer.Length > 0 && !context.Response.HasStarted)
+            if (buffer.Length > 0 && !context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested)
             {
                 buffer.Seek(0, SeekOrigin.Begin);
                 await buffer.CopyToAsync(originalBody).ConfigureAwait(false);
@@ -588,6 +600,12 @@ public class NovaWebMiddleware
         return "nova";
     }
 
+    private static string NormalizeNothingTop10Style(string? value)
+    {
+        var normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
+        return normalized == "interactive" ? "interactive" : "carousel";
+    }
+
     private static string NormalizeAccentColor(string? value)
     {
         var trimmed = (value ?? string.Empty).Trim();
@@ -606,18 +624,18 @@ public class NovaWebMiddleware
         return normalized is "off" or "auto" or "on" ? normalized : "auto";
     }
 
-    private static string BuildClientConfigJson(Plugin plugin)
+    private static string BuildClientConfigJson(string assetVersion, PluginConfiguration config)
     {
-        var config = plugin.Configuration;
         var payload = new
         {
-            version = plugin.AssetVersion,
+            version = assetVersion,
             enabled = config.Enabled,
             activeTheme = NormalizeActiveTheme(config.ActiveTheme),
             enableSpotlight = config.EnableSpotlight,
             forceDarkTheme = config.ForceDarkTheme,
             accentColor = NormalizeAccentColor(config.AccentColor),
             enableTop10Row = config.EnableTop10Row,
+            nothingTop10Style = NormalizeNothingTop10Style(config.NothingTop10Style),
             enableHoverTrailers = config.EnableHoverTrailers,
             enableLibraryBanner = config.EnableLibraryBanner,
             enableCustomVideoOsd = config.EnableCustomVideoOsd,
@@ -661,6 +679,30 @@ public class NovaWebMiddleware
             || !string.IsNullOrWhiteSpace(request.Headers["X-MediaBrowser-Token"].ToString());
     }
 
+    private static async Task<bool> IsRequestAuthorizedAsync(HttpContext context)
+    {
+        if (!HasClientAuthHeader(context.Request))
+        {
+            return false;
+        }
+
+        var authContext = context.RequestServices.GetService<IAuthorizationContext>();
+        if (authContext is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var authInfo = await authContext.GetAuthorizationInfo(context).ConfigureAwait(false);
+            return authInfo is not null && (authInfo.IsAuthenticated || authInfo.IsApiKey);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     private static void SetProxyCache(string key, byte[] payload, TimeSpan ttl)
     {
         var now = DateTimeOffset.UtcNow;
@@ -683,10 +725,9 @@ public class NovaWebMiddleware
         ProxyCache[key] = new ProxyCacheEntry(payload, now.Add(ttl));
     }
 
-    private async Task HandleMetadataProxyAsync(HttpContext context, Plugin plugin, string endpoint)
+    private async Task HandleMetadataProxyAsync(HttpContext context, PluginConfiguration config, string endpoint)
     {
-        var config = plugin.Configuration;
-        if (!HasClientAuthHeader(context.Request))
+        if (!await IsRequestAuthorizedAsync(context).ConfigureAwait(false))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
@@ -1000,11 +1041,10 @@ public class NovaWebMiddleware
         return urls;
     }
 
-    private static string InjectNovaMarkup(string html, Plugin plugin)
+    private static string InjectNovaMarkup(string html, string ver, PluginConfiguration config)
     {
-        var ver = plugin.AssetVersion;
-        var configJson = BuildClientConfigJson(plugin);
-        var activeTheme = NormalizeActiveTheme(plugin.Configuration.ActiveTheme);
+        var configJson = BuildClientConfigJson(ver, config);
+        var activeTheme = NormalizeActiveTheme(config.ActiveTheme);
 
         // Strip any legacy manual setup tags so nothing loads twice
         html = LegacyAssetTagRegex.Replace(html, string.Empty);
@@ -1022,10 +1062,10 @@ public class NovaWebMiddleware
         }
         else
         {
-            var spotlightCssLink = plugin.Configuration.EnableSpotlight
+            var spotlightCssLink = config.EnableSpotlight
                 ? $"    <link rel=\"stylesheet\" href=\"ui/spotlight.css?v={ver}\">\n"
                 : string.Empty;
-            var spotlightJsScript = plugin.Configuration.EnableSpotlight
+            var spotlightJsScript = config.EnableSpotlight
                 ? $"    <script src=\"ui/spotlight.js?v={ver}\" defer></script>\n"
                 : string.Empty;
 
