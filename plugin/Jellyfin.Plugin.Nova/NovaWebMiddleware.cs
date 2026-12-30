@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -141,9 +142,21 @@ public class NovaWebMiddleware
         }
 
         var path = context.Request.Path.Value;
-        if (string.IsNullOrEmpty(path)
-            || (path.IndexOf("/web", StringComparison.OrdinalIgnoreCase) < 0
-                && path.IndexOf("/NovaUI", StringComparison.OrdinalIgnoreCase) < 0))
+        if (string.IsNullOrEmpty(path))
+        {
+            return _next(context);
+        }
+
+        // Fix Jellyfin 10.11 false-positive IsAnamorphic remuxing (which causes fMP4-HLS drift/stutter/early-end)
+        if (config.Enabled
+            && HttpMethods.IsPost(context.Request.Method)
+            && path.EndsWith("/PlaybackInfo", StringComparison.OrdinalIgnoreCase))
+        {
+            return HandlePlaybackInfoDirectPlayFixAsync(context);
+        }
+
+        if (path.IndexOf("/web", StringComparison.OrdinalIgnoreCase) < 0
+            && path.IndexOf("/NovaUI", StringComparison.OrdinalIgnoreCase) < 0)
         {
             return _next(context);
         }
@@ -184,6 +197,162 @@ public class NovaWebMiddleware
         }
 
         return _next(context);
+    }
+
+    private static bool TryGetPropertyIgnoreCase(JsonObject obj, string name, out JsonNode? value)
+    {
+        if (obj.TryGetPropertyValue(name, out value))
+        {
+            return true;
+        }
+
+        foreach (var kv in obj)
+        {
+            if (string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = kv.Value;
+                return true;
+            }
+        }
+
+        value = null;
+        return false;
+    }
+
+    private static string? GetStringPropertyIgnoreCase(JsonObject obj, string name)
+    {
+        return TryGetPropertyIgnoreCase(obj, name, out var node)
+            && node is JsonValue jv
+            && jv.TryGetValue<string>(out var s)
+            ? s
+            : null;
+    }
+
+    private static bool MatchesModernBrowserCodec(string? codecSpec)
+    {
+        if (string.IsNullOrWhiteSpace(codecSpec))
+        {
+            return true;
+        }
+
+        var parts = codecSpec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var part in parts)
+        {
+            if (part.Equals("h264", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("hevc", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("av1", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("vp9", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("vp8", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task HandlePlaybackInfoDirectPlayFixAsync(HttpContext context)
+    {
+        var contentType = context.Request.ContentType ?? string.Empty;
+        if (contentType.IndexOf("json", StringComparison.OrdinalIgnoreCase) < 0
+            || (context.Request.ContentLength is long len && len > 524288))
+        {
+            await _next(context).ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            context.Request.EnableBuffering();
+            string bodyText;
+            using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true))
+            {
+                bodyText = await reader.ReadToEndAsync(context.RequestAborted).ConfigureAwait(false);
+            }
+
+            if (string.IsNullOrEmpty(bodyText)
+                || bodyText.IndexOf("IsAnamorphic", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                context.Request.Body.Position = 0;
+                await _next(context).ConfigureAwait(false);
+                return;
+            }
+
+            if (JsonNode.Parse(bodyText) is JsonObject root
+                && TryGetPropertyIgnoreCase(root, "DeviceProfile", out var profileNode)
+                && profileNode is JsonObject deviceProfile
+                && TryGetPropertyIgnoreCase(deviceProfile, "CodecProfiles", out var codecProfilesNode)
+                && codecProfilesNode is JsonArray codecProfiles)
+            {
+                var removedCount = 0;
+                foreach (var cpNode in codecProfiles)
+                {
+                    if (cpNode is not JsonObject cp)
+                    {
+                        continue;
+                    }
+
+                    var cpType = GetStringPropertyIgnoreCase(cp, "Type");
+                    if (!string.Equals(cpType, "Video", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var cpCodec = GetStringPropertyIgnoreCase(cp, "Codec");
+                    if (!MatchesModernBrowserCodec(cpCodec))
+                    {
+                        continue;
+                    }
+
+                    if (!TryGetPropertyIgnoreCase(cp, "Conditions", out var condsNode) || condsNode is not JsonArray conds)
+                    {
+                        continue;
+                    }
+
+                    for (var i = conds.Count - 1; i >= 0; i--)
+                    {
+                        if (conds[i] is not JsonObject cond)
+                        {
+                            continue;
+                        }
+
+                        var prop = GetStringPropertyIgnoreCase(cond, "Property");
+                        var op = GetStringPropertyIgnoreCase(cond, "Condition");
+                        var val = GetStringPropertyIgnoreCase(cond, "Value");
+                        if (string.Equals(prop, "IsAnamorphic", StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(op, "NotEquals", StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(val, "true", StringComparison.OrdinalIgnoreCase))
+                        {
+                            conds.RemoveAt(i);
+                            removedCount++;
+                        }
+                    }
+                }
+
+                if (removedCount > 0)
+                {
+                    var modifiedBytes = Encoding.UTF8.GetBytes(root.ToJsonString());
+                    context.Request.Body = new MemoryStream(modifiedBytes);
+                    context.Request.ContentLength = modifiedBytes.Length;
+                    context.Request.Headers.Remove("Transfer-Encoding");
+                    _logger.LogDebug("Jellyfin Nova removed {Count} false-positive IsAnamorphic condition(s) from PlaybackInfo request.", removedCount);
+                    await _next(context).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            context.Request.Body.Position = 0;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Jellyfin Nova failed to inspect PlaybackInfo request body.");
+            if (context.Request.Body.CanSeek)
+            {
+                context.Request.Body.Position = 0;
+            }
+        }
+
+        await _next(context).ConfigureAwait(false);
     }
 
     private static string BuildConfigCacheKey(string assetVersion, PluginConfiguration config)

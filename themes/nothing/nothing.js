@@ -2153,6 +2153,25 @@
 	const myMediaCountsCache = new Map();
 	let myMediaMountBusy = false;
 
+	function attachHorizontalSwipeGuard(el) {
+		if (!el || el.dataset.nothingSwipeGuard === '1') return;
+		el.dataset.nothingSwipeGuard = '1';
+		const stopTouch = (e) => e.stopPropagation();
+		const stopPointer = (e) => { if (e.pointerType !== 'mouse') e.stopPropagation(); };
+		['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(evtName => {
+			el.addEventListener(evtName, stopTouch, { passive: true });
+		});
+		['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(evtName => {
+			el.addEventListener(evtName, stopPointer, { passive: true });
+		});
+		['swipeleft', 'swiperight'].forEach(evtName => {
+			el.addEventListener(evtName, (e) => {
+				e.stopPropagation();
+				if (e.cancelable) e.preventDefault();
+			});
+		});
+	}
+
 	function navigateToLibraryView(view) {
 		if (!view || !view.Id) return;
 		try {
@@ -2239,6 +2258,8 @@
 			`;
 
 			const railEl = railSection.querySelector('[data-mm="rail"]');
+			attachHorizontalSwipeGuard(railSection);
+			if (railEl) attachHorizontalSwipeGuard(railEl);
 			const { token, userId } = getAuth();
 			const base = getBaseUrl();
 			const headers = token ? authHeaders(token) : {};
@@ -3460,16 +3481,73 @@
 			metaHtmlParts.push(`<span>CRITICS ${Math.round(item.CriticRating)}%</span>`);
 		}
 
-		// Credits & Cast
+		// Credits & Cast (Director, Writer, Creator + expanded Actors list)
 		const people = Array.isArray(item.People) ? item.People : [];
-		const directors = people.filter(p => String(p.Type || '').toLowerCase() === 'director').map(p => p.Name).filter(Boolean);
-		const writers = people.filter(p => String(p.Type || '').toLowerCase() === 'writer').map(p => p.Name).filter(Boolean);
+		const dedupePeople = (arr) => {
+			const seen = new Set();
+			const out = [];
+			arr.forEach(p => {
+				if (!p || !p.Name) return;
+				const key = p.Id ? `id:${p.Id}` : `name:${String(p.Name).toLowerCase()}`;
+				if (seen.has(key)) return;
+				seen.add(key);
+				out.push(p);
+			});
+			return out;
+		};
+		const directorPeople = dedupePeople(people.filter(p => String(p.Type || '').toLowerCase() === 'director'));
+		const writerPeople = dedupePeople(people.filter(p => String(p.Type || '').toLowerCase() === 'writer'));
+		const creatorPeople = dedupePeople(people.filter(p => String(p.Type || '').toLowerCase() === 'creator'));
+		const actorPeople = dedupePeople(people.filter(p => {
+			const t = String(p.Type || '').toLowerCase();
+			return t === 'actor' || t === 'gueststar';
+		})).slice(0, 60);
 		const studios = Array.isArray(item.Studios) ? item.Studios.map(s => s.Name).filter(Boolean) : [];
-		const actors = people.filter(p => String(p.Type || '').toLowerCase() === 'actor').slice(0, 18);
+
+		// Build unified Cast & Crew portraits: Director(s) & Writer(s) first with crew badge, then up to 60 Actors
+		const castCrewMap = new Map();
+		const castCrewOrder = [];
+		const addCastCrewPerson = (p, roleLabel, isCrew) => {
+			if (!p || !p.Name) return;
+			const key = p.Id ? `id:${p.Id}` : `name:${String(p.Name).toLowerCase()}`;
+			const existing = castCrewMap.get(key);
+			if (existing) {
+				if (isCrew && roleLabel && existing.crewRoles.indexOf(roleLabel) === -1) {
+					existing.crewRoles.push(roleLabel);
+					existing.isCrew = true;
+				} else if (!isCrew && roleLabel && !existing.actorRole) {
+					existing.actorRole = roleLabel;
+				}
+				return;
+			}
+			const entry = {
+				person: p,
+				isCrew: Boolean(isCrew),
+				crewRoles: isCrew && roleLabel ? [roleLabel] : [],
+				actorRole: !isCrew ? (roleLabel || '') : ''
+			};
+			castCrewMap.set(key, entry);
+			castCrewOrder.push(entry);
+		};
+
+		directorPeople.slice(0, 6).forEach(p => addCastCrewPerson(p, 'DIRECTOR', true));
+		writerPeople.slice(0, 6).forEach(p => addCastCrewPerson(p, 'WRITER', true));
+		if (!directorPeople.length && !writerPeople.length) {
+			creatorPeople.slice(0, 4).forEach(p => addCastCrewPerson(p, 'CREATOR', true));
+		}
+		actorPeople.forEach(p => addCastCrewPerson(p, p.Role || '', false));
+		const hasCrewInRow = castCrewOrder.some(e => e.isCrew);
+
+		const formatPersonLinks = (list, limit) => list.slice(0, limit).map(p => (
+			p.Id
+				? `<button type="button" class="nd-credit-link" data-nd-route="/details?id=${escapeHtml(p.Id)}">${escapeHtml(p.Name)}</button>`
+				: escapeHtml(p.Name)
+		)).join(', ');
 
 		const creditRows = [];
-		if (directors.length) creditRows.push({ key: 'DIRECTOR', val: escapeHtml(directors.slice(0, 3).join(', ')) });
-		if (writers.length) creditRows.push({ key: 'WRITER', val: escapeHtml(writers.slice(0, 3).join(', ')) });
+		if (directorPeople.length) creditRows.push({ key: 'DIRECTOR', val: formatPersonLinks(directorPeople, 6) });
+		if (writerPeople.length) creditRows.push({ key: 'WRITER', val: formatPersonLinks(writerPeople, 6) });
+		if (creatorPeople.length && !directorPeople.length) creditRows.push({ key: 'CREATOR', val: formatPersonLinks(creatorPeople, 4) });
 		if (studios.length) creditRows.push({ key: 'STUDIO', val: escapeHtml(studios.slice(0, 3).join(' · ')) });
 		if (Array.isArray(item.Genres) && item.Genres.length) {
 			creditRows.push({ key: 'GENRES', val: escapeHtml(item.Genres.join(' · ')) });
@@ -3615,9 +3693,19 @@
 							</div>
 						` : ''}
 					</div>
-					${actors.length ? `
+					${castCrewOrder.length ? `
 						<div class="nd-col-right">
-							<h2 class="nd-sec-label">CAST</h2>
+							<div class="nd-sec-head">
+								<h2 class="nd-sec-label">${hasCrewInRow ? 'CAST &amp; CREW' : 'CAST'}</h2>
+								<div class="nd-cast-nav" data-nd="cast-nav">
+									<button type="button" class="nd-cast-arrow" data-nd="cast-prev" aria-label="Scroll Cast Left">
+										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+									</button>
+									<button type="button" class="nd-cast-arrow" data-nd="cast-next" aria-label="Scroll Cast Right">
+										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+									</button>
+								</div>
+							</div>
 							<div class="nd-cast-row" data-nd="cast-row"></div>
 						</div>
 					` : ''}
@@ -3860,23 +3948,28 @@
 			}
 		});
 
-		// Populate Circular Monochrome-to-Color Cast Portraits
+		// Populate Circular Monochrome-to-Color Cast & Crew Portraits (Director, Writer, Cast)
 		const castRow = root.querySelector('[data-nd="cast-row"]');
 		if (castRow) {
-			actors.forEach(actor => {
+			attachHorizontalSwipeGuard(castRow);
+			castCrewOrder.forEach(entry => {
+				const person = entry.person;
 				const card = document.createElement('button');
 				card.type = 'button';
 				card.className = 'nd-cast-card';
-				const imgUrl = actor.PrimaryImageTag
-					? `${base}/Items/${actor.Id}/Images/Primary?quality=82&fillWidth=220&tag=${actor.PrimaryImageTag}${tok}`
+				const imgUrl = person.PrimaryImageTag
+					? `${base}/Items/${person.Id}/Images/Primary?quality=82&fillWidth=220&tag=${person.PrimaryImageTag}${tok}`
 					: '';
-				const initials = String(actor.Name || '?').split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
+				const initials = String(person.Name || '?').split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
+				const roleText = entry.isCrew
+					? entry.crewRoles.join(' · ')
+					: (entry.actorRole || '');
 				card.innerHTML = `
 					<div class="nd-cast-avatar">
-						${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(actor.Name || '')}" loading="lazy" />` : `<div class="nd-cast-initials">${escapeHtml(initials)}</div>`}
+						${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(person.Name || '')}" loading="lazy" />` : `<div class="nd-cast-initials">${escapeHtml(initials)}</div>`}
 					</div>
-					<span class="nd-cast-name">${escapeHtml(actor.Name || '')}</span>
-					${actor.Role ? `<span class="nd-cast-role">${escapeHtml(actor.Role)}</span>` : ''}
+					<span class="nd-cast-name">${escapeHtml(person.Name || '')}</span>
+					${roleText ? `<span class="nd-cast-role${entry.isCrew ? ' is-crew' : ''}">${escapeHtml(roleText)}</span>` : ''}
 				`;
 				const img = card.querySelector('img');
 				if (img) {
@@ -3884,10 +3977,20 @@
 						img.replaceWith(Object.assign(document.createElement('div'), { className: 'nd-cast-initials', textContent: initials }));
 					};
 				}
-				card.addEventListener('click', () => navigateTo(`/details?id=${actor.Id}`));
+				if (person.Id) {
+					card.addEventListener('click', () => navigateTo(`/details?id=${person.Id}`));
+				}
 				castRow.appendChild(card);
 			});
+
+			const castPrev = root.querySelector('[data-nd="cast-prev"]');
+			const castNext = root.querySelector('[data-nd="cast-next"]');
+			if (castPrev) castPrev.addEventListener('click', () => castRow.scrollBy({ left: -340, behavior: 'smooth' }));
+			if (castNext) castNext.addEventListener('click', () => castRow.scrollBy({ left: 340, behavior: 'smooth' }));
 		}
+
+		// Protect horizontal rails on Details page from parent swipe gestures
+		root.querySelectorAll('[data-nd="season-tabs"], [data-nd="extras-rail"], [data-nd="similar-rail"]').forEach(attachHorizontalSwipeGuard);
 
 		// Render Episodes Grid helper (used by both TV Series Season Tabs and Season Page)
 		const epGrid = root.querySelector('[data-nd="episodes-grid"]');
@@ -4826,6 +4929,28 @@
 	let osdAspectIdx = 0;
 	let osdLastNonZeroVol = 100;
 	let osdLastMenuAt = 0;
+	let osdPendingSeekTicks = null;
+	let osdLastManualSeekAt = 0;
+	let osdSeekCommitTimer = null;
+	let osdSeekAccumDelta = 0;
+	let osdSeekWasPlaying = false;
+	let osdLastHiddenState = null;
+	let osdBrightnessVal = 1.0;
+	let osdDocTouchWakeupBound = false;
+	let osdIsGestureDoubleTap = false;
+	let osdSynthMouseToggle = false;
+
+	function getActivePlaybackPlayer(pm) {
+		if (!pm) return null;
+		try {
+			return (typeof pm.getCurrentPlayer === 'function' ? pm.getCurrentPlayer() : null)
+				|| (typeof pm.getPlayer === 'function' ? pm.getPlayer() : null)
+				|| pm._currentPlayer
+				|| null;
+		} catch (e) {
+			return null;
+		}
+	}
 
 	const OSD_ASPECT_MODES = [
 		{ id: 'auto', css: 'contain', label: 'ASPECT // FIT' },
@@ -4932,6 +5057,17 @@
 			} catch (e) { }
 		}
 
+		if (osdPendingSeekTicks !== null) {
+			const elapsed = Date.now() - osdLastManualSeekAt;
+			const vTicks = (v && Number.isFinite(v.currentTime)) ? Math.round(v.currentTime * 10000000) : curTicks;
+			const isSettled = !osdSeekCommitTimer && (!v || !v.seeking) && Math.abs(vTicks - osdPendingSeekTicks) <= 15000000 && elapsed > 250;
+			if (!isSettled && (osdSeekCommitTimer !== null || elapsed < 1800)) {
+				curTicks = osdPendingSeekTicks;
+			} else {
+				osdPendingSeekTicks = null;
+			}
+		}
+
 		return {
 			curSec: curTicks / 10000000,
 			durSec: durTicks / 10000000,
@@ -4956,28 +5092,49 @@
 
 	function getOsdVolumeState() {
 		const pm = resolvePlaybackManager();
+		const player = getActivePlaybackPlayer(pm);
 		const v = getMainVideoElement();
 		let vol = 100;
 		let muted = false;
 		let gotVol = false;
 		let gotMuted = false;
-		if (pm) {
+
+		// For active local HTML5 <video> playback (Desktop, Mobile, TV web), read <video>.volume directly first.
+		// On mobile browsers Jellyfin's PlaybackManager.setVolume() can be a silent no-op while <video>.volume
+		// is directly writable; reading <video> prevents stale pm.getVolume() from snapping the slider back.
+		const hasLocalVideo = Boolean(v && (v.currentSrc || v.src || v.readyState > 0));
+		if (hasLocalVideo) {
+			const parsedV = Number(v.volume);
+			if (Number.isFinite(parsedV)) {
+				const rawV = Math.max(0, Math.min(1, parsedV));
+				vol = Math.round(100 * Math.pow(rawV, 1 / 3));
+				gotVol = true;
+			}
+			muted = Boolean(v.muted);
+			gotMuted = true;
+		}
+
+		if (pm && player && (!gotVol || !gotMuted)) {
 			try {
-				if (typeof pm.getVolume === 'function') {
-					const pv = pm.getVolume();
-					if (typeof pv === 'number' && Number.isFinite(pv)) {
+				if (!gotVol && typeof pm.getVolume === 'function') {
+					const pv = Number(pm.getVolume(player));
+					if (Number.isFinite(pv) && !(pv === 1 && v && Number.isFinite(v.volume) && v.volume > 0.01)) {
 						vol = Math.round(pv > 0 && pv < 1 ? pv * 100 : pv);
 						gotVol = true;
 					}
 				}
-				if (typeof pm.isMuted === 'function') {
-					muted = Boolean(pm.isMuted());
+				if (!gotMuted && typeof pm.isMuted === 'function') {
+					muted = Boolean(pm.isMuted(player));
 					gotMuted = true;
 				}
 			} catch (e) { }
 		}
 		if (v) {
-			if (!gotVol) vol = Math.round((v.volume ?? 1) * 100);
+			if (!gotVol) {
+				const parsedV = Number(v.volume);
+				const rawV = Math.max(0, Math.min(1, Number.isFinite(parsedV) ? parsedV : 1));
+				vol = Math.round(100 * Math.pow(rawV, 1 / 3));
+			}
 			if (!gotMuted) muted = Boolean(v.muted);
 		}
 		vol = Math.max(0, Math.min(100, vol));
@@ -4987,14 +5144,13 @@
 
 	function setOsdMutedState(shouldMute, showToast) {
 		const pm = resolvePlaybackManager();
+		const player = getActivePlaybackPlayer(pm);
 		const v = getMainVideoElement();
 		const { vol } = getOsdVolumeState();
 		if (shouldMute) {
 			if (vol > 0) osdLastNonZeroVol = vol;
-			if (pm) {
-				try {
-					if (typeof pm.setMute === 'function') pm.setMute(true);
-				} catch (e) { }
+			if (pm && typeof pm.setMute === 'function') {
+				try { pm.setMute(true, player || undefined); } catch (e) { }
 			}
 			if (v) {
 				try { v.muted = true; } catch (e) { }
@@ -5003,64 +5159,141 @@
 			return;
 		}
 		const targetVol = vol > 0 ? vol : (osdLastNonZeroVol || 100);
-		if (pm) {
+		if (pm && typeof pm.setVolume === 'function') {
 			try {
-				if (typeof pm.setMute === 'function') pm.setMute(false);
-				if (vol <= 0 && typeof pm.setVolume === 'function') pm.setVolume(targetVol);
+				if (typeof pm.setMute === 'function') pm.setMute(false, player || undefined);
+				if (vol <= 0) pm.setVolume(targetVol, player || undefined);
 			} catch (e) { }
 		}
 		if (v) {
 			try {
 				v.muted = false;
-				if (vol <= 0) v.volume = targetVol / 100;
+				if (vol <= 0) v.volume = Math.pow(targetVol / 100, 3);
 			} catch (e) { }
 		}
 		if (showToast) showNothingOsdToast(`VOL ${targetVol}%`);
 	}
 
 	function setOsdVolume(pct, showToast) {
-		const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+		const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+		const isMuted = clamped === 0;
+		const targetLinear = Math.pow(clamped / 100, 3);
 		const pm = resolvePlaybackManager();
+		const player = getActivePlaybackPlayer(pm);
 		const v = getMainVideoElement();
 		if (clamped > 0) osdLastNonZeroVol = clamped;
-		if (pm) {
+		if (pm && typeof pm.setVolume === 'function') {
 			try {
-				if (typeof pm.setMute === 'function') pm.setMute(clamped === 0);
-				if (typeof pm.setVolume === 'function') pm.setVolume(clamped);
+				if (typeof pm.setMute === 'function') pm.setMute(isMuted, player || undefined);
+				pm.setVolume(clamped, player || undefined);
 			} catch (e) { }
 		}
+		// Always write directly to <video> as well (same cubic curve as Jellyfin htmlVideoPlayer)
+		// because PlaybackManager.setVolume() silently no-ops on mobile devices.
 		if (v) {
 			try {
-				v.muted = clamped === 0;
-				v.volume = clamped / 100;
+				v.volume = targetLinear;
+				if (v.muted !== isMuted) v.muted = isMuted;
 			} catch (e) { }
 		}
 		if (showToast) {
-			showNothingOsdToast(clamped === 0 ? 'MUTED' : `VOL ${clamped}%`);
+			showNothingOsdToast(isMuted ? 'MUTED' : `VOL ${clamped}%`);
 		}
 	}
 
-	function doOsdSeek(targetSec) {
-		const { durSec } = getOsdTimeState();
-		const clamped = durSec > 0 ? Math.max(0, Math.min(durSec, targetSec)) : Math.max(0, targetSec);
+	function resumePlaybackIfWantedAfterSeek() {
+		if (!osdSeekWasPlaying) return;
+		const attempt = (isFinal) => {
+			if (!getActiveVideoOsdPage()) {
+				osdSeekWasPlaying = false;
+				return;
+			}
+			const v = getMainVideoElement();
+			const pm = resolvePlaybackManager();
+			if (osdSeekWasPlaying) {
+				if (v && v.paused && !v.ended && !v.seeking) {
+					const p = v.play();
+					if (p && typeof p.catch === 'function') {
+						p.catch(() => {
+							if (pm && typeof pm.unpause === 'function') {
+								try { pm.unpause(); } catch (e) { }
+							}
+						});
+					}
+				} else if (!v && pm && typeof pm.paused === 'function' && pm.paused()) {
+					if (typeof pm.unpause === 'function') {
+						try { pm.unpause(); } catch (e) { }
+					}
+				}
+			}
+			if (isFinal && !osdSeekCommitTimer) {
+				osdSeekWasPlaying = false;
+				osdSeekAccumDelta = 0;
+			}
+		};
+		setTimeout(() => attempt(false), 120);
+		setTimeout(() => attempt(true), 450);
+	}
+
+	function executeRawOsdSeek(targetTicks) {
+		const clampedTicks = Math.max(0, Math.floor(targetTicks));
+		osdLastManualSeekAt = Date.now();
+		osdPendingSeekTicks = clampedTicks;
 		const pm = resolvePlaybackManager();
 		const v = getMainVideoElement();
 		if (pm && typeof pm.seek === 'function') {
 			try {
-				pm.seek(Math.floor(clamped * 10000000));
+				pm.seek(clampedTicks);
+				resumePlaybackIfWantedAfterSeek();
 				return;
 			} catch (e) { }
 		}
-		if (v && Number.isFinite(clamped)) {
-			try { v.currentTime = clamped; } catch (e) { }
+		const targetSec = clampedTicks / 10000000;
+		if (v && Number.isFinite(targetSec)) {
+			try { v.currentTime = targetSec; } catch (e) { }
+			resumePlaybackIfWantedAfterSeek();
 		}
 	}
 
+	function doOsdSeek(targetSec) {
+		const { durSec, paused } = getOsdTimeState();
+		if (!osdSeekCommitTimer && !osdSeekWasPlaying) {
+			osdSeekWasPlaying = !paused;
+		}
+		const clamped = durSec > 0 ? Math.max(0, Math.min(durSec, targetSec)) : Math.max(0, targetSec);
+		const targetTicks = Math.floor(clamped * 10000000);
+		if (osdSeekCommitTimer) {
+			clearTimeout(osdSeekCommitTimer);
+			osdSeekCommitTimer = null;
+		}
+		osdSeekAccumDelta = 0;
+		executeRawOsdSeek(targetTicks);
+	}
+
 	function doOsdSeekDelta(deltaSec) {
-		const { curSec } = getOsdTimeState();
-		doOsdSeek(curSec + deltaSec);
-		const sign = deltaSec >= 0 ? '+' : '';
-		showNothingOsdToast(`${sign}${deltaSec}S`);
+		const now = Date.now();
+		const { curSec, durSec, paused } = getOsdTimeState();
+		if (!osdSeekCommitTimer && (now - osdLastManualSeekAt) > 600) {
+			osdSeekWasPlaying = !paused;
+			osdSeekAccumDelta = 0;
+		} else if (osdSeekAccumDelta !== 0 && Math.sign(deltaSec) !== Math.sign(osdSeekAccumDelta)) {
+			osdSeekAccumDelta = 0;
+		}
+		osdSeekAccumDelta += deltaSec;
+		const baseSec = osdPendingSeekTicks !== null ? (osdPendingSeekTicks / 10000000) : curSec;
+		const targetSec = durSec > 0 ? Math.max(0, Math.min(durSec, baseSec + deltaSec)) : Math.max(0, baseSec + deltaSec);
+		const targetTicks = Math.floor(targetSec * 10000000);
+		osdLastManualSeekAt = now;
+		osdPendingSeekTicks = targetTicks;
+		const shownDelta = osdSeekAccumDelta || deltaSec;
+		const sign = shownDelta >= 0 ? '+' : '';
+		showNothingOsdToast(`${sign}${Math.round(shownDelta)}S`);
+		if (osdSeekCommitTimer) clearTimeout(osdSeekCommitTimer);
+		osdSeekCommitTimer = setTimeout(() => {
+			osdSeekCommitTimer = null;
+			const finalTicks = osdPendingSeekTicks !== null ? osdPendingSeekTicks : targetTicks;
+			executeRawOsdSeek(finalTicks);
+		}, 110);
 	}
 
 	function showNothingOsdToast(text) {
@@ -5162,6 +5395,469 @@
 		return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
 	}
 
+	function resetNothingVideoBrightness(videoEl) {
+		osdBrightnessVal = 1.0;
+		const v = videoEl || getMainVideoElement();
+		if (v) {
+			try { v.style.removeProperty('filter'); } catch (e) { }
+		}
+		const brightOv = document.getElementById('nothing-brightness-overlay');
+		if (brightOv) {
+			brightOv.style.opacity = '0';
+			brightOv.style.display = 'none';
+		}
+	}
+
+	function isNothingOsdCurrentlyHidden() {
+		const page = getActiveVideoOsdPage();
+		const osdBottom = page ? page.querySelector('.videoOsdBottom, .videoOsBottom') : null;
+		if (osdBottom) {
+			return osdBottom.classList.contains('videoOsdBottom-hidden')
+				|| osdBottom.classList.contains('osd-hidden')
+				|| osdBottom.classList.contains('hide');
+		}
+		return Boolean(document.body && document.body.classList.contains('nothing-osd-hidden'));
+	}
+
+	function wakeUpNothingOsd() {
+		const activePage = getActiveVideoOsdPage();
+		if (!activePage) return;
+		try {
+			osdSynthMouseToggle = !osdSynthMouseToggle;
+			const x1 = osdSynthMouseToggle ? 120 : 220;
+			const y1 = osdSynthMouseToggle ? 120 : 220;
+			const x2 = x1 + 45;
+			const y2 = y1 + 45;
+			if (typeof PointerEvent === 'function') {
+				document.dispatchEvent(new PointerEvent('pointermove', {
+					bubbles: true, cancelable: true, pointerType: 'mouse',
+					clientX: x1, clientY: y1, screenX: x1, screenY: y1
+				}));
+				document.dispatchEvent(new PointerEvent('pointermove', {
+					bubbles: true, cancelable: true, pointerType: 'mouse',
+					clientX: x2, clientY: y2, screenX: x2, screenY: y2
+				}));
+			} else {
+				document.dispatchEvent(new MouseEvent('mousemove', {
+					bubbles: true, cancelable: true,
+					clientX: x1, clientY: y1, screenX: x1, screenY: y1
+				}));
+				document.dispatchEvent(new MouseEvent('mousemove', {
+					bubbles: true, cancelable: true,
+					clientX: x2, clientY: y2, screenX: x2, screenY: y2
+				}));
+			}
+		} catch (e) { }
+
+		activePage.querySelectorAll('.videoOsdBottom, .videoOsBottom, .videoOsdBottom-maincontrols').forEach(el => {
+			el.classList.remove('videoOsdBottom-hidden', 'osd-hidden', 'hide');
+		});
+		document.querySelectorAll('.skinHeader, #videoOsdPage .videoOsdHeader, .videoOsdHeader').forEach(el => {
+			el.classList.remove('osdHeader-hidden', 'hide');
+		});
+		if (document.body) document.body.classList.remove('nothing-osd-hidden');
+		const bar = activePage.querySelector('.nothing-osd-bar');
+		if (bar && typeof bar._nothingUpdate === 'function') bar._nothingUpdate();
+	}
+
+	function hideNothingOsd() {
+		const activePage = getActiveVideoOsdPage();
+		if (!activePage) return;
+		activePage.querySelectorAll('.videoOsdBottom, .videoOsBottom, .videoOsdBottom-maincontrols').forEach(el => {
+			el.classList.add('videoOsdBottom-hidden');
+		});
+		document.querySelectorAll('.skinHeader, #videoOsdPage .videoOsdHeader, .videoOsdHeader').forEach(el => {
+			el.classList.add('osdHeader-hidden');
+		});
+		if (document.body) document.body.classList.add('nothing-osd-hidden');
+	}
+
+	function initNothingMobileVideoGestures() {
+		if (!isMounted || !isNothingActive() || getNovaCfg().enableCustomVideoOsd === false) return;
+		const videoContainer = getActiveVideoOsdPage();
+		if (!videoContainer) return;
+
+		if (!osdDocTouchWakeupBound) {
+			osdDocTouchWakeupBound = true;
+			const onDocTouchWakeup = (e) => {
+				if (!isMounted || !isNothingActive() || getNovaCfg().enableCustomVideoOsd === false) return;
+				if (!getActiveVideoOsdPage() || !isNothingOsdCurrentlyHidden()) return;
+				const target = e.target;
+				if (target && target.closest && target.closest('button, input, select, a, .nothing-osd-bar, .no-vol-hit, .no-seek-hit, .dialog, .actionSheet')) {
+					return;
+				}
+				wakeUpNothingOsd();
+			};
+			if (window.PointerEvent) {
+				document.addEventListener('pointerdown', (e) => {
+					if (e.pointerType === 'touch' || e.pointerType === 'pen' || window.innerWidth <= 900) {
+						onDocTouchWakeup(e);
+					}
+				}, { capture: true, passive: true });
+			} else {
+				document.addEventListener('touchstart', onDocTouchWakeup, { capture: true, passive: true });
+			}
+		}
+
+		const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 900);
+		if (!isTouch) return;
+		if (videoContainer.dataset.nothingGesturesActive === '1') return;
+		videoContainer.dataset.nothingGesturesActive = '1';
+
+		let hud = document.getElementById('nothing-gesture-hud');
+		if (!hud) {
+			hud = document.createElement('div');
+			hud.id = 'nothing-gesture-hud';
+			hud.className = 'nothing-gesture-hud';
+			hud.setAttribute('data-nothing-node', '1');
+			hud.innerHTML = '<div class="nothing-hud-pill" id="nothing-hud-pill-content"></div>';
+			document.body.appendChild(hud);
+		}
+
+		let rippleContainer = document.getElementById('nothing-gesture-ripple-container');
+		if (!rippleContainer) {
+			rippleContainer = document.createElement('div');
+			rippleContainer.id = 'nothing-gesture-ripple-container';
+			rippleContainer.className = 'nothing-gesture-ripple-container';
+			rippleContainer.setAttribute('data-nothing-node', '1');
+			rippleContainer.innerHTML = `
+				<div class="nothing-ripple-circle nothing-ripple-left" id="nothing-ripple-left">
+					<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+					<span>-10S</span>
+				</div>
+				<div class="nothing-ripple-circle nothing-ripple-right" id="nothing-ripple-right">
+					<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+					<span>+10S</span>
+				</div>
+			`;
+			document.body.appendChild(rippleContainer);
+		}
+
+		const pillContent = document.getElementById('nothing-hud-pill-content');
+		const rippleLeft = document.getElementById('nothing-ripple-left');
+		const rippleRight = document.getElementById('nothing-ripple-right');
+
+		let startX = 0, startY = 0;
+		let initialVolPct = 100;
+		let initialBright = osdBrightnessVal;
+		let initialTime = 0;
+		let currentSeekTargetTime = null;
+		let singleTapToggleTimer = null;
+		let osdWasHiddenOnTouchStart = false;
+		let gestureType = null;
+		let isSwiping = false;
+		let hudTimeout = null;
+		let lastTapTime = 0;
+		let lastTapX = 0;
+		let lastTapY = 0;
+		let resetDoubleTapTimer = null;
+		let cachedTouchRect = null;
+		let touchMoveRafId = 0;
+		let latestTouchX = 0;
+		let latestTouchY = 0;
+
+		const isInteractiveTarget = (target) => {
+			if (!target || !target.closest) return false;
+			return Boolean(target.closest('button, input, select, a, .nothing-osd-bar, .no-vol-hit, .no-seek-hit, .videoOsdBottom, .videoOsdHeader, .headerTop, .skinHeader, .paper-icon-button-light, .dialog, .actionSheet'));
+		};
+
+		if (!window.__nothingVideoDblClickGuardBound) {
+			window.__nothingVideoDblClickGuardBound = true;
+			document.addEventListener('dblclick', (e) => {
+				if (osdIsGestureDoubleTap && getActiveVideoOsdPage()) {
+					e.preventDefault();
+					e.stopPropagation();
+					if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+					osdIsGestureDoubleTap = false;
+				}
+			}, true);
+		}
+
+		const showHudVisible = () => {
+			clearTimeout(hudTimeout);
+			hud.classList.add('is-visible');
+			hudTimeout = setTimeout(() => {
+				hud.classList.remove('is-visible');
+			}, 900);
+		};
+
+		const ensureBarHudNodes = (mode, iconKey, iconSvg) => {
+			if (!pillContent) return;
+			if (pillContent._hudMode !== mode) {
+				pillContent._hudMode = mode;
+				pillContent.innerHTML = '<span class="nothing-hud-dot" aria-hidden="true"></span><span class="nothing-hud-icon"></span><div class="nothing-hud-bar-bg"><div class="nothing-hud-bar-fill"></div></div><span class="nothing-hud-val"></span>';
+				pillContent._barIcon = pillContent.querySelector('.nothing-hud-icon');
+				pillContent._barFill = pillContent.querySelector('.nothing-hud-bar-fill');
+				pillContent._barVal = pillContent.querySelector('.nothing-hud-val');
+				pillContent._barIconKey = null;
+			}
+			if (pillContent._barIconKey !== iconKey && pillContent._barIcon) {
+				pillContent._barIconKey = iconKey;
+				pillContent._barIcon.innerHTML = iconSvg;
+			}
+		};
+
+		const showVolumeHUD = (pct, isMuted) => {
+			const p = Math.max(0, Math.min(100, Math.round(pct)));
+			const iconKey = (isMuted || p === 0) ? 'mute' : (p < 50 ? 'low' : 'high');
+			ensureBarHudNodes('vol', iconKey, getVolumeSvg(p, isMuted));
+			if (pillContent._barFill) pillContent._barFill.style.transform = `scaleX(${p / 100})`;
+			if (pillContent._barVal) pillContent._barVal.textContent = isMuted || p === 0 ? 'MUTE' : `${p}%`;
+			showHudVisible();
+		};
+
+		const showBrightnessHUD = (pct) => {
+			const p = Math.max(0, Math.min(100, Math.round(pct)));
+			const sunSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>';
+			ensureBarHudNodes('bright', 'bright', sunSvg);
+			if (pillContent._barFill) pillContent._barFill.style.transform = `scaleX(${p / 100})`;
+			if (pillContent._barVal) pillContent._barVal.textContent = `${p}%`;
+			showHudVisible();
+		};
+
+		const showSeekHUD = (targetTime, deltaSecs, duration) => {
+			if (!pillContent) return;
+			const sign = deltaSecs >= 0 ? '+' : '';
+			const dirKey = deltaSecs >= 0 ? 'fwd' : 'rew';
+			if (pillContent._hudMode !== 'seek') {
+				pillContent._hudMode = 'seek';
+				pillContent.innerHTML = '<span class="nothing-hud-dot" aria-hidden="true"></span><span class="nothing-hud-icon"></span><div class="nothing-hud-seek-info"><span data-nh="curr"></span><span class="nothing-hud-seek-sep">/</span><span class="nothing-hud-seek-dur" data-nh="dur"></span><span class="nothing-hud-seek-delta" data-nh="delta"></span></div>';
+				pillContent._seekIcon = pillContent.querySelector('.nothing-hud-icon');
+				pillContent._seekCurr = pillContent.querySelector('[data-nh="curr"]');
+				pillContent._seekDur = pillContent.querySelector('[data-nh="dur"]');
+				pillContent._seekDelta = pillContent.querySelector('[data-nh="delta"]');
+				pillContent._seekDirKey = null;
+			}
+			if (pillContent._seekDirKey !== dirKey && pillContent._seekIcon) {
+				pillContent._seekDirKey = dirKey;
+				pillContent._seekIcon.innerHTML = deltaSecs >= 0
+					? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>'
+					: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>';
+			}
+			if (pillContent._seekCurr) pillContent._seekCurr.textContent = formatOsdTime(targetTime);
+			if (pillContent._seekDur) pillContent._seekDur.textContent = formatOsdTime(duration);
+			if (pillContent._seekDelta) pillContent._seekDelta.textContent = `(${sign}${Math.round(deltaSecs)}S)`;
+			showHudVisible();
+		};
+
+		const applyVideoBrightness = (newBright, v) => {
+			let brightOv = document.getElementById('nothing-brightness-overlay');
+			const mountTarget = document.fullscreenElement || document.body;
+			if (newBright <= 1.0) {
+				if (v) v.style.removeProperty('filter');
+				if (newBright >= 0.99) {
+					if (brightOv) {
+						brightOv.style.opacity = '0';
+						brightOv.style.display = 'none';
+					}
+				} else {
+					if (!brightOv) {
+						brightOv = document.createElement('div');
+						brightOv.id = 'nothing-brightness-overlay';
+						brightOv.className = 'nothing-brightness-overlay';
+						brightOv.setAttribute('data-nothing-node', '1');
+					}
+					if (brightOv.parentNode !== mountTarget) {
+						mountTarget.appendChild(brightOv);
+					}
+					brightOv.style.display = 'block';
+					brightOv.style.opacity = String(Math.max(0, Math.min(0.7, 1 - newBright)));
+				}
+			} else {
+				if (brightOv) {
+					brightOv.style.opacity = '0';
+					brightOv.style.display = 'none';
+				}
+				if (v) {
+					v.style.setProperty('filter', `brightness(${newBright})`, 'important');
+				}
+			}
+		};
+
+		const triggerRipple = (side) => {
+			const ripple = side === 'left' ? rippleLeft : rippleRight;
+			if (!ripple) return;
+			ripple.classList.remove('is-active');
+			void ripple.offsetWidth;
+			ripple.classList.add('is-active');
+			setTimeout(() => {
+				ripple.classList.remove('is-active');
+			}, 450);
+		};
+
+		videoContainer.addEventListener('touchstart', (e) => {
+			if (!isMounted || !isNothingActive() || getNovaCfg().enableCustomVideoOsd === false) return;
+			if (e.touches.length !== 1) return;
+			if (isInteractiveTarget(e.target)) return;
+
+			osdWasHiddenOnTouchStart = isNothingOsdCurrentlyHidden();
+			if (osdWasHiddenOnTouchStart) {
+				wakeUpNothingOsd();
+			}
+
+			const touch = e.touches[0];
+			const v = getMainVideoElement();
+			const { curSec } = getOsdTimeState();
+
+			cachedTouchRect = videoContainer.getBoundingClientRect();
+			startX = touch.clientX;
+			startY = touch.clientY;
+			latestTouchX = startX;
+			latestTouchY = startY;
+
+			const volState = getOsdVolumeState();
+			initialVolPct = volState.muted ? 0 : volState.vol;
+			initialBright = osdBrightnessVal;
+			initialTime = curSec > 0 ? curSec : ((v && Number.isFinite(v.currentTime) && v.currentTime > 0) ? v.currentTime : 0);
+			currentSeekTargetTime = null;
+			gestureType = null;
+			isSwiping = false;
+			clearTimeout(singleTapToggleTimer);
+
+			const now = Date.now();
+			const timeDiff = now - lastTapTime;
+			const distDiff = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+
+			if (timeDiff < 320 && distDiff < 50) {
+				osdIsGestureDoubleTap = true;
+				clearTimeout(resetDoubleTapTimer);
+				resetDoubleTapTimer = setTimeout(() => { osdIsGestureDoubleTap = false; }, 400);
+
+				const rect = cachedTouchRect || videoContainer.getBoundingClientRect();
+				const relX = touch.clientX - rect.left;
+				if (relX < rect.width * 0.35) {
+					doOsdSeekDelta(-10);
+					triggerRipple('left');
+					lastTapTime = 0;
+					return;
+				} else if (relX > rect.width * 0.65) {
+					doOsdSeekDelta(10);
+					triggerRipple('right');
+					lastTapTime = 0;
+					return;
+				} else {
+					toggleOsdPlayPause();
+					const bar = videoContainer.querySelector('.nothing-osd-bar');
+					if (bar && typeof bar._nothingUpdate === 'function') setTimeout(bar._nothingUpdate, 60);
+					lastTapTime = 0;
+					return;
+				}
+			}
+			lastTapTime = now;
+			lastTapX = touch.clientX;
+			lastTapY = touch.clientY;
+		}, { passive: true });
+
+		const processTouchSwipeFrame = () => {
+			touchMoveRafId = 0;
+			const rect = cachedTouchRect || videoContainer.getBoundingClientRect();
+			const deltaX = latestTouchX - startX;
+			const deltaY = latestTouchY - startY;
+			const relX = startX - rect.left;
+			const v = getMainVideoElement();
+
+			if (!gestureType) {
+				if (Math.abs(deltaY) > 20 && Math.abs(deltaY) > Math.abs(deltaX)) {
+					gestureType = relX > rect.width * 0.5 ? 'vol' : 'bright';
+					isSwiping = true;
+				} else if (Math.abs(deltaX) > 20 && Math.abs(deltaX) > Math.abs(deltaY)) {
+					gestureType = 'seek';
+					isSwiping = true;
+				}
+			}
+
+			if (!isSwiping) return;
+
+			if (gestureType === 'vol') {
+				const changePct = (-deltaY / (rect.height || 300)) * 140;
+				const newVolPct = Math.max(0, Math.min(100, Math.round(initialVolPct + changePct)));
+				setOsdVolume(newVolPct, false);
+				const bar = videoContainer.querySelector('.nothing-osd-bar');
+				if (bar && typeof bar._syncVolUI === 'function') bar._syncVolUI(newVolPct, newVolPct === 0);
+				showVolumeHUD(newVolPct, newVolPct === 0);
+			} else if (gestureType === 'bright') {
+				const change = (-deltaY / (rect.height || 300)) * 1.4;
+				const newBright = Math.max(0.3, Math.min(1.8, initialBright + change));
+				osdBrightnessVal = newBright;
+				applyVideoBrightness(newBright, v);
+				showBrightnessHUD(((newBright - 0.3) / 1.5) * 100);
+			} else if (gestureType === 'seek') {
+				const { durSec } = getOsdTimeState();
+				const duration = durSec > 0 ? durSec : ((v && Number.isFinite(v.duration) && v.duration > 0) ? v.duration : 0);
+				const deltaSecs = Math.round(deltaX * 0.35);
+				const targetTime = Math.max(0, Math.min(duration || 999999, initialTime + deltaSecs));
+				currentSeekTargetTime = targetTime;
+				if (duration > 0) {
+					const pct = Math.max(0, Math.min(100, (targetTime / duration) * 100));
+					const bar = videoContainer.querySelector('.nothing-osd-bar');
+					if (bar) {
+						const sf = bar.querySelector('[data-no="seek-fill"]');
+						const st = bar.querySelector('[data-no="seek-thumb"]');
+						if (sf) sf.style.width = `${pct.toFixed(2)}%`;
+						if (st) st.style.left = `${pct.toFixed(2)}%`;
+					}
+				}
+				showSeekHUD(targetTime, targetTime - initialTime, duration || 0);
+			}
+		};
+
+		videoContainer.addEventListener('touchmove', (e) => {
+			if (!isMounted || !isNothingActive() || getNovaCfg().enableCustomVideoOsd === false) return;
+			if (e.touches.length !== 1) return;
+			if (isInteractiveTarget(e.target)) return;
+			latestTouchX = e.touches[0].clientX;
+			latestTouchY = e.touches[0].clientY;
+			if (!isSwiping && (Math.abs(latestTouchX - startX) > 14 || Math.abs(latestTouchY - startY) > 14)) {
+				if (e.cancelable) e.preventDefault();
+			} else if (isSwiping && e.cancelable) {
+				e.preventDefault();
+			}
+			if (!touchMoveRafId) {
+				touchMoveRafId = requestAnimationFrame(processTouchSwipeFrame);
+			}
+		}, { passive: false });
+
+		const resetTouchGestureState = () => {
+			if (touchMoveRafId) {
+				cancelAnimationFrame(touchMoveRafId);
+				touchMoveRafId = 0;
+			}
+			cachedTouchRect = null;
+			gestureType = null;
+			isSwiping = false;
+			currentSeekTargetTime = null;
+		};
+
+		videoContainer.addEventListener('touchcancel', resetTouchGestureState, { passive: true });
+
+		videoContainer.addEventListener('touchend', () => {
+			if (touchMoveRafId) {
+				cancelAnimationFrame(touchMoveRafId);
+				touchMoveRafId = 0;
+				processTouchSwipeFrame();
+			}
+			const tapMoveDist = Math.hypot(latestTouchX - startX, latestTouchY - startY);
+			cachedTouchRect = null;
+			if (gestureType === 'seek' && currentSeekTargetTime !== null) {
+				doOsdSeek(currentSeekTargetTime);
+			} else if (!isSwiping && !osdIsGestureDoubleTap && tapMoveDist < 14) {
+				if (osdWasHiddenOnTouchStart) {
+					wakeUpNothingOsd();
+				} else if (!isNothingOsdCurrentlyHidden()) {
+					clearTimeout(singleTapToggleTimer);
+					singleTapToggleTimer = setTimeout(() => {
+						if (!osdIsGestureDoubleTap && !isNothingOsdCurrentlyHidden()) {
+							hideNothingOsd();
+						}
+					}, 280);
+				}
+			}
+			gestureType = null;
+			isSwiping = false;
+			currentSeekTargetTime = null;
+		}, { passive: true });
+	}
+
 	function stopNothingVideoOsdSync() {
 		if (osdSyncTimer) {
 			clearInterval(osdSyncTimer);
@@ -5171,7 +5867,16 @@
 			clearTimeout(osdToastTimer);
 			osdToastTimer = null;
 		}
-		document.querySelectorAll('.nothing-osd-toast.is-visible').forEach(el => {
+		if (osdSeekCommitTimer) {
+			clearTimeout(osdSeekCommitTimer);
+			osdSeekCommitTimer = null;
+		}
+		osdPendingSeekTicks = null;
+		osdSeekAccumDelta = 0;
+		osdSeekWasPlaying = false;
+		osdLastHiddenState = null;
+		resetNothingVideoBrightness();
+		document.querySelectorAll('.nothing-osd-toast.is-visible, .nothing-gesture-hud.is-visible').forEach(el => {
 			el.classList.remove('is-visible');
 		});
 		if (document.body) {
@@ -5186,7 +5891,7 @@
 			const v = getMainVideoElement();
 			if (v) v.style.removeProperty('object-fit');
 		} catch (e) { }
-		document.querySelectorAll('.nothing-osd-bar, .nothing-osd-toast').forEach(el => {
+		document.querySelectorAll('.nothing-osd-bar, .nothing-osd-toast, #nothing-gesture-hud, #nothing-gesture-ripple-container, #nothing-brightness-overlay').forEach(el => {
 			try { el.remove(); } catch (e) { }
 		});
 	}
@@ -5220,7 +5925,7 @@
 			bar.innerHTML = `
 				<div class="no-seek-row">
 					<span class="no-time-curr" data-no="time-curr">00:00</span>
-					<div class="no-seek-hit" data-no="seek-hit" role="slider" aria-label="Seek timeline" tabindex="0">
+					<div class="no-seek-hit focusable" data-no="seek-hit" role="slider" aria-label="Seek timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
 						<div class="no-seek-track">
 							<div class="no-seek-buf" data-no="seek-buf"></div>
 							<div class="no-seek-fill" data-no="seek-fill"></div>
@@ -5232,22 +5937,22 @@
 							<span data-no="seek-tooltip-text">00:00</span>
 						</div>
 					</div>
-					<button type="button" class="no-time-rem" data-no="time-rem" title="Toggle remaining / total time">-00:00</button>
+					<button type="button" class="no-time-rem focusable" data-no="time-rem" title="Toggle remaining / total time">-00:00</button>
 				</div>
 
 				<div class="no-controls-row">
 					<div class="no-ctrl-group no-ctrl-left">
-						<button type="button" class="no-btn" data-no="btn-sub" title="Subtitles" aria-label="Subtitles">
+						<button type="button" class="no-btn focusable" data-no="btn-sub" title="Subtitles" aria-label="Subtitles">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="18" y2="12"/><line x1="6" y1="16" x2="14" y2="16"/></svg>
 							<span class="no-btn-label">SUB</span>
 						</button>
-						<button type="button" class="no-btn" data-no="btn-aud" title="Audio Tracks" aria-label="Audio Tracks">
+						<button type="button" class="no-btn focusable" data-no="btn-aud" title="Audio Tracks" aria-label="Audio Tracks">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
 							<span class="no-btn-label">AUD</span>
 						</button>
 						<div class="no-vol-group">
-							<button type="button" class="no-btn" data-no="btn-vol" title="Mute / Unmute" aria-label="Mute or unmute"></button>
-							<div class="no-vol-hit" data-no="vol-hit" title="Volume">
+							<button type="button" class="no-btn focusable" data-no="btn-vol" title="Mute / Unmute" aria-label="Mute or unmute"></button>
+							<div class="no-vol-hit focusable" data-no="vol-hit" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" title="Volume">
 								<div class="no-vol-track">
 									<div class="no-vol-fill" data-no="vol-fill"></div>
 									<div class="no-vol-thumb" data-no="vol-thumb"></div>
@@ -5257,32 +5962,32 @@
 					</div>
 
 					<div class="no-ctrl-group no-ctrl-center">
-						<button type="button" class="no-btn" data-no="btn-prev" title="Previous / Chapter" aria-label="Previous">
+						<button type="button" class="no-btn focusable" data-no="btn-prev" title="Previous / Chapter" aria-label="Previous">
 							<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
 						</button>
-						<button type="button" class="no-btn no-btn-skip" data-no="btn-rew" title="Rewind 10s" aria-label="Rewind 10 seconds">
+						<button type="button" class="no-btn no-btn-skip focusable" data-no="btn-rew" title="Rewind 10s" aria-label="Rewind 10 seconds">
 							<span>-10S</span>
 						</button>
-						<button type="button" class="no-btn no-btn-playpause" data-no="btn-pp" title="Play / Pause" aria-label="Play or Pause"></button>
-						<button type="button" class="no-btn no-btn-skip" data-no="btn-fwd" title="Forward 10s" aria-label="Forward 10 seconds">
+						<button type="button" class="no-btn no-btn-playpause focusable" data-no="btn-pp" title="Play / Pause" aria-label="Play or Pause"></button>
+						<button type="button" class="no-btn no-btn-skip focusable" data-no="btn-fwd" title="Forward 10s" aria-label="Forward 10 seconds">
 							<span>+10S</span>
 						</button>
-						<button type="button" class="no-btn" data-no="btn-next" title="Next / Chapter" aria-label="Next">
+						<button type="button" class="no-btn focusable" data-no="btn-next" title="Next / Chapter" aria-label="Next">
 							<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
 						</button>
 					</div>
 
 					<div class="no-ctrl-group no-ctrl-right">
-						<button type="button" class="no-btn" data-no="btn-aspect" title="Aspect Ratio" aria-label="Cycle Aspect Ratio">
+						<button type="button" class="no-btn focusable" data-no="btn-aspect" title="Aspect Ratio" aria-label="Cycle Aspect Ratio">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="7 9 7 15 11 15"/><polyline points="17 15 17 9 13 9"/></svg>
 						</button>
-						<button type="button" class="no-btn no-btn-pip" data-no="btn-pip" title="Picture-in-Picture" aria-label="Picture in Picture">
+						<button type="button" class="no-btn no-btn-pip focusable" data-no="btn-pip" title="Picture-in-Picture" aria-label="Picture in Picture">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
 						</button>
-						<button type="button" class="no-btn" data-no="btn-sett" title="Playback Settings" aria-label="Playback Settings">
+						<button type="button" class="no-btn focusable" data-no="btn-sett" title="Playback Settings" aria-label="Playback Settings">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 						</button>
-						<button type="button" class="no-btn" data-no="btn-fs" title="Fullscreen" aria-label="Toggle Fullscreen">
+						<button type="button" class="no-btn focusable" data-no="btn-fs" title="Fullscreen" aria-label="Toggle Fullscreen">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
 						</button>
 					</div>
@@ -5331,6 +6036,8 @@
 				return { frac, sec };
 			};
 
+			seekHit.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+			seekHit.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
 			seekHit.addEventListener('pointerdown', (e) => {
 				if (e.button !== undefined && e.button !== 0) return;
 				e.preventDefault();
@@ -5376,6 +6083,21 @@
 			seekHit.addEventListener('pointerleave', () => {
 				if (!draggingSeek && seekTip) seekTip.classList.remove('is-visible');
 			});
+			seekHit.addEventListener('keydown', (e) => {
+				if (e.key === 'ArrowRight') {
+					e.preventDefault(); e.stopPropagation();
+					doOsdSeekDelta(10);
+					updateBarUI();
+				} else if (e.key === 'ArrowLeft') {
+					e.preventDefault(); e.stopPropagation();
+					doOsdSeekDelta(-10);
+					updateBarUI();
+				} else if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault(); e.stopPropagation();
+					toggleOsdPlayPause();
+					setTimeout(updateBarUI, 60);
+				}
+			});
 
 			// Toggle Remaining vs Total Time
 			bar.querySelector('[data-no="time-rem"]')?.addEventListener('click', (e) => {
@@ -5385,41 +6107,138 @@
 				updateBarUI();
 			});
 
-			// Volume Drag & Wheel
+			// Volume Drag, Touch, Mouse Fallback, Wheel & TV D-Pad / Keyboard
 			const volHit = bar.querySelector('[data-no="vol-hit"]');
 			const btnVol = bar.querySelector('[data-no="btn-vol"]');
+			const vFillEl = bar.querySelector('[data-no="vol-fill"]');
+			const vThumbEl = bar.querySelector('[data-no="vol-thumb"]');
 			let draggingVol = false;
-			const applyVolX = (clientX) => {
-				const rect = volHit.getBoundingClientRect();
-				if (!rect.width) return;
-				const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-				setOsdVolume(pct, true);
-				updateBarUI();
+			let cachedVolRect = null;
+
+			const renderVolUI = (volVal, mutedVal) => {
+				const effVol = mutedVal ? 0 : Math.max(0, Math.min(100, Math.round(volVal)));
+				if (vFillEl) vFillEl.style.width = `${effVol}%`;
+				if (vThumbEl) vThumbEl.style.left = `${effVol}%`;
+				if (volHit) volHit.setAttribute('aria-valuenow', String(effVol));
+				if (btnVol) {
+					const vState = mutedVal || volVal <= 0 ? 'mute' : (volVal < 50 ? 'low' : 'high');
+					if (btnVol.dataset.vstate !== vState) {
+						btnVol.dataset.vstate = vState;
+						btnVol.innerHTML = getVolumeSvg(volVal, mutedVal);
+					}
+				}
 			};
+
+			const applyVolX = (clientX) => {
+				const rect = cachedVolRect || (volHit ? volHit.getBoundingClientRect() : null);
+				if (!rect || !rect.width) return;
+				const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+				const rounded = Math.round(pct);
+				setOsdVolume(rounded, true);
+				renderVolUI(rounded, rounded === 0);
+			};
+
 			if (volHit) {
-				volHit.addEventListener('pointerdown', (e) => {
-					if (e.button !== undefined && e.button !== 0) return;
-					e.preventDefault();
-					e.stopPropagation();
-					draggingVol = true;
-					volHit.classList.add('is-dragging');
-					try { volHit.setPointerCapture(e.pointerId); } catch (err) { }
-					applyVolX(e.clientX);
+				volHit.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+				volHit.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
+				if (window.PointerEvent) {
+					volHit.addEventListener('pointerdown', (e) => {
+						if (e.button !== undefined && e.button !== 0) return;
+						e.preventDefault();
+						e.stopPropagation();
+						draggingVol = true;
+						cachedVolRect = volHit.getBoundingClientRect();
+						volHit.classList.add('is-dragging');
+						try { volHit.setPointerCapture(e.pointerId); } catch (err) { }
+						applyVolX(e.clientX);
+					});
+					volHit.addEventListener('pointermove', (e) => {
+						if (!draggingVol) return;
+						e.preventDefault();
+						e.stopPropagation();
+						applyVolX(e.clientX);
+					});
+					const endVol = (e) => {
+						if (!draggingVol) return;
+						draggingVol = false;
+						cachedVolRect = null;
+						volHit.classList.remove('is-dragging');
+						if (e && e.pointerId !== undefined) {
+							try { volHit.releasePointerCapture(e.pointerId); } catch (err) { }
+						}
+					};
+					volHit.addEventListener('pointerup', endVol);
+					volHit.addEventListener('pointercancel', endVol);
+				} else {
+					const getClientX = (ev) => (ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX);
+					const onMouseMove = (ev) => {
+						if (!draggingVol) return;
+						ev.preventDefault();
+						applyVolX(getClientX(ev));
+					};
+					const endFallback = () => {
+						if (!draggingVol) return;
+						draggingVol = false;
+						cachedVolRect = null;
+						volHit.classList.remove('is-dragging');
+						window.removeEventListener('mousemove', onMouseMove);
+						window.removeEventListener('mouseup', endFallback);
+						window.removeEventListener('touchmove', onMouseMove);
+						window.removeEventListener('touchend', endFallback);
+						window.removeEventListener('touchcancel', endFallback);
+					};
+					volHit.addEventListener('mousedown', (e) => {
+						if (e.button !== 0) return;
+						e.preventDefault();
+						e.stopPropagation();
+						draggingVol = true;
+						cachedVolRect = volHit.getBoundingClientRect();
+						volHit.classList.add('is-dragging');
+						applyVolX(e.clientX);
+						window.addEventListener('mousemove', onMouseMove);
+						window.addEventListener('mouseup', endFallback);
+					});
+					volHit.addEventListener('touchstart', (e) => {
+						e.stopPropagation();
+						draggingVol = true;
+						cachedVolRect = volHit.getBoundingClientRect();
+						volHit.classList.add('is-dragging');
+						applyVolX(getClientX(e));
+						window.addEventListener('touchmove', onMouseMove, { passive: false });
+						window.addEventListener('touchend', endFallback);
+						window.addEventListener('touchcancel', endFallback);
+					}, { passive: true });
+				}
+
+				volHit.addEventListener('keydown', (e) => {
+					const { vol, muted } = getOsdVolumeState();
+					const cur = muted ? 0 : vol;
+					if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+						e.preventDefault(); e.stopPropagation();
+						const next = Math.min(100, cur + 5);
+						setOsdVolume(next, true);
+						renderVolUI(next, next === 0);
+					} else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+						e.preventDefault(); e.stopPropagation();
+						const next = Math.max(0, cur - 5);
+						setOsdVolume(next, true);
+						renderVolUI(next, next === 0);
+					} else if (e.key === 'Home') {
+						e.preventDefault(); e.stopPropagation();
+						setOsdVolume(0, true);
+						renderVolUI(0, true);
+					} else if (e.key === 'End') {
+						e.preventDefault(); e.stopPropagation();
+						setOsdVolume(100, true);
+						renderVolUI(100, false);
+					} else if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault(); e.stopPropagation();
+						const nextMute = !(muted || vol <= 0);
+						setOsdMutedState(nextMute, true);
+						const after = getOsdVolumeState();
+						renderVolUI(after.vol, after.muted);
+					}
 				});
-				volHit.addEventListener('pointermove', (e) => {
-					if (!draggingVol) return;
-					e.preventDefault();
-					e.stopPropagation();
-					applyVolX(e.clientX);
-				});
-				const endVol = (e) => {
-					if (!draggingVol) return;
-					draggingVol = false;
-					volHit.classList.remove('is-dragging');
-					try { volHit.releasePointerCapture(e.pointerId); } catch (err) { }
-				};
-				volHit.addEventListener('pointerup', endVol);
-				volHit.addEventListener('pointercancel', endVol);
 			}
 
 			const onVolWheel = (e) => {
@@ -5427,8 +6246,9 @@
 				e.stopPropagation();
 				const step = (e.deltaY || 0) < 0 ? 5 : -5;
 				const { vol, muted } = getOsdVolumeState();
-				setOsdVolume((muted ? 0 : vol) + step, true);
-				updateBarUI();
+				const next = Math.max(0, Math.min(100, (muted ? 0 : vol) + step));
+				setOsdVolume(next, true);
+				renderVolUI(next, next === 0);
 			};
 			volHit?.addEventListener('wheel', onVolWheel, { passive: false });
 			btnVol?.addEventListener('wheel', onVolWheel, { passive: false });
@@ -5438,7 +6258,8 @@
 				e.stopPropagation();
 				const { vol, muted } = getOsdVolumeState();
 				setOsdMutedState(!(muted || vol <= 0), true);
-				updateBarUI();
+				const after = getOsdVolumeState();
+				renderVolUI(after.vol, after.muted);
 			});
 
 			// Subtitles & Audio & Settings native menus
@@ -5586,6 +6407,7 @@
 				if (!draggingSeek) {
 					if (seekFill) seekFill.style.width = `${pct.toFixed(2)}%`;
 					if (seekThumb) seekThumb.style.left = `${pct.toFixed(2)}%`;
+					if (seekHit) seekHit.setAttribute('aria-valuenow', String(Math.round(pct)));
 				}
 
 				const ppBtn = bar.querySelector('[data-no="btn-pp"]');
@@ -5597,19 +6419,10 @@
 					}
 				}
 
-				// Volume UI sync
-				const { vol, muted } = getOsdVolumeState();
-				const effVol = muted ? 0 : vol;
-				const vFill = bar.querySelector('[data-no="vol-fill"]');
-				const vThumb = bar.querySelector('[data-no="vol-thumb"]');
-				if (vFill) vFill.style.width = `${effVol}%`;
-				if (vThumb) vThumb.style.left = `${effVol}%`;
-				if (btnVol) {
-					const vState = muted || vol <= 0 ? 'mute' : (vol < 50 ? 'low' : 'high');
-					if (btnVol.dataset.vstate !== vState) {
-						btnVol.dataset.vstate = vState;
-						btnVol.innerHTML = getVolumeSvg(vol, muted);
-					}
+				// Volume UI sync (skip while user is actively dragging slider)
+				if (!draggingVol) {
+					const { vol, muted } = getOsdVolumeState();
+					renderVolUI(vol, muted);
 				}
 
 				// Chapter markers (render once per playing item)
@@ -5634,8 +6447,11 @@
 			}
 
 			bar._nothingUpdate = updateBarUI;
+			bar._syncVolUI = renderVolUI;
+			bar._isDragging = () => draggingSeek || draggingVol;
 		}
 
+		initNothingMobileVideoGestures();
 		if (typeof bar._nothingUpdate === 'function') bar._nothingUpdate();
 
 		if (!osdSyncTimer) {
@@ -5654,10 +6470,18 @@
 					const hiddenNow = bottom.classList.contains('videoOsdBottom-hidden')
 						|| bottom.classList.contains('osd-hidden')
 						|| bottom.classList.contains('hide');
+					const wasHidden = osdLastHiddenState;
+					osdLastHiddenState = hiddenNow;
 					document.body.classList.toggle('nothing-osd-hidden', hiddenNow);
 					const b = bottom.querySelector('.nothing-osd-bar');
-					if (b && typeof b._nothingUpdate === 'function') b._nothingUpdate();
-					else syncNothingVideoOsd();
+					if (b && typeof b._nothingUpdate === 'function') {
+						const isDrag = typeof b._isDragging === 'function' && b._isDragging();
+						if (!hiddenNow || isDrag || wasHidden !== hiddenNow) {
+							b._nothingUpdate();
+						}
+					} else {
+						syncNothingVideoOsd();
+					}
 				}
 			}, 250);
 		}
@@ -5668,6 +6492,10 @@
 	 * ====================================================================== */
 	function onRouteChange() {
 		if (!isMounted || !isNothingActive()) return;
+		if (getActiveVideoOsdPage()) {
+			syncNothingVideoOsd();
+			return;
+		}
 		syncHeaderScrollState();
 		mountSpotlight(false);
 		mountNothingMyMediaRail().catch(() => { });
@@ -5761,9 +6589,23 @@
 			renderNothingDetailsPage().catch(() => { });
 		};
 
+		const blurStaleCardFocus = () => {
+			try {
+				if (document.body && document.body.classList.contains('layout-tv')) return;
+				const active = document.activeElement;
+				if (active && active !== document.body && typeof active.blur === 'function' && active.closest && active.closest('.card')) {
+					active.blur();
+				}
+			} catch (e) { }
+		};
+
 		const onInstantRoute = () => {
+			blurStaleCardFocus();
+			setTimeout(blurStaleCardFocus, 120);
 			renderNothingDetailsPage().catch(() => { });
 			syncNothingVideoOsd();
+			enhanceHomeCardIcons();
+			setTimeout(enhanceHomeCardIcons, 220);
 			if ((window.location.hash || '').toLowerCase().includes('video')) {
 				setTimeout(syncNothingVideoOsd, 160);
 				setTimeout(syncNothingVideoOsd, 480);
@@ -5785,9 +6627,20 @@
 				for (let i = 0; i < mutations.length; i++) {
 					const m = mutations[i];
 					if (!m.addedNodes || !m.addedNodes.length) continue;
+					const mt = m.target;
+					if (mt && mt.nodeType === 1 && mt.closest && mt.closest('.videoSubtitles, .videoSubtitlesInner, .nothing-osd-bar, .nothing-osd-toast')) {
+						continue;
+					}
+					const inVideoOsd = mt && mt.nodeType === 1 && mt.closest && mt.closest('#videoOsdPage, .videoOsdBottom');
+					if (mt && mt.nodeType === 1 && mt.closest && mt.closest('.cardOverlayButton-br')) {
+						scheduleCardIconEnhance();
+					}
 					for (let j = 0; j < m.addedNodes.length; j++) {
 						const n = m.addedNodes[j];
 						if (!n || n.nodeType !== 1) continue;
+						if (inVideoOsd && n.id !== 'videoOsdPage' && !(n.classList && n.classList.contains('videoOsdBottom'))) {
+							continue;
+						}
 						if (n.classList && (n.classList.contains('card') || n.classList.contains('cardOverlayButton-br') || n.classList.contains('itemsContainer'))) {
 							scheduleCardIconEnhance();
 						}

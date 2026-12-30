@@ -6098,17 +6098,37 @@
 
 	function getPlayerVolumeState() {
 		const pm = getInternalPlaybackManager();
+		const player = pm
+			? ((typeof pm.getCurrentPlayer === 'function' ? pm.getCurrentPlayer() : null)
+				|| (typeof pm.getPlayer === 'function' ? pm.getPlayer() : null)
+				|| pm._currentPlayer
+				|| null)
+			: null;
 		const v = getMainPlayerVideo();
 		let volPct = 100;
 		let isMuted = false;
 
-		if (pm && typeof pm.getVolume === 'function') {
-			isMuted = Boolean(typeof pm.isMuted === 'function' && pm.isMuted());
-			const rawVol = Number(pm.getVolume());
-			if (Number.isFinite(rawVol)) {
-				volPct = Math.max(0, Math.min(100, Math.round(rawVol)));
+		let gotVol = false;
+		const hasLocalVideo = Boolean(v && (v.currentSrc || v.src || v.readyState > 0));
+		if (hasLocalVideo) {
+			isMuted = Boolean(v.muted);
+			const parsedV = Number(v.volume);
+			if (Number.isFinite(parsedV)) {
+				const rawV = Math.max(0, Math.min(1, parsedV));
+				volPct = Math.max(0, Math.min(100, Math.round(100 * Math.pow(rawV, 1 / 3))));
+				gotVol = true;
 			}
-		} else if (v) {
+		}
+		if (!gotVol && pm && player && typeof pm.getVolume === 'function') {
+			isMuted = Boolean(typeof pm.isMuted === 'function' && pm.isMuted(player));
+			const rawVol = Number(pm.getVolume(player));
+			// Guard against Jellyfin fallback returning 1 when player is missing
+			if (Number.isFinite(rawVol) && !(rawVol === 1 && v && Number.isFinite(v.volume) && v.volume > 0.01)) {
+				volPct = Math.max(0, Math.min(100, Math.round(rawVol)));
+				gotVol = true;
+			}
+		}
+		if (!gotVol && v) {
 			isMuted = Boolean(v.muted);
 			const parsedV = Number(v.volume);
 			const rawV = Math.max(0, Math.min(1, Number.isFinite(parsedV) ? parsedV : 1));
@@ -6164,20 +6184,19 @@
 		const pm = getInternalPlaybackManager();
 		const v = getMainPlayerVideo();
 
-		// Use PlaybackManager.setVolume(0..100) as primary so Jellyfin's cubic curve (v.volume = (pct/100)^3)
-		// and getVolume() round-trip with 100% 1-to-1 accuracy.
+		const targetLinear = Math.pow(clampedPct / 100, 3);
 		if (pm && typeof pm.setVolume === 'function') {
 			try {
 				if (typeof pm.setMute === 'function') pm.setMute(isMuted);
 				pm.setVolume(clampedPct);
 			} catch (e) { }
-		} else if (v) {
-			v.volume = Math.pow(clampedPct / 100, 3);
-			v.muted = isMuted;
 		}
-
-		if (v && v.muted !== isMuted) {
-			v.muted = isMuted;
+		// Always apply directly to <video> as well because PlaybackManager.setVolume() silently no-ops on mobile.
+		if (v) {
+			try {
+				v.volume = targetLinear;
+				if (v.muted !== isMuted) v.muted = isMuted;
+			} catch (e) { }
 		}
 
 		applyVolumeUIPct(customBar, clampedPct, isMuted);
@@ -6828,7 +6847,7 @@
 						<div class="abyss-vol-slider-wrap" title="Scroll or drag to adjust volume">
 							<div class="abyss-vol-fill" style="width: 100%;"></div>
 							<div class="abyss-vol-knob" style="left: 100%;"></div>
-							<input type="range" class="abyss-vol-input" aria-label="Volume" min="0" max="100" step="1" value="100">
+							<input type="range" class="abyss-vol-input focusable" aria-label="Volume" min="0" max="100" step="1" value="100">
 						</div>
 					</div>
 					<div class="abyss-grp-center">
@@ -7037,6 +7056,23 @@
 						e.stopPropagation();
 						isDraggingVol = false;
 						if (typeof volInput.blur === 'function') volInput.blur();
+					});
+					volInput.addEventListener('keydown', (e) => {
+						const { volPct, isMuted } = getPlayerVolumeState();
+						const cur = isMuted ? 0 : volPct;
+						if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+							e.preventDefault(); e.stopPropagation();
+							setPlayerVolumePct(Math.min(100, cur + 5), true, customBar);
+						} else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+							e.preventDefault(); e.stopPropagation();
+							setPlayerVolumePct(Math.max(0, cur - 5), true, customBar);
+						} else if (e.key === 'Home') {
+							e.preventDefault(); e.stopPropagation();
+							setPlayerVolumePct(0, true, customBar);
+						} else if (e.key === 'End') {
+							e.preventDefault(); e.stopPropagation();
+							setPlayerVolumePct(100, true, customBar);
+						}
 					});
 				}
 
@@ -7270,14 +7306,10 @@
 			});
 		}
 
-		// Hide volume slider only on true small-screen mobile devices (keep visible on desktop/laptops)
+		// Keep volume slider visible across desktop, mobile, and TV
 		const volWrapEl = customBar.querySelector('.abyss-vol-slider-wrap');
 		if (volWrapEl) {
-			if (detectMobileMode() && window.innerWidth <= 768) {
-				volWrapEl.style.setProperty('display', 'none', 'important');
-			} else {
-				volWrapEl.style.removeProperty('display');
-			}
+			volWrapEl.style.removeProperty('display');
 		}
 
 		// Ensure Favorite click and state sync run

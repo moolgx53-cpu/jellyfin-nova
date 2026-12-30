@@ -35,15 +35,91 @@ html.nova-theme-nothing {
 	--nothing-red-glow: rgba(229, 25, 35, 0.72);
 	--nothing-font-dot: "Doto", "DotGothic16", ui-monospace, "Cascadia Mono", "Consolas", monospace;
 	--nothing-font-ui: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--nothing-font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
 	--nothing-ease: cubic-bezier(0.16, 1, 0.3, 1);
 	--nothing-radius-sm: 8px;
 	--nothing-radius-md: 10px;
 	--nothing-radius-lg: 16px;
+	/* Nothing Quiet Minimalist Vertical Posters tokens */
+	--nq-bg: #000000;
+	--nq-ink: #f2f2f0;
+	--nq-muted: rgba(242, 242, 240, 0.45);
+	--nq-border: rgba(242, 242, 240, 0.1);
+	--nq-dotted: rgba(242, 242, 240, 0.22);
+	--nq-halo: rgba(242, 232, 210, 0.18);
+	--nq-red: #d71921;
+	--nq-radius: 14px;
+	--nq-dot: var(--nothing-font-dot);
+	--nq-sans: var(--nothing-font-ui);
+	--nq-mono: var(--nothing-font-dot);
+	--nq-ease: var(--nothing-ease);
 }
 
 /* ==========================================================================
    BASE OLED CANVAS & FULL-BLEED HOME LAYOUT
    ========================================================================== */
+/* Suppress mobile blue tap-highlight flash & accidental touch selection across entire theme */
+html.nova-theme-nothing,
+html.nova-theme-nothing *,
+html.nova-theme-nothing *::before,
+html.nova-theme-nothing *::after {
+	-webkit-tap-highlight-color: transparent !important;
+}
+
+html.nova-theme-nothing button,
+html.nova-theme-nothing a,
+html.nova-theme-nothing [role="button"],
+html.nova-theme-nothing [role="slider"],
+html.nova-theme-nothing .card,
+html.nova-theme-nothing .cardBox,
+html.nova-theme-nothing .cardImageContainer,
+html.nova-theme-nothing .paper-icon-button-light,
+html.nova-theme-nothing .emby-button,
+html.nova-theme-nothing .emby-tab-button,
+html.nova-theme-nothing .listItem,
+html.nova-theme-nothing .actionSheetMenuItem,
+html.nova-theme-nothing .no-btn,
+html.nova-theme-nothing .no-vol-hit,
+html.nova-theme-nothing .no-seek-hit,
+html.nova-theme-nothing .nova-n-lib,
+html.nova-theme-nothing .nova-t10-row,
+html.nova-theme-nothing .nd-cast-card,
+html.nova-theme-nothing .nd-btn-primary,
+html.nova-theme-nothing .nd-btn-ghost,
+html.nova-theme-nothing .nd-ep-card,
+html.nova-theme-nothing .nd-poster-card {
+	-webkit-tap-highlight-color: transparent !important;
+	-webkit-touch-callout: none !important;
+	-webkit-user-select: none !important;
+	user-select: none !important;
+}
+
+html.nova-theme-nothing button:focus:not(:focus-visible),
+html.nova-theme-nothing a:focus:not(:focus-visible),
+html.nova-theme-nothing [role="button"]:focus:not(:focus-visible),
+html.nova-theme-nothing [role="slider"]:focus:not(:focus-visible),
+html.nova-theme-nothing .emby-button:focus:not(:focus-visible),
+html.nova-theme-nothing .paper-icon-button-light:focus:not(:focus-visible),
+html.nova-theme-nothing .emby-tab-button:focus:not(:focus-visible) {
+	outline: none !important;
+}
+
+@media (hover: none) and (pointer: coarse) {
+	html.nova-theme-nothing body:not(.layout-tv) .no-vol-hit:focus:not(.is-dragging),
+	html.nova-theme-nothing body:not(.layout-tv) .no-seek-hit:focus:not(.is-dragging),
+	html.nova-theme-nothing body:not(.layout-tv) .no-btn:focus,
+	html.nova-theme-nothing body:not(.layout-tv) button:focus,
+	html.nova-theme-nothing body:not(.layout-tv) .paper-icon-button-light:focus {
+		outline: none !important;
+		box-shadow: none !important;
+	}
+}
+
+html.nova-theme-nothing ::selection {
+	background: rgba(215, 25, 33, 0.32);
+	color: #ffffff;
+}
+
 html.nova-theme-nothing:not(.is-jmp-app),
 html.nova-theme-nothing:not(.is-jmp-app) body,
 html.nova-theme-nothing:not(.is-jmp-app) body:not(.abyss-video-playing) .backgroundContainer:not(.withBackdrop):not(.backgroundContainer-transparent) {
@@ -286,11 +362,11 @@ html.nova-theme-nothing .skinHeader:not(.osdHeader) .pageTitle {
 html.nova-theme-nothing .skinHeader:not(.osdHeader) .pageTitle:not(:empty):not(.pageTitleWithLogo)::before {
 	content: '';
 	display: inline-block;
-	width: 5px;
-	height: 5px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
-	background: var(--nothing-red);
-	box-shadow: 0 0 8px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
@@ -384,8 +460,8 @@ html.nova-theme-nothing .skinHeader:not(.osdHeader) .emby-tab-button.emby-tab-bu
 	height: 4px;
 	border-radius: 50%;
 	transform: translateX(-50%);
-	background: var(--nothing-red);
-	box-shadow: 0 0 8px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
 }
 
 /* Header Action Buttons & Bespoke Nothing Dot-Matrix Icons */
@@ -563,10 +639,23 @@ html.nova-theme-nothing .skinHeader:not(.osdHeader) .headerUserButtonRound:hover
 	html.nova-theme-nothing .skinHeader:not(.osdHeader) .pageTitle {
 		font-size: 0.84rem !important;
 		letter-spacing: 0.12em !important;
+		max-width: calc(100vw - 168px) !important;
+		overflow: hidden !important;
+		text-overflow: ellipsis !important;
 	}
 
 	html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) {
 		padding-top: 106px !important;
+	}
+
+	html.nova-theme-nothing,
+	html.nova-theme-nothing body,
+	html.nova-theme-nothing #indexPage.homePage,
+	html.nova-theme-nothing .homePage #homeTab,
+	html.nova-theme-nothing #indexPage .sections,
+	html.nova-theme-nothing .homePage .sections {
+		overflow-x: clip !important;
+		max-width: 100% !important;
 	}
 }
 
@@ -1290,11 +1379,12 @@ html.nova-theme-nothing #searchPage .verticalSection.searchSuggestions .sectionT
 html.nova-theme-nothing #searchPage .verticalSection.searchSuggestions .sectionTitle::before {
 	content: '';
 	display: inline-block;
-	width: 5px;
-	height: 5px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
-	background: var(--nothing-red);
-	box-shadow: 0 0 8px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
+	flex-shrink: 0;
 }
 
 html.nova-theme-nothing #searchPage .searchSuggestionsList {
@@ -1373,11 +1463,11 @@ html.nova-theme-nothing #searchPage .searchResults .sectionTitle {
 html.nova-theme-nothing #searchPage .searchResults .sectionTitle::before {
 	content: '';
 	display: inline-block;
-	width: 5px;
-	height: 5px;
+	width: 9px;
+	height: 9px;
 	border-radius: 50%;
-	background: var(--nothing-red);
-	box-shadow: 0 0 8px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
@@ -1588,8 +1678,8 @@ html.nova-theme-nothing #nothing-spotlight-root .sp-reel-edge-fade.is-top {
 
 html.nova-theme-nothing #nothing-spotlight-root .sp-reel-edge-fade.is-bottom {
 	bottom: 0;
-	height: 96px;
-	background: linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 100%);
+	height: 56px;
+	background: linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.56) 44%, transparent 100%);
 }
 
 /* Full-frame single-slide vertical track (zero peeking above or below) */
@@ -2865,16 +2955,17 @@ html.nova-theme-nothing .homePage .verticalSection {
 	margin-bottom: 34px !important;
 }
 
-/* 1. Section Header + Dotted Line + Circular Scroll Arrows (sibling in Jellyfin 10.11 DOM) */
+/* 1. Quiet Minimalist Section Header + Matte Red Dot (no halo ring) + Dotted Line */
 html.nova-theme-nothing #indexPage .sectionTitleContainer,
-html.nova-theme-nothing .homePage .sectionTitleContainer {
+html.nova-theme-nothing .homePage .sectionTitleContainer,
+html.nova-theme-nothing .verticalSection .sectionTitleContainer {
 	display: flex !important;
 	align-items: center !important;
 	justify-content: flex-start !important;
 	gap: 1rem !important;
 	min-height: 34px !important;
 	padding: 0 !important;
-	margin: 0 0 1.25rem 0 !important;
+	margin: 0 0 1.4rem 0 !important;
 	border: none !important;
 	box-sizing: border-box !important;
 }
@@ -2884,7 +2975,7 @@ html.nova-theme-nothing #indexPage .verticalSection:has(.emby-scrollbuttons .emb
 html.nova-theme-nothing .homePage .verticalSection:has(.emby-scrollbuttons .emby-scrollbuttons-button:not(.hide)) .sectionTitleContainer,
 html.nova-theme-nothing #indexPage .verticalSection:has(.emby-scrollbuttons .emby-scrollbuttons-button:not(.hide)) > .sectionTitle,
 html.nova-theme-nothing .homePage .verticalSection:has(.emby-scrollbuttons .emby-scrollbuttons-button:not(.hide)) > .sectionTitle {
-	padding-inline-end: 90px !important;
+	padding-inline-end: 82px !important;
 }
 
 /* Direct h2.sectionTitle inside .verticalSection (Continue Watching, Next Up, Continue Listening, etc.) */
@@ -2892,17 +2983,17 @@ html.nova-theme-nothing #indexPage .verticalSection > .sectionTitle,
 html.nova-theme-nothing .homePage .verticalSection > .sectionTitle {
 	display: flex !important;
 	align-items: center !important;
-	gap: 0.7rem !important;
+	gap: 0.8rem !important;
 	width: 100% !important;
 	min-height: 34px !important;
-	margin: 0 0 1.25rem 0 !important;
+	margin: 0 0 1.4rem 0 !important;
 	padding: 0 !important;
-	font-family: var(--nothing-font-dot) !important;
-	font-size: 1.22rem !important;
+	font-family: var(--nq-dot) !important;
+	font-size: 1.35rem !important;
 	font-weight: 700 !important;
-	letter-spacing: 0.14em !important;
+	letter-spacing: 0.12em !important;
 	text-transform: uppercase !important;
-	color: #f2f2f0 !important;
+	color: var(--nq-ink) !important;
 	white-space: nowrap;
 	box-sizing: border-box !important;
 }
@@ -2914,8 +3005,8 @@ html.nova-theme-nothing .homePage .verticalSection > .sectionTitle::before {
 	width: 9px;
 	height: 9px;
 	border-radius: 50%;
-	background: #d71921;
-	box-shadow: 0 0 10px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
@@ -2926,23 +3017,28 @@ html.nova-theme-nothing .homePage .verticalSection > .sectionTitle::after {
 	min-width: 24px;
 	height: 1px;
 	margin-inline-start: 0.3rem;
-	border-bottom: 1px dotted rgba(242, 242, 240, 0.24);
+	border-bottom: 1px dotted var(--nq-dotted);
+	opacity: 0.85;
 }
 
 html.nova-theme-nothing #indexPage .sectionTitleContainer::after,
-html.nova-theme-nothing .homePage .sectionTitleContainer::after {
+html.nova-theme-nothing .homePage .sectionTitleContainer::after,
+html.nova-theme-nothing .verticalSection .sectionTitleContainer::after {
 	content: '';
 	flex: 1 1 auto;
 	min-width: 24px;
 	height: 1px;
-	border-bottom: 1px dotted rgba(242, 242, 240, 0.24);
+	border-bottom: 1px dotted var(--nq-dotted);
 	order: 2;
+	opacity: 0.85;
 }
 
 html.nova-theme-nothing #indexPage .sectionTitleContainer > .sectionTitle,
 html.nova-theme-nothing #indexPage .sectionTitleContainer > .sectionTitleTextButton,
 html.nova-theme-nothing .homePage .sectionTitleContainer > .sectionTitle,
-html.nova-theme-nothing .homePage .sectionTitleContainer > .sectionTitleTextButton {
+html.nova-theme-nothing .homePage .sectionTitleContainer > .sectionTitleTextButton,
+html.nova-theme-nothing .verticalSection .sectionTitleContainer > .sectionTitle,
+html.nova-theme-nothing .verticalSection .sectionTitleContainer > .sectionTitleTextButton {
 	order: 1;
 	flex-shrink: 0;
 	display: inline-flex !important;
@@ -2954,30 +3050,33 @@ html.nova-theme-nothing .homePage .sectionTitleContainer > .sectionTitleTextButt
 }
 
 html.nova-theme-nothing #indexPage .sectionTitleContainer .sectionTitle,
-html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle {
+html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle,
+html.nova-theme-nothing .verticalSection .sectionTitleContainer .sectionTitle {
 	display: inline-flex !important;
 	align-items: center !important;
-	gap: 0.7rem !important;
+	gap: 0.8rem !important;
 	margin: 0 !important;
 	padding: 0 !important;
-	font-family: var(--nothing-font-dot) !important;
-	font-size: 1.22rem !important;
+	font-family: var(--nq-dot) !important;
+	font-size: 1.35rem !important;
 	font-weight: 700 !important;
-	letter-spacing: 0.14em !important;
+	letter-spacing: 0.12em !important;
 	text-transform: uppercase !important;
-	color: #f2f2f0 !important;
+	color: var(--nq-ink) !important;
 	white-space: nowrap;
 }
 
+/* Matte red dot without red halo ring */
 html.nova-theme-nothing #indexPage .sectionTitleContainer .sectionTitle::before,
-html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle::before {
+html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle::before,
+html.nova-theme-nothing .verticalSection .sectionTitleContainer .sectionTitle::before {
 	content: '';
 	display: inline-block;
 	width: 9px;
 	height: 9px;
 	border-radius: 50%;
-	background: #d71921;
-	box-shadow: 0 0 10px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
@@ -2988,14 +3087,14 @@ html.nova-theme-nothing .homePage .sectionTitle-cards {
 
 html.nova-theme-nothing #indexPage .sectionTitleContainer .material-icons,
 html.nova-theme-nothing .homePage .sectionTitleContainer .material-icons {
-	color: rgba(242, 242, 240, 0.56) !important;
+	color: var(--nq-muted) !important;
 	font-size: 1.2rem !important;
-	transition: color 0.22s ease, transform 0.22s var(--nothing-ease);
+	transition: color 0.22s var(--nq-ease), transform 0.22s var(--nq-ease);
 }
 
 html.nova-theme-nothing #indexPage .sectionTitleContainer a:hover .material-icons,
 html.nova-theme-nothing .homePage .sectionTitleContainer a:hover .material-icons {
-	color: #ffffff !important;
+	color: var(--nq-ink) !important;
 	transform: translateX(3px);
 }
 
@@ -3010,13 +3109,15 @@ html.nova-theme-nothing .homePage .verticalSection > .emby-scrollbuttons {
 	height: 34px !important;
 	display: inline-flex !important;
 	align-items: center !important;
-	gap: 8px !important;
+	gap: 4px !important;
 	padding: 0 !important;
 	margin: 0 !important;
+	order: 3;
 }
 
 html.nova-theme-nothing #indexPage .emby-scrollbuttons .emby-scrollbuttons-button,
-html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button {
+html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button,
+html.nova-theme-nothing .emby-scrollbuttons .emby-scrollbuttons-button {
 	width: 34px !important;
 	height: 34px !important;
 	min-width: 34px !important;
@@ -3025,49 +3126,85 @@ html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button
 	margin: 0 !important;
 	border-radius: 50% !important;
 	background: transparent !important;
-	border: 1px solid rgba(242, 242, 240, 0.22) !important;
-	color: #f2f2f0 !important;
+	border: none !important;
+	color: var(--nq-muted) !important;
 	box-shadow: none !important;
 	display: inline-flex !important;
 	align-items: center !important;
 	justify-content: center !important;
-	transition: border-color 0.2s var(--nothing-ease), background-color 0.2s var(--nothing-ease), color 0.2s ease, opacity 0.2s ease !important;
+	transition: color 0.2s var(--nq-ease), opacity 0.2s ease !important;
 }
 
 html.nova-theme-nothing #indexPage .emby-scrollbuttons .emby-scrollbuttons-button:disabled,
 html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button:disabled {
-	opacity: 0.28 !important;
+	opacity: 0.24 !important;
 	cursor: default !important;
 }
 
 html.nova-theme-nothing #indexPage .emby-scrollbuttons .emby-scrollbuttons-button:not(:disabled):hover,
 html.nova-theme-nothing #indexPage .emby-scrollbuttons .emby-scrollbuttons-button:not(:disabled):focus-visible,
 html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button:not(:disabled):hover,
-html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button:not(:disabled):focus-visible {
-	border-color: #f2f2f0 !important;
-	background: rgba(242, 242, 240, 0.1) !important;
-	color: #ffffff !important;
+html.nova-theme-nothing .homePage .emby-scrollbuttons .emby-scrollbuttons-button:not(:disabled):focus-visible,
+html.nova-theme-nothing .emby-scrollbuttons .emby-scrollbuttons-button:hover,
+html.nova-theme-nothing .emby-scrollbuttons .emby-scrollbuttons-button:focus-visible {
+	background: transparent !important;
+	border: none !important;
+	color: var(--nq-ink) !important;
 	outline: none !important;
 }
 
-/* 2. Auto-Numbered Top Index (01, 02...) + Vertical Hairline Stem */
+/* 2. Scroller Bottom Tick Marks & Red-Tipped Scrollbar */
 html.nova-theme-nothing #indexPage .emby-scroller,
-html.nova-theme-nothing .homePage .emby-scroller {
+html.nova-theme-nothing .homePage .emby-scroller,
+html.nova-theme-nothing .verticalSection .emby-scroller {
+	position: relative;
 	margin-inline-start: 0 !important;
 	margin-inline-end: 0 !important;
 	padding-top: 2px !important;
-	padding-bottom: 6px !important;
+	padding-bottom: 24px !important;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(242, 242, 240, 0.6) rgba(242, 242, 240, 0.08);
+	background-image: repeating-linear-gradient(
+		to right,
+		rgba(242, 242, 240, 0.22) 0 1px,
+		transparent 1px 42px
+	);
+	background-size: 100% 6px;
+	background-position: left bottom;
+	background-repeat: no-repeat;
+}
+
+html.nova-theme-nothing .emby-scroller::-webkit-scrollbar {
+	height: 3px;
+}
+
+html.nova-theme-nothing .emby-scroller::-webkit-scrollbar-track {
+	background: rgba(242, 242, 240, 0.08);
+	border-radius: 999px;
+}
+
+html.nova-theme-nothing .emby-scroller::-webkit-scrollbar-thumb {
+	background: linear-gradient(
+		to right,
+		var(--nq-ink) 0%,
+		var(--nq-ink) 92%,
+		var(--nq-red) 92%,
+		var(--nq-red) 100%
+	);
+	border-radius: 999px;
 }
 
 html.nova-theme-nothing #indexPage .itemsContainer,
-html.nova-theme-nothing .homePage .itemsContainer {
-	counter-reset: nos-inv;
-	padding-top: 4px !important;
-	padding-bottom: 14px !important;
+html.nova-theme-nothing .homePage .itemsContainer,
+html.nova-theme-nothing .itemsContainer {
+	counter-reset: nos-inv nq-item;
+	padding-top: 12px !important;
+	padding-bottom: 20px !important;
 }
 
-html.nova-theme-nothing #indexPage .card,
-html.nova-theme-nothing .homePage .card {
+/* 2B. Non-Portrait Home Cards (Continue Watching / Backdrop / Square) retain top index stem */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard),
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) {
 	counter-increment: nos-inv;
 	padding-top: 34px !important;
 	padding-bottom: 4px !important;
@@ -3075,10 +3212,10 @@ html.nova-theme-nothing .homePage .card {
 	contain: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardBox,
-html.nova-theme-nothing #indexPage .card .cardBox.cardBox-bottompadded,
-html.nova-theme-nothing .homePage .card .cardBox,
-html.nova-theme-nothing .homePage .card .cardBox.cardBox-bottompadded {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox.cardBox-bottompadded,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox.cardBox-bottompadded {
 	position: relative !important;
 	margin: 0 0.55rem 0.45rem !important;
 	padding: 0 !important;
@@ -3092,8 +3229,8 @@ html.nova-theme-nothing .homePage .card .cardBox.cardBox-bottompadded {
 	transition: border-color 0.22s var(--nothing-ease), box-shadow 0.22s var(--nothing-ease) !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardBox::before,
-html.nova-theme-nothing .homePage .card .cardBox::before {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::before,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::before {
 	content: counter(nos-inv, decimal-leading-zero);
 	position: absolute;
 	top: -26px;
@@ -3109,8 +3246,8 @@ html.nova-theme-nothing .homePage .card .cardBox::before {
 	pointer-events: none;
 }
 
-html.nova-theme-nothing #indexPage .card .cardBox::after,
-html.nova-theme-nothing .homePage .card .cardBox::after {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::after,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::after {
 	content: '';
 	position: absolute;
 	top: -10px;
@@ -3122,9 +3259,9 @@ html.nova-theme-nothing .homePage .card .cardBox::after {
 	pointer-events: none;
 }
 
-/* 3. Poster Frame: reset Jellyfin's contain:strict & elevate cardScalable above footer so play button is never clipped or hidden behind white footer */
-html.nova-theme-nothing #indexPage .card .cardScalable,
-html.nova-theme-nothing .homePage .card .cardScalable {
+/* 3. Non-Portrait Poster Frame */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardScalable,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardScalable {
 	position: relative !important;
 	z-index: 4 !important;
 	border-radius: 9px 9px 0 0 !important;
@@ -3135,31 +3272,31 @@ html.nova-theme-nothing .homePage .card .cardScalable {
 	box-shadow: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardPadder,
-html.nova-theme-nothing .homePage .card .cardPadder {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardPadder,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardPadder {
 	border-radius: 9px 9px 0 0 !important;
 	overflow: hidden !important;
 	background-color: #0e0e12 !important;
 	box-shadow: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardContent,
-html.nova-theme-nothing .homePage .card .cardContent {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardContent,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardContent {
 	border-radius: 9px 9px 0 0 !important;
 	overflow: hidden !important;
 	contain: none !important;
 	box-shadow: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardScalable .cardImageContainer,
-html.nova-theme-nothing .homePage .card .cardScalable .cardImageContainer {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardScalable .cardImageContainer,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardScalable .cardImageContainer {
 	border-radius: 9px 9px 0 0 !important;
 	overflow: hidden !important;
 	contain: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardOverlayContainer,
-html.nova-theme-nothing .homePage .card .cardOverlayContainer {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer {
 	position: absolute !important;
 	inset: 0 !important;
 	z-index: 6 !important;
@@ -3169,10 +3306,10 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer {
 	contain: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardOverlayContainer,
-html.nova-theme-nothing #indexPage .card:focus-within .cardOverlayContainer,
-html.nova-theme-nothing .homePage .card:hover .cardOverlayContainer,
-html.nova-theme-nothing .homePage .card:focus-within .cardOverlayContainer {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardOverlayContainer,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardOverlayContainer,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardOverlayContainer,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardOverlayContainer {
 	opacity: 1 !important;
 }
 
@@ -3220,13 +3357,13 @@ html.nova-theme-nothing .homePage .card .cardOverlayButton-br .cardOverlayButton
 	transform: scale(1.08);
 }
 
-/* Hide native Material Icon glyph whenever bespoke Nothing Dot-Matrix SVG is mounted */
-html.nova-theme-nothing #indexPage .cardOverlayButton-br [data-nothing-card-icon-btn="1"] > .material-icons,
-html.nova-theme-nothing #indexPage .cardOverlayButton-br [data-nothing-card-icon-btn="1"] > span:not(.nothing-card-svg),
-html.nova-theme-nothing #indexPage .cardOverlayButton-br [data-nothing-card-icon-btn="1"] > i,
-html.nova-theme-nothing .homePage .cardOverlayButton-br [data-nothing-card-icon-btn="1"] > .material-icons,
-html.nova-theme-nothing .homePage .cardOverlayButton-br [data-nothing-card-icon-btn="1"] > span:not(.nothing-card-svg),
-html.nova-theme-nothing .homePage .cardOverlayButton-br [data-nothing-card-icon-btn="1"] > i {
+/* Hide native Material Icon glyph ONLY while bespoke Nothing Dot-Matrix SVG is actually mounted inside the button */
+html.nova-theme-nothing #indexPage .cardOverlayButton-br [data-nothing-card-icon-btn="1"]:has(.nothing-card-svg) > .material-icons,
+html.nova-theme-nothing #indexPage .cardOverlayButton-br [data-nothing-card-icon-btn="1"]:has(.nothing-card-svg) > span:not(.nothing-card-svg),
+html.nova-theme-nothing #indexPage .cardOverlayButton-br [data-nothing-card-icon-btn="1"]:has(.nothing-card-svg) > i,
+html.nova-theme-nothing .homePage .cardOverlayButton-br [data-nothing-card-icon-btn="1"]:has(.nothing-card-svg) > .material-icons,
+html.nova-theme-nothing .homePage .cardOverlayButton-br [data-nothing-card-icon-btn="1"]:has(.nothing-card-svg) > span:not(.nothing-card-svg),
+html.nova-theme-nothing .homePage .cardOverlayButton-br [data-nothing-card-icon-btn="1"]:has(.nothing-card-svg) > i {
 	display: none !important;
 }
 
@@ -3273,9 +3410,9 @@ html.nova-theme-nothing .homePage .card .cardOverlayButton-br button.cardOverlay
 	filter: drop-shadow(0 0 6px var(--nothing-red-glow));
 }
 
-/* 4. Integrated Dark Glass Footer (Rest State) — zero gap even if Jellyfin wraps in .cardFooter */
-html.nova-theme-nothing #indexPage .card .cardFooter,
-html.nova-theme-nothing .homePage .card .cardFooter {
+/* 4. Integrated Dark Glass Footer (Non-Portrait Cards Only) */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardFooter,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardFooter {
 	position: relative !important;
 	z-index: 1 !important;
 	padding: 0 !important;
@@ -3285,8 +3422,8 @@ html.nova-theme-nothing .homePage .card .cardFooter {
 	overflow: hidden !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardText-first,
-html.nova-theme-nothing .homePage .card .cardText-first {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first {
 	position: relative !important;
 	z-index: 1 !important;
 	margin: 0 !important;
@@ -3313,8 +3450,8 @@ html.nova-theme-nothing .homePage .card .cardText-first {
 }
 
 /* Single-line cards match the exact 53px footer height so the centered play button aligns identically */
-html.nova-theme-nothing #indexPage .card .cardText-first:last-child,
-html.nova-theme-nothing .homePage .card .cardText-first:last-child {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first:last-child,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first:last-child {
 	border-radius: 0 0 9px 9px !important;
 	height: 53px !important;
 	padding-top: 0 !important;
@@ -3323,8 +3460,8 @@ html.nova-theme-nothing .homePage .card .cardText-first:last-child {
 	align-items: center !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardText-first > bdi,
-html.nova-theme-nothing .homePage .card .cardText-first > bdi {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first > bdi,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first > bdi {
 	display: block !important;
 	min-width: 0 !important;
 	max-width: 100% !important;
@@ -3333,12 +3470,12 @@ html.nova-theme-nothing .homePage .card .cardText-first > bdi {
 	white-space: nowrap !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardText-first a,
-html.nova-theme-nothing #indexPage .card .cardText-first button,
-html.nova-theme-nothing #indexPage .card .cardText-first bdi,
-html.nova-theme-nothing .homePage .card .cardText-first a,
-html.nova-theme-nothing .homePage .card .cardText-first button,
-html.nova-theme-nothing .homePage .card .cardText-first bdi {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first a,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first button,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first bdi,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first a,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first button,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first bdi {
 	font-family: var(--nothing-font-dot) !important;
 	font-weight: inherit !important;
 	letter-spacing: inherit !important;
@@ -3348,15 +3485,15 @@ html.nova-theme-nothing .homePage .card .cardText-first bdi {
 	text-decoration: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardText-first a:hover,
-html.nova-theme-nothing #indexPage .card .cardText-first button:hover,
-html.nova-theme-nothing .homePage .card .cardText-first a:hover,
-html.nova-theme-nothing .homePage .card .cardText-first button:hover {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first a:hover,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first button:hover,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first a:hover,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first button:hover {
 	text-decoration: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardText-secondary,
-html.nova-theme-nothing .homePage .card .cardText-secondary {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary {
 	position: relative !important;
 	z-index: 1 !important;
 	margin: 0 !important;
@@ -3385,10 +3522,10 @@ html.nova-theme-nothing .homePage .card .cardText-secondary {
 	transition: background-color 0.22s var(--nothing-ease), color 0.22s var(--nothing-ease) !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardText-secondary bdi,
-html.nova-theme-nothing #indexPage .card .cardText-secondary a,
-html.nova-theme-nothing .homePage .card .cardText-secondary bdi,
-html.nova-theme-nothing .homePage .card .cardText-secondary a {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary bdi,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary a,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary bdi,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary a {
 	font-family: var(--nothing-font-dot) !important;
 	color: inherit !important;
 	min-width: 0;
@@ -3397,9 +3534,9 @@ html.nova-theme-nothing .homePage .card .cardText-secondary a {
 	text-decoration: none !important;
 }
 
-/* Matte Nothing Red Progress Bar Along Poster Bottom Seam */
-html.nova-theme-nothing #indexPage .card .innerCardFooter,
-html.nova-theme-nothing .homePage .card .innerCardFooter {
+/* Matte Nothing Red Progress Bar Along Poster Bottom Seam (Non-Portrait) */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .innerCardFooter,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .innerCardFooter {
 	position: absolute !important;
 	left: 0 !important;
 	right: 0 !important;
@@ -3409,34 +3546,34 @@ html.nova-theme-nothing .homePage .card .innerCardFooter {
 	z-index: 5 !important;
 }
 
-html.nova-theme-nothing #indexPage .card .itemProgressBar,
-html.nova-theme-nothing .homePage .card .itemProgressBar {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .itemProgressBar,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .itemProgressBar {
 	height: 3px !important;
 	border-radius: 0 !important;
 	background: rgba(242, 242, 240, 0.16) !important;
 	overflow: hidden !important;
 }
 
-html.nova-theme-nothing #indexPage .card .itemProgressBarForeground,
-html.nova-theme-nothing .homePage .card .itemProgressBarForeground {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .itemProgressBarForeground,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .itemProgressBarForeground {
 	height: 100% !important;
 	border-radius: 0 !important;
 	background: #d71921 !important;
 	box-shadow: 0 0 8px var(--nothing-red-glow) !important;
 }
 
-/* Played / Unwatched Count Badges (Top-End corner of poster) */
-html.nova-theme-nothing #indexPage .cardIndicators,
-html.nova-theme-nothing .homePage .cardIndicators {
+/* Played / Unwatched Count Badges (Non-Portrait) */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardIndicators,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardIndicators {
 	z-index: 7 !important;
 	top: 8px !important;
 	inset-inline-end: 8px !important;
 }
 
-html.nova-theme-nothing #indexPage .countIndicator,
-html.nova-theme-nothing #indexPage .playedIndicator,
-html.nova-theme-nothing .homePage .countIndicator,
-html.nova-theme-nothing .homePage .playedIndicator {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .countIndicator,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .playedIndicator,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .countIndicator,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .playedIndicator {
 	background: rgba(10, 10, 14, 0.9) !important;
 	border: none !important;
 	color: #ffffff !important;
@@ -3447,41 +3584,41 @@ html.nova-theme-nothing .homePage .playedIndicator {
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72) !important;
 }
 
-html.nova-theme-nothing #indexPage .countIndicator,
-html.nova-theme-nothing .homePage .countIndicator {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .countIndicator,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .countIndicator {
 	background: #d71921 !important;
 	box-shadow: 0 4px 12px var(--nothing-red-glow) !important;
 }
 
-/* 5. Hover / Focus-Within — Crisp White Frame + Inverted White Footer + Black Play Circle */
-html.nova-theme-nothing #indexPage .card:hover .cardBox,
-html.nova-theme-nothing #indexPage .card:focus-within .cardBox,
-html.nova-theme-nothing .homePage .card:hover .cardBox,
-html.nova-theme-nothing .homePage .card:focus-within .cardBox {
+/* 5. Hover / Focus-Within (Non-Portrait Cards Only) */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardBox,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardBox {
 	border-color: #f2f2f0 !important;
 	box-shadow: 0 0 0 1px #f2f2f0, 0 14px 32px rgba(0, 0, 0, 0.84) !important;
 	transform: none !important;
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardBox::before,
-html.nova-theme-nothing #indexPage .card:focus-within .cardBox::before,
-html.nova-theme-nothing .homePage .card:hover .cardBox::before,
-html.nova-theme-nothing .homePage .card:focus-within .cardBox::before {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox::before,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardBox::before,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox::before,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardBox::before {
 	color: #f2f2f0;
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardBox::after,
-html.nova-theme-nothing #indexPage .card:focus-within .cardBox::after,
-html.nova-theme-nothing .homePage .card:hover .cardBox::after,
-html.nova-theme-nothing .homePage .card:focus-within .cardBox::after {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox::after,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardBox::after,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox::after,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardBox::after {
 	background: #f2f2f0;
 }
 
-/* Inverted Off-White Footer with Crisp High-Contrast Jet-Black Doto Typography */
-html.nova-theme-nothing #indexPage .card:hover .cardText-first,
-html.nova-theme-nothing #indexPage .card:focus-within .cardText-first,
-html.nova-theme-nothing .homePage .card:hover .cardText-first,
-html.nova-theme-nothing .homePage .card:focus-within .cardText-first {
+/* Inverted Off-White Footer (Non-Portrait Cards Only) */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-first,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-first,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-first,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-first {
 	background: #f2f2f0 !important;
 	border-top-color: #f2f2f0 !important;
 	font-family: var(--nothing-font-dot) !important;
@@ -3493,20 +3630,20 @@ html.nova-theme-nothing .homePage .card:focus-within .cardText-first {
 	text-shadow: 0 0 0.5px #000000;
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardText-first *,
-html.nova-theme-nothing #indexPage .card:focus-within .cardText-first *,
-html.nova-theme-nothing .homePage .card:hover .cardText-first *,
-html.nova-theme-nothing .homePage .card:focus-within .cardText-first * {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-first *,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-first *,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-first *,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-first * {
 	color: #000000 !important;
 	opacity: 1 !important;
 	font-weight: 800 !important;
 	-webkit-text-stroke: 0.4px #000000;
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardText-secondary,
-html.nova-theme-nothing #indexPage .card:focus-within .cardText-secondary,
-html.nova-theme-nothing .homePage .card:hover .cardText-secondary,
-html.nova-theme-nothing .homePage .card:focus-within .cardText-secondary {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-secondary,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-secondary,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-secondary,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-secondary {
 	background: #f2f2f0 !important;
 	color: rgba(0, 0, 0, 0.82) !important;
 	opacity: 1 !important;
@@ -3514,20 +3651,19 @@ html.nova-theme-nothing .homePage .card:focus-within .cardText-secondary {
 	-webkit-text-stroke: 0.25px rgba(0, 0, 0, 0.65);
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardText-secondary *,
-html.nova-theme-nothing #indexPage .card:focus-within .cardText-secondary *,
-html.nova-theme-nothing .homePage .card:hover .cardText-secondary *,
-html.nova-theme-nothing .homePage .card:focus-within .cardText-secondary * {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-secondary *,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-secondary *,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-secondary *,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-secondary * {
 	color: rgba(0, 0, 0, 0.82) !important;
 	opacity: 1 !important;
 	font-weight: 700 !important;
 }
 
-/* Matte Nothing Red LED Dot Beside Year Inside Inverted Footer */
-html.nova-theme-nothing #indexPage .card:hover .cardText-secondary::after,
-html.nova-theme-nothing #indexPage .card:focus-within .cardText-secondary::after,
-html.nova-theme-nothing .homePage .card:hover .cardText-secondary::after,
-html.nova-theme-nothing .homePage .card:focus-within .cardText-secondary::after {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-secondary::after,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-secondary::after,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardText-secondary::after,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardText-secondary::after {
 	content: '';
 	width: 6px;
 	height: 6px;
@@ -3536,9 +3672,9 @@ html.nova-theme-nothing .homePage .card:focus-within .cardText-secondary::after 
 	flex-shrink: 0;
 }
 
-/* Black Circular Play Button Centered Right Inside the Inverted Footer (overrides Jellyfin's .cardOverlayContainer > .cardOverlayFab-primary) */
-html.nova-theme-nothing #indexPage .card .cardOverlayContainer > .cardOverlayFab-primary,
-html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-primary {
+/* Black Circular Play Button Inside Inverted Footer (Non-Portrait Cards Only) */
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary {
 	position: absolute !important;
 	inset-inline-end: 10px !important;
 	inset-inline-start: auto !important;
@@ -3568,27 +3704,516 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 	transition: opacity 0.2s var(--nothing-ease), transform 0.22s var(--nothing-ease), background-color 0.2s ease, box-shadow 0.22s ease !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardOverlayContainer > .cardOverlayFab-primary .material-icons,
-html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-primary .material-icons {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary .material-icons,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary .material-icons {
 	font-size: 18px !important;
 	color: inherit !important;
 }
 
-html.nova-theme-nothing #indexPage .card:hover .cardOverlayContainer > .cardOverlayFab-primary,
-html.nova-theme-nothing #indexPage .card:focus-within .cardOverlayContainer > .cardOverlayFab-primary,
-html.nova-theme-nothing .homePage .card:hover .cardOverlayContainer > .cardOverlayFab-primary,
-html.nova-theme-nothing .homePage .card:focus-within .cardOverlayContainer > .cardOverlayFab-primary {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardOverlayContainer > .cardOverlayFab-primary,
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardOverlayContainer > .cardOverlayFab-primary,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardOverlayContainer > .cardOverlayFab-primary,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardOverlayContainer > .cardOverlayFab-primary {
 	opacity: 1 !important;
 	transform: scale(1) !important;
 	pointer-events: auto !important;
 }
 
-html.nova-theme-nothing #indexPage .card .cardOverlayContainer > .cardOverlayFab-primary:hover,
-html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-primary:hover {
+html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary:hover,
+html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary:hover {
 	background: #d71921 !important;
 	color: #ffffff !important;
 	box-shadow: 0 0 14px var(--nothing-red-glow) !important;
 	transform: scale(1.08) !important;
+}
+
+/* ==========================================================================
+   NOTHING OS QUIET MINIMALIST VERTICAL POSTERS (REFINED v3)
+   Unified across Home, Library, and Search vertical poster cards
+   ========================================================================== */
+html.nova-theme-nothing .itemsContainer:hover .portraitCard:not(:hover) .cardImageContainer,
+html.nova-theme-nothing .itemsContainer:hover .overflowPortraitCard:not(:hover) .cardImageContainer {
+	opacity: 0.74;
+	filter: brightness(0.86) saturate(0.92);
+}
+
+html.nova-theme-nothing .portraitCard,
+html.nova-theme-nothing .overflowPortraitCard {
+	counter-increment: nq-item;
+	background: transparent !important;
+	padding-top: 8px !important;
+	padding-bottom: 4px !important;
+	overflow: visible !important;
+	contain: none !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardBox,
+html.nova-theme-nothing .portraitCard .cardBox.cardBox-bottompadded,
+html.nova-theme-nothing .overflowPortraitCard .cardBox,
+html.nova-theme-nothing .overflowPortraitCard .cardBox.cardBox-bottompadded {
+	position: relative !important;
+	margin: 0 0.65rem 0.45rem !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: none !important;
+	box-shadow: none !important;
+	overflow: visible !important;
+	contain: none !important;
+	transition: transform 0.28s var(--nq-ease) !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardBox::before,
+html.nova-theme-nothing .portraitCard .cardBox::after,
+html.nova-theme-nothing .overflowPortraitCard .cardBox::before,
+html.nova-theme-nothing .overflowPortraitCard .cardBox::after {
+	display: none !important;
+	content: none !important;
+}
+
+/* Poster container + 1px glass top shine */
+html.nova-theme-nothing .portraitCard .cardScalable,
+html.nova-theme-nothing .overflowPortraitCard .cardScalable,
+html.nova-theme-nothing #searchPage .portraitCard .cardScalable,
+html.nova-theme-nothing #searchPage .overflowPortraitCard .cardScalable {
+	position: relative !important;
+	z-index: 3 !important;
+	border-radius: var(--nq-radius) !important;
+	border: 1px solid var(--nq-border) !important;
+	background: #0a0a0c !important;
+	overflow: visible !important;
+	contain: none !important;
+	outline: 1.5px solid transparent;
+	outline-offset: 4px;
+	box-shadow: none !important;
+	transition:
+		outline-color 0.24s var(--nq-ease),
+		border-color 0.24s var(--nq-ease),
+		box-shadow 0.34s var(--nq-ease) !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardPadder,
+html.nova-theme-nothing .overflowPortraitCard .cardPadder,
+html.nova-theme-nothing .portraitCard .cardContent,
+html.nova-theme-nothing .overflowPortraitCard .cardContent {
+	border-radius: calc(var(--nq-radius) - 1px) !important;
+	overflow: hidden !important;
+	contain: none !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardImageContainer,
+html.nova-theme-nothing .overflowPortraitCard .cardImageContainer {
+	border-radius: calc(var(--nq-radius) - 1px) !important;
+	overflow: hidden !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+	transition: opacity 0.28s var(--nq-ease), filter 0.28s var(--nq-ease) !important;
+}
+
+/* Soft bottom gradient inside poster to elevate glass play button on hover */
+html.nova-theme-nothing .portraitCard .cardOverlayContainer,
+html.nova-theme-nothing .overflowPortraitCard .cardOverlayContainer {
+	position: absolute !important;
+	inset: 0 !important;
+	z-index: 5 !important;
+	border-radius: calc(var(--nq-radius) - 1px) !important;
+	background: linear-gradient(
+		to top,
+		rgba(0, 0, 0, 0.55) 0%,
+		rgba(0, 0, 0, 0) 42%
+	) !important;
+	opacity: 0;
+	transition: opacity 0.24s var(--nq-ease) !important;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardOverlayContainer,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardOverlayContainer,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardOverlayContainer,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardOverlayContainer,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardOverlayContainer,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardOverlayContainer {
+	opacity: 1 !important;
+}
+
+/* Secondary overlay actions tucked bottom-left on vertical posters so top corners & bottom-right stay clear */
+html.nova-theme-nothing #indexPage .portraitCard .cardOverlayButton-br,
+html.nova-theme-nothing #indexPage .overflowPortraitCard .cardOverlayButton-br,
+html.nova-theme-nothing .homePage .portraitCard .cardOverlayButton-br,
+html.nova-theme-nothing .homePage .overflowPortraitCard .cardOverlayButton-br,
+html.nova-theme-nothing .portraitCard .cardOverlayButton-br,
+html.nova-theme-nothing .overflowPortraitCard .cardOverlayButton-br {
+	top: auto !important;
+	bottom: 14px !important;
+	left: 10px !important;
+	right: auto !important;
+	inset-inline-start: 10px !important;
+	inset-inline-end: auto !important;
+	z-index: 7 !important;
+}
+
+/* Top Glyph bar + side dots (• — •) */
+html.nova-theme-nothing .portraitCard .cardScalable::before,
+html.nova-theme-nothing .overflowPortraitCard .cardScalable::before {
+	content: "";
+	position: absolute;
+	top: -7px;
+	left: 50%;
+	transform: translateX(-50%) scaleX(0.45);
+	width: 44px;
+	height: 4px;
+	background:
+		radial-gradient(circle at 2px 50%, var(--nq-ink) 1.5px, transparent 1.8px),
+		radial-gradient(circle at calc(100% - 2px) 50%, var(--nq-ink) 1.5px, transparent 1.8px),
+		linear-gradient(var(--nq-ink), var(--nq-ink)) center / 24px 3px no-repeat;
+	opacity: 0;
+	z-index: 6;
+	pointer-events: none;
+	transition: opacity 0.22s var(--nq-ease), transform 0.26s var(--nq-ease);
+}
+
+/* Matte red dot in top-right corner */
+html.nova-theme-nothing .portraitCard .cardScalable::after,
+html.nova-theme-nothing .overflowPortraitCard .cardScalable::after {
+	content: "";
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--nq-red);
+	box-shadow: none !important;
+	opacity: 0;
+	transform: scale(0.6);
+	z-index: 6;
+	pointer-events: none;
+	transition: opacity 0.22s var(--nq-ease), transform 0.24s var(--nq-ease);
+}
+
+/* Glass capsule indicators in top-left corner */
+html.nova-theme-nothing .portraitCard .cardIndicators,
+html.nova-theme-nothing .overflowPortraitCard .cardIndicators {
+	top: 10px !important;
+	left: 10px !important;
+	right: auto !important;
+	inset-inline-start: 10px !important;
+	inset-inline-end: auto !important;
+	gap: 0.3rem;
+	z-index: 7 !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardIndicators .indicator,
+html.nova-theme-nothing .overflowPortraitCard .cardIndicators .indicator,
+html.nova-theme-nothing .portraitCard .countIndicator,
+html.nova-theme-nothing .portraitCard .playedIndicator,
+html.nova-theme-nothing .overflowPortraitCard .countIndicator,
+html.nova-theme-nothing .overflowPortraitCard .playedIndicator {
+	height: auto !important;
+	min-width: auto !important;
+	padding: 0.22rem 0.6rem !important;
+	border-radius: 999px !important;
+	background: rgba(14, 14, 18, 0.52) !important;
+	border: 1px solid rgba(255, 255, 255, 0.22) !important;
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
+	font-family: var(--nq-mono) !important;
+	font-size: 0.68rem !important;
+	font-weight: 700 !important;
+	letter-spacing: 0.06em !important;
+	color: var(--nq-ink) !important;
+	box-shadow: none !important;
+}
+
+/* Thin matte red progress bar at bottom of poster */
+html.nova-theme-nothing .portraitCard .innerCardFooter,
+html.nova-theme-nothing .overflowPortraitCard .innerCardFooter {
+	position: absolute !important;
+	left: 1px !important;
+	right: 1px !important;
+	bottom: 1px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border-radius: 0 0 calc(var(--nq-radius) - 1px) calc(var(--nq-radius) - 1px) !important;
+	overflow: hidden !important;
+	z-index: 4;
+}
+
+html.nova-theme-nothing .portraitCard .itemProgressBar,
+html.nova-theme-nothing .overflowPortraitCard .itemProgressBar {
+	height: 2.5px !important;
+	border-radius: 0 !important;
+	background: rgba(242, 242, 240, 0.16) !important;
+}
+
+html.nova-theme-nothing .portraitCard .itemProgressBarForeground,
+html.nova-theme-nothing .overflowPortraitCard .itemProgressBarForeground {
+	height: 100% !important;
+	border-radius: 0 !important;
+	background: var(--nq-red) !important;
+	box-shadow: none !important;
+}
+
+/* Below-poster clean typography + subtle right-side counter */
+html.nova-theme-nothing .portraitCard .cardFooter,
+html.nova-theme-nothing .overflowPortraitCard .cardFooter {
+	padding: 0 !important;
+	margin: 0 !important;
+	background: transparent !important;
+	border: none !important;
+	overflow: visible !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardText-first,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first,
+html.nova-theme-nothing #searchPage .portraitCard .cardText-first,
+html.nova-theme-nothing #searchPage .overflowPortraitCard .cardText-first {
+	display: flex !important;
+	align-items: baseline !important;
+	justify-content: space-between !important;
+	gap: 0.5rem !important;
+	height: auto !important;
+	margin: 0.8rem 0 0 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: none !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	text-align: start !important;
+	font-family: var(--nq-dot) !important;
+	font-size: 0.88rem !important;
+	font-weight: 700 !important;
+	letter-spacing: 0.09em !important;
+	text-transform: uppercase !important;
+	color: var(--nq-ink) !important;
+	line-height: 1.3 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	transition: letter-spacing 0.2s var(--nq-ease), color 0.2s var(--nq-ease) !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardText-first > bdi,
+html.nova-theme-nothing .portraitCard .cardText-first > a,
+html.nova-theme-nothing .portraitCard .cardText-first > button,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first > bdi,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first > a,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first > button {
+	display: block !important;
+	flex: 1 1 auto !important;
+	min-width: 0 !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	white-space: nowrap !important;
+	font-family: inherit !important;
+	font-weight: inherit !important;
+	letter-spacing: inherit !important;
+	text-transform: inherit !important;
+	color: inherit !important;
+	text-decoration: none !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardText-first a,
+html.nova-theme-nothing .portraitCard .cardText-first button,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first a,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first button {
+	font-family: inherit !important;
+	font-weight: inherit !important;
+	letter-spacing: inherit !important;
+	color: inherit !important;
+	text-decoration: none !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardText-first::after,
+html.nova-theme-nothing .overflowPortraitCard .cardText-first::after {
+	content: counter(nq-item, decimal-leading-zero);
+	font-family: var(--nq-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	color: rgba(242, 242, 240, 0.34);
+	flex-shrink: 0;
+	transition: opacity 0.18s var(--nq-ease);
+}
+
+html.nova-theme-nothing .portraitCard .cardText-secondary,
+html.nova-theme-nothing .overflowPortraitCard .cardText-secondary,
+html.nova-theme-nothing #searchPage .portraitCard .cardText-secondary,
+html.nova-theme-nothing #searchPage .overflowPortraitCard .cardText-secondary {
+	margin: 0.18rem 0 0 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	text-align: start !important;
+	font-family: var(--nq-mono) !important;
+	font-size: 0.72rem !important;
+	font-weight: 600 !important;
+	letter-spacing: 0.08em !important;
+	text-transform: uppercase !important;
+	color: var(--nq-muted) !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+/* Hover / Keyboard & TV Focus — Subtle lift + warm halo + Glyph (• — •) + Dot-Matrix title + Glass Play button */
+html.nova-theme-nothing .portraitCard:hover .cardBox,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardBox,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardBox,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardBox,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardBox,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardBox,
+html.nova-theme-nothing #searchPage .portraitCard:hover .cardBox,
+html.nova-theme-nothing #searchPage .overflowPortraitCard:hover .cardBox {
+	transform: translateY(-5px) !important;
+	border: none !important;
+	box-shadow: none !important;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardScalable,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardScalable,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardScalable,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardScalable,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardScalable,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardScalable,
+html.nova-theme-nothing #searchPage .portraitCard:hover .cardScalable,
+html.nova-theme-nothing #searchPage .portraitCard:has(:focus-visible) .cardScalable,
+html.nova-theme-nothing #searchPage .overflowPortraitCard:hover .cardScalable,
+html.nova-theme-nothing #searchPage .overflowPortraitCard:has(:focus-visible) .cardScalable {
+	outline-color: var(--nq-ink) !important;
+	border-color: transparent !important;
+	box-shadow:
+		0 18px 46px -8px var(--nq-halo),
+		0 0 28px rgba(242, 232, 210, 0.09) !important;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardScalable::before,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardScalable::before,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardScalable::before,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardScalable::before,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardScalable::before,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardScalable::before {
+	opacity: 1;
+	transform: translateX(-50%) scaleX(1);
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardScalable::after,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardScalable::after,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardScalable::after,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardScalable::after,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardScalable::after,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardScalable::after {
+	opacity: 1;
+	transform: scale(1);
+}
+
+/* Move index before title & switch to Nothing Doto font on active card */
+html.nova-theme-nothing .portraitCard:hover .cardText-first,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardText-first,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardText-first,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardText-first,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardText-first,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardText-first,
+html.nova-theme-nothing #searchPage .portraitCard:hover .cardText-first,
+html.nova-theme-nothing #searchPage .portraitCard:has(:focus-visible) .cardText-first,
+html.nova-theme-nothing #searchPage .overflowPortraitCard:hover .cardText-first,
+html.nova-theme-nothing #searchPage .overflowPortraitCard:has(:focus-visible) .cardText-first {
+	justify-content: flex-start !important;
+	gap: 0.45rem !important;
+	font-family: var(--nq-dot) !important;
+	font-weight: 700 !important;
+	letter-spacing: 0.1em !important;
+	color: var(--nq-ink) !important;
+	background: transparent !important;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardText-first > bdi,
+html.nova-theme-nothing .portraitCard:hover .cardText-first > a,
+html.nova-theme-nothing .portraitCard:hover .cardText-first > button,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardText-first > bdi,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardText-first > a,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardText-first > button,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardText-first > bdi,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardText-first > a,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardText-first > button,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardText-first > bdi,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardText-first > a,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardText-first > button,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardText-first > bdi,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardText-first > a,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardText-first > button,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardText-first > bdi,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardText-first > a,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardText-first > button {
+	flex: 0 1 auto !important;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardText-first::before,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardText-first::before,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardText-first::before,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardText-first::before,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardText-first::before,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardText-first::before {
+	content: counter(nq-item, decimal-leading-zero);
+	font-family: var(--nq-dot);
+	margin-inline-end: 0;
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardText-first::after,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardText-first::after,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardText-first::after,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardText-first::after,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardText-first::after,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardText-first::after {
+	display: none;
+}
+
+/* Frosted Glass Circular Play Button inside Poster */
+html.nova-theme-nothing .portraitCard .cardOverlayFab-primary,
+html.nova-theme-nothing .overflowPortraitCard .cardOverlayFab-primary,
+html.nova-theme-nothing .portraitCard .cardOverlayContainer > .cardOverlayFab-primary,
+html.nova-theme-nothing .overflowPortraitCard .cardOverlayContainer > .cardOverlayFab-primary {
+	position: absolute !important;
+	right: 12px !important;
+	bottom: 14px !important;
+	top: auto !important;
+	left: auto !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	width: 38px !important;
+	height: 38px !important;
+	min-width: 38px !important;
+	min-height: 38px !important;
+	border-radius: 50% !important;
+	background: rgba(242, 242, 240, 0.22) !important;
+	border: 1px solid rgba(242, 242, 240, 0.5) !important;
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	color: #ffffff !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	opacity: 0;
+	transform: scale(0.88) !important;
+	z-index: 8 !important;
+	transition: opacity 0.22s var(--nq-ease), transform 0.22s var(--nq-ease), background-color 0.2s var(--nq-ease) !important;
+}
+
+html.nova-theme-nothing .portraitCard:hover .cardOverlayFab-primary,
+html.nova-theme-nothing .portraitCard:has(:focus-visible) .cardOverlayFab-primary,
+html.nova-theme-nothing body.layout-tv .portraitCard:focus-within .cardOverlayFab-primary,
+html.nova-theme-nothing .overflowPortraitCard:hover .cardOverlayFab-primary,
+html.nova-theme-nothing .overflowPortraitCard:has(:focus-visible) .cardOverlayFab-primary,
+html.nova-theme-nothing body.layout-tv .overflowPortraitCard:focus-within .cardOverlayFab-primary {
+	opacity: 1 !important;
+	transform: scale(1) !important;
+}
+
+html.nova-theme-nothing .portraitCard .cardOverlayFab-primary:hover,
+html.nova-theme-nothing .overflowPortraitCard .cardOverlayFab-primary:hover {
+	background: rgba(242, 242, 240, 0.38) !important;
+	border-color: rgba(242, 242, 240, 0.72) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
 }
 
 /* ==========================================================================
@@ -3600,13 +4225,23 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 		--sp-gap: 0px;
 		--sp-pad-x: 0px;
 		--sp-card-radius: 0px;
-		height: clamp(400px, 62vh, 500px) !important;
-		min-height: 400px !important;
-		max-height: 500px !important;
+		height: clamp(410px, 62vh, 510px) !important;
+		min-height: 410px !important;
+		max-height: 510px !important;
+	}
+
+	html.nova-theme-nothing #nothing-spotlight-root .sp-reel-edge-fade.is-bottom {
+		height: 42px !important;
+		background: linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%) !important;
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .sp-card-overlay {
-		padding: 64px 30px 22px 14px !important;
+		padding: 56px 44px 58px 14px !important;
+	}
+
+	html.nova-theme-nothing #nothing-spotlight-root .sp-card-left-col {
+		max-width: 100% !important;
+		width: 100% !important;
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .sp-card-year {
@@ -3644,8 +4279,11 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .sp-card-buttons {
-		gap: 20px !important;
+		flex-wrap: wrap !important;
+		gap: 10px 22px !important;
 		margin-bottom: 0 !important;
+		position: relative;
+		z-index: 15;
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .btn {
@@ -3654,6 +4292,16 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 		font-size: 0.92rem !important;
 		letter-spacing: 0.18em !important;
 		border-radius: 0 !important;
+	}
+
+	html.nova-theme-nothing #nothing-spotlight-root .btn-play {
+		color: #ffffff !important;
+		text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95) !important;
+	}
+
+	html.nova-theme-nothing #nothing-spotlight-root .btn-trailer {
+		color: rgba(255, 255, 255, 0.88) !important;
+		text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95) !important;
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .btn svg {
@@ -3668,11 +4316,15 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 
 	html.nova-theme-nothing #nothing-spotlight-root .sp-edge-arrow {
 		width: 64px !important;
-		height: 32px !important;
+		height: 28px !important;
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .sp-edge-arrow.is-top {
 		top: 52px !important;
+	}
+
+	html.nova-theme-nothing #nothing-spotlight-root .sp-edge-arrow.is-bottom {
+		bottom: 6px !important;
 	}
 
 	html.nova-theme-nothing #nothing-spotlight-root .sp-edge-arrow svg {
@@ -3769,34 +4421,126 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 		padding-top: 76px !important;
 	}
 
-	html.nova-theme-nothing #indexPage .sectionTitleContainer .sectionTitle,
-	html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle,
-	html.nova-theme-nothing #indexPage .verticalSection > .sectionTitle,
-	html.nova-theme-nothing .homePage .verticalSection > .sectionTitle {
-		font-size: 0.92rem !important;
-		letter-spacing: 0.12em !important;
+	html.nova-theme-nothing #indexPage .sectionTitleContainer,
+	html.nova-theme-nothing .homePage .sectionTitleContainer,
+	html.nova-theme-nothing .verticalSection .sectionTitleContainer {
+		gap: 0.65rem !important;
+		margin-bottom: 0.95rem !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card,
-	html.nova-theme-nothing .homePage .card {
+	html.nova-theme-nothing #indexPage .sectionTitleContainer .sectionTitle,
+	html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle,
+	html.nova-theme-nothing .verticalSection .sectionTitleContainer .sectionTitle,
+	html.nova-theme-nothing #indexPage .verticalSection > .sectionTitle,
+	html.nova-theme-nothing .homePage .verticalSection > .sectionTitle,
+	html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .sectionTitle {
+		font-size: 0.9rem !important;
+		letter-spacing: 0.1em !important;
+		gap: 0.55rem !important;
+		min-width: 0 !important;
+		max-width: calc(100vw - 44px) !important;
+		overflow: hidden !important;
+		text-overflow: ellipsis !important;
+	}
+
+	html.nova-theme-nothing #indexPage .sectionTitleContainer .sectionTitle::before,
+	html.nova-theme-nothing .homePage .sectionTitleContainer .sectionTitle::before,
+	html.nova-theme-nothing .verticalSection .sectionTitleContainer .sectionTitle::before,
+	html.nova-theme-nothing #indexPage .verticalSection > .sectionTitle::before,
+	html.nova-theme-nothing .homePage .verticalSection > .sectionTitle::before,
+	html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .sectionTitle::before {
+		width: 7px !important;
+		height: 7px !important;
+	}
+
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard),
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) {
 		padding-top: 26px !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardBox,
-	html.nova-theme-nothing #indexPage .card .cardBox.cardBox-bottompadded,
-	html.nova-theme-nothing .homePage .card .cardBox,
-	html.nova-theme-nothing .homePage .card .cardBox.cardBox-bottompadded {
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox,
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox.cardBox-bottompadded,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox.cardBox-bottompadded {
 		margin: 0 0.35rem 0.4rem !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardBox::before,
-	html.nova-theme-nothing .homePage .card .cardBox::before {
+	html.nova-theme-nothing .portraitCard,
+	html.nova-theme-nothing .overflowPortraitCard {
+		padding-top: 6px !important;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardBox,
+	html.nova-theme-nothing .portraitCard .cardBox.cardBox-bottompadded,
+	html.nova-theme-nothing .overflowPortraitCard .cardBox,
+	html.nova-theme-nothing .overflowPortraitCard .cardBox.cardBox-bottompadded {
+		margin: 0 0.38rem 0.35rem !important;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardScalable,
+	html.nova-theme-nothing .overflowPortraitCard .cardScalable {
+		border-radius: 12px !important;
+		outline-offset: 3px;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardPadder,
+	html.nova-theme-nothing .overflowPortraitCard .cardPadder,
+	html.nova-theme-nothing .portraitCard .cardContent,
+	html.nova-theme-nothing .overflowPortraitCard .cardContent,
+	html.nova-theme-nothing .portraitCard .cardImageContainer,
+	html.nova-theme-nothing .overflowPortraitCard .cardImageContainer,
+	html.nova-theme-nothing .portraitCard .cardOverlayContainer,
+	html.nova-theme-nothing .overflowPortraitCard .cardOverlayContainer {
+		border-radius: 11px !important;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardIndicators .indicator,
+	html.nova-theme-nothing .overflowPortraitCard .cardIndicators .indicator,
+	html.nova-theme-nothing .portraitCard .countIndicator,
+	html.nova-theme-nothing .portraitCard .playedIndicator,
+	html.nova-theme-nothing .overflowPortraitCard .countIndicator,
+	html.nova-theme-nothing .overflowPortraitCard .playedIndicator {
+		padding: 0.16rem 0.46rem !important;
+		font-size: 0.6rem !important;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardOverlayFab-primary,
+	html.nova-theme-nothing .overflowPortraitCard .cardOverlayFab-primary,
+	html.nova-theme-nothing .portraitCard .cardOverlayContainer > .cardOverlayFab-primary,
+	html.nova-theme-nothing .overflowPortraitCard .cardOverlayContainer > .cardOverlayFab-primary {
+		width: 32px !important;
+		height: 32px !important;
+		min-width: 32px !important;
+		min-height: 32px !important;
+		right: 8px !important;
+		bottom: 10px !important;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardText-first,
+	html.nova-theme-nothing .overflowPortraitCard .cardText-first {
+		margin-top: 0.55rem !important;
+		font-size: 0.76rem !important;
+		letter-spacing: 0.06em !important;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardText-first::after,
+	html.nova-theme-nothing .overflowPortraitCard .cardText-first::after {
+		font-size: 0.64rem;
+	}
+
+	html.nova-theme-nothing .portraitCard .cardText-secondary,
+	html.nova-theme-nothing .overflowPortraitCard .cardText-secondary {
+		font-size: 0.64rem !important;
+	}
+
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::before,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::before {
 		top: -21px;
 		font-size: 0.66rem;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardBox::after,
-	html.nova-theme-nothing .homePage .card .cardBox::after {
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::after,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox::after {
 		top: -8px;
 		height: 7px;
 	}
@@ -3813,28 +4557,28 @@ html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-
 		padding-inline-end: 0 !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardText-first,
-	html.nova-theme-nothing .homePage .card .cardText-first {
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first {
 		padding: 0.52rem 0.65rem 0.12rem 0.65rem !important;
 		padding-inline-end: 0.65rem !important;
 		font-size: 0.74rem !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardText-first:last-child,
-	html.nova-theme-nothing .homePage .card .cardText-first:last-child {
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first:last-child,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first:last-child {
 		height: auto !important;
 		padding: 0.58rem 0.65rem !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardText-secondary,
-	html.nova-theme-nothing .homePage .card .cardText-secondary {
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary {
 		padding: 0.04rem 0.65rem 0.52rem 0.65rem !important;
 		padding-inline-end: 0.65rem !important;
 		font-size: 0.64rem !important;
 	}
 
-	html.nova-theme-nothing #indexPage .card .cardOverlayContainer > .cardOverlayFab-primary,
-	html.nova-theme-nothing .homePage .card .cardOverlayContainer > .cardOverlayFab-primary {
+	html.nova-theme-nothing #indexPage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary,
+	html.nova-theme-nothing .homePage .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer > .cardOverlayFab-primary {
 		display: none !important;
 	}
 }
@@ -4278,23 +5022,23 @@ html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDe
 html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .sectionTitle::before {
 	content: '';
 	display: inline-block;
-	width: 5px;
-	height: 5px;
+	width: 9px;
+	height: 9px;
 	border-radius: 50%;
-	background: var(--nothing-red);
-	box-shadow: 0 0 8px var(--nothing-red-glow);
+	background: var(--nq-red);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card .cardBox {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardBox {
 	transition: transform 0.28s var(--nothing-ease);
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:hover .cardBox {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardBox {
 	transform: translateY(-4px);
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .cardScalable {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardScalable {
 	border-radius: var(--nothing-radius-md) !important;
 	overflow: hidden !important;
 	background: var(--nothing-surface-1) !important;
@@ -4303,29 +5047,29 @@ html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDe
 	transition: box-shadow 0.28s var(--nothing-ease);
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:hover .cardScalable,
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:focus-within .cardScalable {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard):hover .cardScalable,
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard):focus-within .cardScalable {
 	border: none !important;
 	box-shadow: 0 16px 36px rgba(0, 0, 0, 0.9), 0 0 22px rgba(255, 255, 255, 0.14) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .cardOverlayContainer {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayContainer {
 	background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.22) 55%, rgba(0, 0, 0, 0.14) 100%) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .cardOverlayFab-primary {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayFab-primary {
 	background: rgba(14, 14, 18, 0.86) !important;
 	border: none !important;
 	color: #ffffff !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .cardOverlayFab-primary:hover {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardOverlayFab-primary:hover {
 	background: var(--nothing-red) !important;
 	border: none !important;
 	box-shadow: 0 0 16px var(--nothing-red-glow) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .innerCardFooter {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .innerCardFooter {
 	left: 10px !important;
 	right: 10px !important;
 	bottom: 10px !important;
@@ -4333,13 +5077,13 @@ html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDe
 	padding: 0 !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .itemProgressBar {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .itemProgressBar {
 	height: 4px !important;
 	border-radius: 0 !important;
 	background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.26) 0 4px, transparent 4px 7px) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .itemProgressBarForeground {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .itemProgressBarForeground {
 	height: 100% !important;
 	border-radius: 0 !important;
 	background: repeating-linear-gradient(to right, var(--nothing-red) 0 4px, transparent 4px 7px) !important;
@@ -4347,8 +5091,8 @@ html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDe
 	box-shadow: 0 0 10px var(--nothing-red-glow) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .countIndicator,
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .playedIndicator {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .countIndicator,
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .playedIndicator {
 	background: rgba(12, 12, 16, 0.9) !important;
 	border: none !important;
 	color: #ffffff !important;
@@ -4358,12 +5102,12 @@ html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDe
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .countIndicator {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .countIndicator {
 	background: var(--nothing-red) !important;
 	box-shadow: 0 4px 12px var(--nothing-red-glow) !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .cardText-first {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-first {
 	padding-top: 8px !important;
 	font-family: var(--nothing-font-ui) !important;
 	font-size: 0.86rem !important;
@@ -4372,7 +5116,7 @@ html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDe
 	text-align: start !important;
 }
 
-html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .cardText-secondary {
+html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .card:not(.portraitCard):not(.overflowPortraitCard) .cardText-secondary {
 	font-family: var(--nothing-font-dot) !important;
 	font-size: 0.72rem !important;
 	font-weight: 600 !important;
@@ -4997,6 +5741,60 @@ html.nova-theme-nothing .nd-editorial-grid {
 	margin-bottom: 44px;
 }
 
+html.nova-theme-nothing .nd-col-left,
+html.nova-theme-nothing .nd-col-right {
+	min-width: 0;
+	max-width: 100%;
+}
+
+html.nova-theme-nothing .nd-sec-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 0 0 14px 0;
+}
+
+html.nova-theme-nothing .nd-sec-head .nd-sec-label {
+	margin: 0;
+}
+
+html.nova-theme-nothing .nd-cast-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .nd-cast-arrow {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(255, 255, 255, 0.04);
+	color: rgba(255, 255, 255, 0.78);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	padding: 0;
+	transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+html.nova-theme-nothing .nd-cast-arrow:hover,
+html.nova-theme-nothing .nd-cast-arrow:focus-visible {
+	background: rgba(255, 255, 255, 0.14);
+	border-color: rgba(255, 255, 255, 0.45);
+	color: #ffffff;
+	outline: none;
+}
+
+@media (hover: none) {
+	html.nova-theme-nothing .nd-cast-nav {
+		display: none;
+	}
+}
+
 html.nova-theme-nothing .nd-sec-label {
 	display: inline-flex;
 	align-items: center;
@@ -5012,11 +5810,11 @@ html.nova-theme-nothing .nd-sec-label {
 
 html.nova-theme-nothing .nd-sec-label::before {
 	content: '';
-	width: 5px;
-	height: 5px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: var(--nothing-red);
-	box-shadow: 0 0 8px var(--nothing-red-glow);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
@@ -5101,15 +5899,40 @@ html.nova-theme-nothing .nd-genre-link:hover {
 	text-decoration: underline;
 }
 
+html.nova-theme-nothing .nd-credit-link {
+	background: transparent;
+	border: none;
+	padding: 0;
+	color: rgba(255, 255, 255, 0.92);
+	font: inherit;
+	cursor: pointer;
+	text-align: left;
+	transition: color 0.18s ease;
+}
+
+html.nova-theme-nothing .nd-credit-link:hover,
+html.nova-theme-nothing .nd-credit-link:focus-visible {
+	color: #ffffff;
+	text-decoration: underline;
+	outline: none;
+}
+
 /* Cast Circular Monochrome-to-Color Portraits */
 html.nova-theme-nothing .nd-cast-row {
 	display: flex;
 	align-items: flex-start;
 	gap: 20px;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
+	overflow-y: hidden;
 	padding: 6px 4px 12px;
 	scrollbar-width: none;
 	-webkit-overflow-scrolling: touch;
+	touch-action: pan-x pan-y;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
 }
 
 html.nova-theme-nothing .nd-cast-row::-webkit-scrollbar {
@@ -5123,6 +5946,7 @@ html.nova-theme-nothing .nd-cast-card {
 	text-align: center;
 	width: 102px;
 	flex-shrink: 0;
+	scroll-snap-align: start;
 	cursor: pointer;
 	background: transparent;
 	border: none;
@@ -5197,6 +6021,16 @@ html.nova-theme-nothing .nd-cast-role {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+html.nova-theme-nothing .nd-cast-role.is-crew {
+	font-family: var(--nothing-font-dot);
+	font-size: 0.64rem;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: rgba(215, 25, 33, 0.92);
+	margin-top: 1px;
 }
 
 /* TV Series Seasons Tabs & Editorial Episodes List */
@@ -5705,52 +6539,85 @@ html.nova-theme-nothing .formDialogClose:hover {
 
 @media (max-width: 960px) {
 	html.nova-theme-nothing .nd-editorial-grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr) !important;
 		gap: 32px;
 	}
 }
 
 @media (max-width: 768px) {
 	html.nova-theme-nothing .nd-hero-stage {
-		height: 78vh;
-		min-height: 440px;
+		height: clamp(340px, 60vh, 480px);
+		min-height: 340px;
 	}
 
 	html.nova-theme-nothing .nd-center-play {
-		width: 82px;
-		height: 82px;
-		margin-bottom: 12vh;
+		width: 72px;
+		height: 72px;
+		margin-bottom: 10vh;
 	}
 
 	html.nova-theme-nothing .nd-center-play svg {
-		width: 68px;
-		height: 68px;
+		width: 58px;
+		height: 58px;
 	}
 
 	html.nova-theme-nothing .nd-container {
-		margin-top: -210px;
-		padding: 0 16px;
+		margin-top: -155px;
+		padding: 0 14px;
 	}
 
 	html.nova-theme-nothing .nd-logo {
-		max-height: 60px;
+		max-height: 56px;
+		max-width: 82vw;
 	}
 
 	html.nova-theme-nothing .nd-title {
-		font-size: 2rem;
+		font-size: 1.85rem;
+		word-break: break-word;
 	}
 
 	html.nova-theme-nothing .nd-actions-row {
-		gap: 10px 18px;
+		flex-wrap: wrap;
+		gap: 10px 16px;
 	}
 
 	html.nova-theme-nothing .nd-btn-primary {
-		font-size: 0.94rem;
+		font-size: 0.92rem;
 	}
 
 	html.nova-theme-nothing .nd-credits-grid {
-		grid-template-columns: 112px minmax(0, 1fr);
+		grid-template-columns: 100px minmax(0, 1fr);
 		gap: 8px 12px;
+	}
+
+	html.nova-theme-nothing .nd-cast-row {
+		gap: 14px;
+		padding: 6px 2px 12px;
+	}
+
+	html.nova-theme-nothing .nd-cast-card {
+		width: 84px;
+	}
+
+	html.nova-theme-nothing .nd-cast-avatar {
+		width: 74px;
+		height: 74px;
+		margin-bottom: 8px;
+	}
+
+	html.nova-theme-nothing .nd-cast-name {
+		font-size: 0.74rem;
+	}
+
+	html.nova-theme-nothing .nd-cast-role {
+		font-size: 0.66rem;
+	}
+
+	html.nova-theme-nothing .nd-rail,
+	html.nova-theme-nothing .nd-season-tabs {
+		max-width: 100%;
+		touch-action: pan-x pan-y;
+		overscroll-behavior-x: contain;
 	}
 
 	html.nova-theme-nothing .nd-episodes-grid {
@@ -5758,17 +6625,22 @@ html.nova-theme-nothing .formDialogClose:hover {
 	}
 
 	html.nova-theme-nothing .nd-ep-thumb {
-		width: 124px;
-		height: 72px;
+		width: 116px;
+		height: 68px;
+		flex-shrink: 0;
+	}
+
+	html.nova-theme-nothing .nd-ep-body {
+		min-width: 0;
 	}
 
 	html.nova-theme-nothing .nd-poster-card,
 	html.nova-theme-nothing .nd-poster-img-wrap {
-		width: 124px;
+		width: 120px;
 	}
 
 	html.nova-theme-nothing .nd-poster-img-wrap {
-		height: 184px;
+		height: 178px;
 	}
 }
 
@@ -6754,21 +7626,41 @@ html.nova-theme-nothing .no-btn-playpause .no-pp-red-dot {
 	fill: var(--nothing-red);
 }
 
-/* Compact Segmented Volume Slider */
+/* Compact Segmented Volume Slider (Desktop, Mobile & TV) */
 html.nova-theme-nothing .no-vol-group {
+	direction: ltr !important;
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
+	flex-shrink: 0;
 }
 
 html.nova-theme-nothing .no-vol-hit {
+	direction: ltr !important;
 	position: relative;
-	width: 74px;
-	height: 24px;
+	width: 84px;
+	height: 28px;
+	padding: 0 4px;
+	border-radius: 8px;
 	display: flex;
 	align-items: center;
+	box-sizing: border-box;
 	cursor: pointer;
 	touch-action: none;
+	outline: none;
+	transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+html.nova-theme-nothing .no-vol-hit:focus-visible,
+html.nova-theme-nothing .no-vol-hit:focus {
+	background: rgba(255, 255, 255, 0.1);
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+html.nova-theme-nothing .no-seek-hit:focus-visible,
+html.nova-theme-nothing .no-btn:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 
 html.nova-theme-nothing .no-vol-track {
@@ -6776,6 +7668,7 @@ html.nova-theme-nothing .no-vol-track {
 	width: 100%;
 	height: 4px;
 	background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.22) 0 3px, transparent 3px 6px);
+	transition: height 0.15s ease;
 }
 
 html.nova-theme-nothing .no-vol-fill {
@@ -6789,7 +7682,9 @@ html.nova-theme-nothing .no-vol-fill {
 }
 
 html.nova-theme-nothing .no-vol-hit:hover .no-vol-fill,
-html.nova-theme-nothing .no-vol-hit.is-dragging .no-vol-fill {
+html.nova-theme-nothing .no-vol-hit.is-dragging .no-vol-fill,
+html.nova-theme-nothing .no-vol-hit:focus .no-vol-fill,
+html.nova-theme-nothing .no-vol-hit:focus-visible .no-vol-fill {
 	background: repeating-linear-gradient(to right, var(--nothing-red) 0 3px, transparent 3px 6px);
 	box-shadow: 0 0 10px var(--nothing-red-glow);
 }
@@ -6798,12 +7693,44 @@ html.nova-theme-nothing .no-vol-thumb {
 	position: absolute;
 	top: 50%;
 	left: 100%;
-	width: 9px;
-	height: 9px;
+	width: 10px;
+	height: 10px;
 	border-radius: 50%;
 	background: #ffffff;
 	transform: translate(-50%, -50%);
 	pointer-events: none;
+	transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+html.nova-theme-nothing .no-vol-hit:hover .no-vol-thumb,
+html.nova-theme-nothing .no-vol-hit.is-dragging .no-vol-thumb,
+html.nova-theme-nothing .no-vol-hit:focus .no-vol-thumb,
+html.nova-theme-nothing .no-vol-hit:focus-visible .no-vol-thumb {
+	transform: translate(-50%, -50%) scale(1.3);
+	box-shadow: 0 0 0 3px rgba(229, 25, 35, 0.45), 0 0 10px var(--nothing-red-glow);
+}
+
+/* TV D-Pad Sizing & Prominent Focus Indicator */
+html.nova-theme-nothing body.layout-tv .no-vol-hit {
+	width: 112px;
+	height: 34px;
+}
+
+html.nova-theme-nothing body.layout-tv .no-vol-track {
+	height: 6px;
+}
+
+html.nova-theme-nothing body.layout-tv .no-vol-thumb {
+	width: 14px;
+	height: 14px;
+}
+
+html.nova-theme-nothing body.layout-tv .no-vol-hit:focus,
+html.nova-theme-nothing body.layout-tv .no-btn:focus,
+html.nova-theme-nothing body.layout-tv .no-seek-hit:focus {
+	outline: none;
+	background: rgba(255, 255, 255, 0.14);
+	box-shadow: 0 0 0 2.5px #ffffff, 0 0 14px var(--nothing-red-glow);
 }
 
 /* Center HUD Feedback Toast */
@@ -6845,6 +7772,194 @@ html.nova-theme-nothing .nothing-osd-toast-dot {
 	background: var(--nothing-red);
 	box-shadow: 0 0 10px var(--nothing-red-glow);
 	flex-shrink: 0;
+}
+
+/* ==========================================================================
+   NOTHING MOBILE VIDEO GESTURES (DOT-MATRIX OLED HUD + RIPPLES + BRIGHTNESS)
+   ========================================================================== */
+html.nova-theme-nothing .nothing-brightness-overlay {
+	position: fixed !important;
+	inset: 0 !important;
+	background: #000000;
+	opacity: 0;
+	display: none;
+	pointer-events: none !important;
+	z-index: 5 !important;
+	transition: opacity 0.06s linear;
+}
+
+html.nova-theme-nothing .nothing-gesture-hud {
+	position: fixed !important;
+	top: 66px !important;
+	left: 50% !important;
+	transform: translateX(-50%) translateY(-8px) scale(0.96) !important;
+	opacity: 0 !important;
+	visibility: hidden !important;
+	pointer-events: none !important;
+	z-index: 10010 !important;
+	transition: opacity 0.18s ease, transform 0.2s var(--nothing-ease), visibility 0.18s !important;
+}
+
+html.nova-theme-nothing .nothing-gesture-hud.is-visible {
+	opacity: 1 !important;
+	visibility: visible !important;
+	transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+
+html.nova-theme-nothing .nothing-hud-pill {
+	display: inline-flex !important;
+	align-items: center !important;
+	gap: 11px !important;
+	padding: 9px 18px !important;
+	border-radius: 999px !important;
+	background: rgba(8, 8, 12, 0.9) !important;
+	border: 1px solid rgba(242, 242, 240, 0.14) !important;
+	backdrop-filter: blur(14px) !important;
+	-webkit-backdrop-filter: blur(14px) !important;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.82) !important;
+	color: #f2f2f0 !important;
+	font-family: var(--nothing-font-dot) !important;
+	white-space: nowrap !important;
+}
+
+html.nova-theme-nothing .nothing-hud-dot {
+	width: 6px !important;
+	height: 6px !important;
+	border-radius: 50% !important;
+	background: var(--nq-red, #d71921) !important;
+	flex-shrink: 0 !important;
+}
+
+html.nova-theme-nothing .nothing-hud-icon {
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	width: 20px !important;
+	height: 20px !important;
+	color: #f2f2f0 !important;
+	flex-shrink: 0 !important;
+}
+
+html.nova-theme-nothing .nothing-hud-icon svg {
+	width: 18px !important;
+	height: 18px !important;
+	display: block !important;
+}
+
+html.nova-theme-nothing .nothing-hud-bar-bg {
+	position: relative !important;
+	width: 96px !important;
+	height: 5px !important;
+	background: repeating-linear-gradient(to right, rgba(242, 242, 240, 0.2) 0 3px, transparent 3px 6px) !important;
+	overflow: hidden !important;
+}
+
+html.nova-theme-nothing .nothing-hud-bar-fill {
+	position: absolute !important;
+	inset: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	background: repeating-linear-gradient(to right, var(--nq-red, #d71921) 0 3px, transparent 3px 6px) !important;
+	transform-origin: left center !important;
+	transform: scaleX(0);
+	transition: transform 0.05s linear !important;
+}
+
+html.nova-theme-nothing .nothing-hud-val {
+	font-family: var(--nothing-font-dot) !important;
+	font-size: 0.78rem !important;
+	font-weight: 700 !important;
+	letter-spacing: 0.14em !important;
+	text-transform: uppercase !important;
+	color: #ffffff !important;
+	min-width: 40px !important;
+	text-align: right !important;
+}
+
+html.nova-theme-nothing .nothing-hud-seek-info {
+	display: inline-flex !important;
+	align-items: center !important;
+	gap: 6px !important;
+	font-family: var(--nothing-font-dot) !important;
+	font-size: 0.78rem !important;
+	font-weight: 700 !important;
+	letter-spacing: 0.12em !important;
+	color: #ffffff !important;
+}
+
+html.nova-theme-nothing .nothing-hud-seek-sep,
+html.nova-theme-nothing .nothing-hud-seek-dur {
+	color: rgba(242, 242, 240, 0.56) !important;
+}
+
+html.nova-theme-nothing .nothing-hud-seek-delta {
+	color: var(--nq-red, #d71921) !important;
+	font-size: 0.74rem !important;
+	letter-spacing: 0.1em !important;
+}
+
+html.nova-theme-nothing .nothing-gesture-ripple-container {
+	position: fixed !important;
+	inset: 0 !important;
+	width: 100vw !important;
+	height: 100vh !important;
+	pointer-events: none !important;
+	z-index: 10008 !important;
+}
+
+html.nova-theme-nothing .nothing-ripple-circle {
+	position: absolute !important;
+	top: 50% !important;
+	transform: translateY(-50%) scale(0.72) !important;
+	width: 86px !important;
+	height: 86px !important;
+	border-radius: 50% !important;
+	background: rgba(8, 8, 12, 0.78) !important;
+	border: 1px dotted rgba(242, 242, 240, 0.36) !important;
+	backdrop-filter: blur(10px) !important;
+	-webkit-backdrop-filter: blur(10px) !important;
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7) !important;
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 4px !important;
+	color: #f2f2f0 !important;
+	font-family: var(--nothing-font-dot) !important;
+	font-size: 0.78rem !important;
+	font-weight: 700 !important;
+	letter-spacing: 0.14em !important;
+	opacity: 0 !important;
+	pointer-events: none !important;
+	transition: transform 0.34s var(--nothing-ease), opacity 0.34s ease !important;
+}
+
+html.nova-theme-nothing .nothing-ripple-circle::after {
+	content: '' !important;
+	width: 5px !important;
+	height: 5px !important;
+	border-radius: 50% !important;
+	background: var(--nq-red, #d71921) !important;
+}
+
+html.nova-theme-nothing .nothing-ripple-circle.is-active {
+	transform: translateY(-50%) scale(1.04) !important;
+	opacity: 1 !important;
+}
+
+html.nova-theme-nothing .nothing-ripple-left {
+	left: 11% !important;
+}
+
+html.nova-theme-nothing .nothing-ripple-right {
+	right: 11% !important;
+}
+
+html.nova-theme-nothing.nova-lite-mode .nothing-hud-pill,
+html.nova-theme-nothing.nova-lite-mode .nothing-ripple-circle {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	background: rgba(10, 10, 14, 0.94) !important;
 }
 
 /* Native OSD fallback polish when user disables Custom Video OSD */
@@ -6900,7 +8015,22 @@ html.nova-theme-nothing .nowPlayingBar .itemProgressBarForeground {
 		min-width: 48px;
 	}
 
-	html.nova-theme-nothing .no-vol-hit,
+	html.nova-theme-nothing .no-vol-hit {
+		display: flex !important;
+		width: 76px;
+		min-width: 64px;
+		height: 34px;
+	}
+
+	html.nova-theme-nothing .no-vol-track {
+		height: 5px;
+	}
+
+	html.nova-theme-nothing .no-vol-thumb {
+		width: 13px;
+		height: 13px;
+	}
+
 	html.nova-theme-nothing .no-btn-pip,
 	html.nova-theme-nothing .no-btn-label {
 		display: none !important;
@@ -6919,15 +8049,94 @@ html.nova-theme-nothing .nowPlayingBar .itemProgressBarForeground {
 	}
 }
 
-@media (max-width: 520px) {
+@media (max-width: 680px) {
 	html.nova-theme-nothing .no-controls-row {
-		overflow-x: auto;
-		scrollbar-width: none;
-		-webkit-overflow-scrolling: touch;
+		display: grid !important;
+		grid-template-columns: 1fr auto;
+		row-gap: 6px;
+		column-gap: 6px;
+		align-items: center;
 	}
 
-	html.nova-theme-nothing .no-controls-row::-webkit-scrollbar {
-		display: none;
+	html.nova-theme-nothing .no-ctrl-center {
+		grid-column: 1 / -1;
+		grid-row: 1;
+		justify-content: center;
+	}
+
+	html.nova-theme-nothing .no-ctrl-left {
+		grid-column: 1;
+		grid-row: 2;
+		justify-content: flex-start;
+		min-width: 0;
+	}
+
+	html.nova-theme-nothing .no-ctrl-right {
+		grid-column: 2;
+		grid-row: 2;
+		justify-content: flex-end;
+	}
+}
+
+@media (max-width: 520px) {
+	html.nova-theme-nothing .no-controls-row {
+		overflow-x: visible;
+	}
+}
+
+@media (max-width: 420px) {
+	html.nova-theme-nothing .nothing-osd-bar {
+		padding: 8px 10px;
+		gap: 6px;
+	}
+
+	html.nova-theme-nothing .no-time-curr,
+	html.nova-theme-nothing .no-time-rem {
+		font-size: 0.66rem;
+		min-width: 42px;
+	}
+
+	html.nova-theme-nothing .no-ctrl-group {
+		gap: 3px;
+	}
+
+	html.nova-theme-nothing .no-btn {
+		height: 32px;
+		min-width: 29px;
+		padding: 0 4px;
+	}
+
+	html.nova-theme-nothing .no-vol-hit {
+		width: 62px;
+		min-width: 54px;
+		height: 32px;
+	}
+}
+
+/* Mobile Landscape Video Player OSD (compact height so movie stays unobstructed) */
+@media (max-height: 500px) and (max-width: 960px) {
+	html.nova-theme-nothing .skinHeader.osdHeader,
+	html.nova-theme-nothing #videoOsdPage .videoOsdHeader,
+	html.nova-theme-nothing .videoOsdHeader {
+		min-height: 44px !important;
+		padding: 6px 14px !important;
+	}
+
+	html.nova-theme-nothing:not(.nova-native-osd) #videoOsdPage .videoOsdBottom,
+	html.nova-theme-nothing:not(.nova-native-osd) .videoOsdBottom {
+		bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+	}
+
+	html.nova-theme-nothing .nothing-osd-bar {
+		padding: 8px 14px;
+		gap: 6px;
+		border-radius: 14px;
+	}
+
+	html.nova-theme-nothing .no-btn-playpause {
+		width: 38px;
+		height: 38px;
+		min-width: 38px;
 	}
 }
 
@@ -8011,7 +9220,7 @@ html.nova-theme-nothing .nova-n-title::before {
 	height: 8px;
 	border-radius: 50%;
 	background: #d71921;
-	box-shadow: 0 0 10px var(--nothing-red-glow);
+	box-shadow: none !important;
 	flex-shrink: 0;
 }
 
@@ -8039,9 +9248,15 @@ html.nova-theme-nothing .nova-n-rail {
 	display: flex;
 	align-items: center;
 	gap: 0.35rem;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
+	overflow-y: hidden;
 	scrollbar-width: none;
 	-webkit-overflow-scrolling: touch;
+	touch-action: pan-x pan-y;
+	overscroll-behavior-x: contain;
 	padding: 0.2rem 0;
 }
 
@@ -8144,17 +9359,27 @@ html.nova-theme-nothing .nova-n-lib.is-active .nova-n-lib-dot {
 html.nova-theme-nothing #nothing-spotlight-root .sp-top10-container.is-interactive-top10 {
 	padding: 24px clamp(28px, 4.3vw, 64px) 22px;
 	background: #000000;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	overflow: hidden;
 }
 
 html.nova-theme-nothing .nova-t10-grid {
 	display: grid;
-	grid-template-columns: 1.08fr 1fr;
+	grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
 	gap: 2.1rem;
 	align-items: stretch;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 }
 
 html.nova-theme-nothing .nova-t10-stage {
 	position: relative;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 	min-height: 360px;
 	aspect-ratio: 16 / 9.4;
 	overflow: hidden;
@@ -8201,6 +9426,9 @@ html.nova-theme-nothing .nova-t10-stage::after {
 html.nova-theme-nothing .nova-t10-stage-content {
 	position: relative;
 	z-index: 2;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
@@ -8233,6 +9461,9 @@ html.nova-theme-nothing .nova-t10-rank-pill::before {
 
 html.nova-theme-nothing .nova-t10-stage-title {
 	margin: 0;
+	max-width: 100%;
+	overflow-wrap: break-word;
+	word-break: break-word;
 	font-family: var(--nothing-font-dot);
 	font-size: clamp(1.45rem, 2.3vw, 2.2rem);
 	font-weight: 700;
@@ -8244,6 +9475,9 @@ html.nova-theme-nothing .nova-t10-stage-title {
 }
 
 html.nova-theme-nothing .nova-t10-stage-meta {
+	max-width: 100%;
+	overflow-wrap: break-word;
+	word-break: break-word;
 	font-family: var(--nothing-font-dot);
 	font-size: 0.76rem;
 	font-weight: 600;
@@ -8329,6 +9563,10 @@ html.nova-theme-nothing .nova-t10-list {
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
+	min-width: 0;
+	max-width: 100%;
+	width: 100%;
+	box-sizing: border-box;
 	padding-right: 1.55rem;
 }
 
@@ -8354,6 +9592,9 @@ html.nova-theme-nothing .nova-t10-row {
 	align-items: center;
 	gap: 0.85rem;
 	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
 	padding: 0.62rem 1rem;
 	background: transparent;
 	border: none;
@@ -8383,11 +9624,13 @@ html.nova-theme-nothing .nova-t10-row-idx {
 	letter-spacing: 0.1em;
 	color: rgba(242, 242, 240, 0.44);
 	min-width: 1.5rem;
+	flex-shrink: 0;
 	transition: color 0.2s ease;
 }
 
 html.nova-theme-nothing .nova-t10-row-name {
-	flex: 1 1 auto;
+	flex: 1 1 0%;
+	min-width: 0;
 	font-family: var(--nothing-font-dot);
 	font-size: 0.86rem;
 	font-weight: 600;
@@ -8404,6 +9647,7 @@ html.nova-theme-nothing .nova-t10-row-score {
 	font-weight: 700;
 	letter-spacing: 0.1em;
 	color: rgba(242, 242, 240, 0.48);
+	flex-shrink: 0;
 	transition: color 0.2s ease;
 }
 
@@ -8461,7 +9705,7 @@ html.nova-theme-nothing .nova-t10-row:focus-visible .nova-t10-row-score {
 	}
 
 	html.nova-theme-nothing .nova-t10-grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr) !important;
 		gap: 1.25rem;
 	}
 
@@ -8481,6 +9725,163 @@ html.nova-theme-nothing .nova-t10-row:focus-visible .nova-t10-row-score {
 
 	html.nova-theme-nothing .nova-t10-row:focus-visible::after {
 		display: none;
+	}
+}
+
+/* Touch Devices: prevent sticky row-hover dimming on mobile taps */
+@media (hover: none) {
+	html.nova-theme-nothing .itemsContainer:hover .portraitCard:not(:hover) .cardImageContainer,
+	html.nova-theme-nothing .itemsContainer:hover .overflowPortraitCard:not(:hover) .cardImageContainer {
+		opacity: 1 !important;
+		filter: none !important;
+	}
+}
+
+/* Small & Standard Mobile Screens (<= 768px & <= 480px) — Unified Safe Bounds */
+@media (max-width: 768px) {
+	html.nova-theme-nothing .nova-n-mymedia,
+	html.nova-theme-nothing #nothing-spotlight-root .sp-top10-container.is-interactive-top10 {
+		padding: 14px 14px 16px !important;
+	}
+
+	html.nova-theme-nothing .nova-n-head {
+		gap: 0.45rem 0.65rem;
+		margin-bottom: 0.8rem;
+		flex-wrap: wrap;
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+
+	html.nova-theme-nothing .nova-n-title {
+		font-size: 0.9rem;
+		letter-spacing: 0.12em;
+	}
+
+	html.nova-theme-nothing .nova-n-meta {
+		font-size: 0.62rem;
+		letter-spacing: 0.1em;
+	}
+
+	html.nova-theme-nothing .nova-n-lib {
+		padding: 0.5rem 0.85rem;
+		gap: 0.45rem;
+	}
+
+	html.nova-theme-nothing .nova-n-lib-name {
+		font-size: 0.78rem;
+		letter-spacing: 0.1em;
+	}
+
+	html.nova-theme-nothing .nova-n-lib-idx,
+	html.nova-theme-nothing .nova-n-lib-count {
+		font-size: 0.64rem;
+	}
+
+	html.nova-theme-nothing .nova-t10-stage {
+		width: 100% !important;
+		max-width: 100% !important;
+		aspect-ratio: auto !important;
+		min-height: 215px;
+		padding: 1.05rem 1.05rem;
+		border-radius: 12px;
+	}
+
+	html.nova-theme-nothing .nova-t10-stage-title {
+		font-size: 1.25rem;
+		line-height: 1.14;
+	}
+
+	html.nova-theme-nothing .nova-t10-stage-meta {
+		font-size: 0.68rem;
+		line-height: 1.45;
+		white-space: normal;
+	}
+
+	html.nova-theme-nothing .nova-t10-actions {
+		gap: 1rem;
+		margin-top: 0.25rem;
+		flex-wrap: wrap;
+	}
+
+	html.nova-theme-nothing .nova-t10-play {
+		font-size: 0.84rem;
+	}
+
+	html.nova-theme-nothing .nova-t10-details {
+		font-size: 0.74rem;
+	}
+
+	html.nova-theme-nothing .nova-t10-row {
+		padding: 0.52rem 0.65rem;
+		gap: 0.5rem;
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+
+	html.nova-theme-nothing .nova-t10-row-name {
+		font-size: 0.78rem;
+		min-width: 0;
+	}
+
+	html.nova-theme-nothing .nova-t10-row-idx,
+	html.nova-theme-nothing .nova-t10-row-score {
+		font-size: 0.68rem;
+	}
+
+	html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .viewSettings,
+	html.nova-theme-nothing .libraryPage:not(.homePage):not(#searchPage):not(#itemDetailPage):not(.itemDetailPage):not(#videoOsdPage) .listPaging {
+		flex-wrap: wrap !important;
+		gap: 6px !important;
+	}
+
+	html.nova-theme-nothing .actionSheet,
+	html.nova-theme-nothing .dialogContainer .dialog {
+		max-width: calc(100vw - 24px) !important;
+		max-height: calc(100vh - 48px) !important;
+	}
+}
+
+@media (max-width: 480px) {
+	html.nova-theme-nothing #nothing-spotlight-root .sp-hero-wrapper {
+		height: clamp(380px, 58vh, 460px) !important;
+		min-height: 380px !important;
+		max-height: 460px !important;
+	}
+
+	html.nova-theme-nothing #nothing-spotlight-root .sp-card-overlay {
+		padding: 52px 40px 56px 14px !important;
+	}
+
+	html.nova-theme-nothing .nothing-lib-title {
+		font-size: 1.35rem;
+		word-break: break-word;
+	}
+
+	html.nova-theme-nothing .nothing-lib-telemetry {
+		flex-wrap: wrap;
+		max-width: 100%;
+	}
+
+	html.nova-theme-nothing .nd-title {
+		font-size: 1.6rem;
+	}
+
+	html.nova-theme-nothing .nd-spec-track-bar {
+		flex-wrap: wrap;
+	}
+
+	html.nova-theme-nothing .nd-track-select-wrap {
+		max-width: 100%;
+	}
+
+	html.nova-theme-nothing .nd-track-select {
+		max-width: min(165px, 52vw);
+	}
+
+	html.nova-theme-nothing .nd-credits-grid {
+		grid-template-columns: 88px minmax(0, 1fr);
+		gap: 6px 10px;
 	}
 }
 
@@ -8600,6 +10001,37 @@ html.nova-theme-nothing.nova-lite-mode .nova-t10-backdrop,
 html.nova-theme-nothing.nova-lite-mode #nothing-spotlight-root .sp-ruler-indicator,
 html.nova-theme-nothing.nova-lite-mode #nothing-spotlight-root .sp-ruler-preview,
 html.nova-theme-nothing.nova-lite-mode #nothing-spotlight-root .sp-ruler-hover-tick {
+	transition: none !important;
+}
+
+html.nova-theme-nothing.nova-lite-mode .portraitCard .cardOverlayFab-primary,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .cardOverlayFab-primary,
+html.nova-theme-nothing.nova-lite-mode .portraitCard .cardIndicators .indicator,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .cardIndicators .indicator,
+html.nova-theme-nothing.nova-lite-mode .portraitCard .countIndicator,
+html.nova-theme-nothing.nova-lite-mode .portraitCard .playedIndicator,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .countIndicator,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .playedIndicator {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	background: rgba(18, 18, 22, 0.9) !important;
+}
+
+html.nova-theme-nothing.nova-lite-mode .portraitCard:hover .cardScalable,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard:hover .cardScalable,
+html.nova-theme-nothing.nova-lite-mode .portraitCard:focus-within .cardScalable,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard:focus-within .cardScalable {
+	box-shadow: none !important;
+}
+
+html.nova-theme-nothing.nova-lite-mode .portraitCard .cardBox,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .cardBox,
+html.nova-theme-nothing.nova-lite-mode .portraitCard .cardImageContainer,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .cardImageContainer,
+html.nova-theme-nothing.nova-lite-mode .portraitCard .cardScalable,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .cardScalable,
+html.nova-theme-nothing.nova-lite-mode .portraitCard .cardOverlayContainer,
+html.nova-theme-nothing.nova-lite-mode .overflowPortraitCard .cardOverlayContainer {
 	transition: none !important;
 }
 

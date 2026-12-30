@@ -19,7 +19,7 @@
     window.__novaBootInitialized = true;
 
     var cfg = Object.assign({}, window.__NOVA_CONFIG__ || {});
-    var VER = String(cfg.version || '1.0.13.7');
+    var VER = String(cfg.version || '1.0.13.15');
     var ENABLED = cfg.enabled !== false;
     var ACTIVE_THEME = 'nova';
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
@@ -387,7 +387,7 @@
             cfg = Object.assign({}, cfg, nextCfg);
         }
 
-        VER = String(cfg.version || VER || '1.0.13.7');
+        VER = String(cfg.version || VER || '1.0.13.13');
         ENABLED = cfg.enabled !== false;
         ACTIVE_THEME = normalizeTheme(cfg.activeTheme);
         ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
@@ -443,7 +443,7 @@
     function isVideoPlaybackActive() {
         try {
             if (document.body && (document.body.classList.contains('abyss-video-playing') || document.body.classList.contains('is-video-playing'))) return true;
-            if (document.querySelector('.nothing-trailer-overlay')) return true;
+            if (document.querySelector('.nothing-trailer-overlay, #videoOsdPage:not(.hide), .videoOsdPage:not(.hide), .videoPlayerContainer video')) return true;
             var h = String(window.location.hash || '').toLowerCase();
             if (h.indexOf('#/video') === 0 || h.indexOf('#!/video') === 0) return true;
         } catch (e) { }

@@ -3469,17 +3469,49 @@ html:not(.nova-native-osd) .videoOsdBottom .btnFastForward {
 	z-index: 2 !important;
 }
 
-/* MOBILE APP RESPONSIVE OPTIMIZATION FOR VIDEO PLAYER OSD */
+/* Volume Slider responsive sizing across Desktop, Mobile & TV */
+.abyss-vol-slider-wrap:focus-within {
+	outline: none !important;
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85) !important;
+}
+
 body.is-mobile-device .abyss-vol-slider-wrap,
 body.layout-mobile .abyss-vol-slider-wrap {
-	display: none !important;
+	display: inline-flex !important;
+	width: 64px !important;
+	height: 32px !important;
+}
+
+body.is-mobile-device .abyss-vol-knob,
+body.layout-mobile .abyss-vol-knob {
+	width: 14px !important;
+	height: 14px !important;
+}
+
+body.layout-tv .abyss-vol-slider-wrap {
+	display: inline-flex !important;
+	width: 108px !important;
+	height: 34px !important;
+	padding: 0 4px !important;
+}
+
+body.layout-tv .abyss-vol-slider-wrap:focus-within {
+	background: rgba(255, 255, 255, 0.12) !important;
+	box-shadow: 0 0 0 2.5px #ffffff, 0 0 12px var(--nova-accent, #00d26a) !important;
 }
 
 @media (max-width: 768px) {
 
 	.abyss-grp-left .abyss-vol-slider-wrap,
 	.abyss-vol-slider-wrap {
-		display: none !important;
+		display: inline-flex !important;
+		width: 56px !important;
+		height: 30px !important;
+	}
+
+	.abyss-vol-knob {
+		width: 14px !important;
+		height: 14px !important;
 	}
 }
 
@@ -3730,7 +3762,9 @@ body.layout-mobile .abyss-vol-slider-wrap {
 
 	.abyss-grp-left .abyss-vol-slider-wrap,
 	.abyss-vol-slider-wrap {
-		display: none !important;
+		display: inline-flex !important;
+		width: 56px !important;
+		height: 30px !important;
 	}
 
 	.abyss-btn {
