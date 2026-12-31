@@ -43,6 +43,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public string NothingTop10Style { get; set; } = "carousel";
 
     /// <summary>
+    /// Gets or sets the movie/show details page layout style for the Nothing theme: editorial or poster.
+    /// </summary>
+    public string NothingDetailsStyle { get; set; } = "editorial";
+
+    /// <summary>
     /// Gets or sets a value indicating whether hover trailer previews on cards are enabled.
     /// </summary>
     public bool EnableHoverTrailers { get; set; } = true;

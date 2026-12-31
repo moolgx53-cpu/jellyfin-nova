@@ -5361,6 +5361,90 @@ html.nova-native-osd .videoOsdBottom .btnPlayPause {
 	pointer-events: none !important;
 }
 
+/* Hover pre-trailer circular loading indicator */
+.card.abyss-card-hover-loading .cardScalable {
+	position: relative !important;
+}
+
+.abyss-card-hover-loader {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	inset-inline-start: 10px;
+	inset-inline-end: auto;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: rgba(10, 12, 18, 0.74);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 16;
+	pointer-events: none;
+	opacity: 0;
+	transform: scale(0.82);
+	animation: abyssHoverLoaderIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+}
+
+.card.abyss-card-expanded .abyss-card-hover-loader {
+	display: none !important;
+}
+
+.abyss-card-loader-svg {
+	width: 28px;
+	height: 28px;
+	display: block;
+	transform: rotate(-90deg);
+}
+
+.abyss-card-loader-track {
+	fill: none;
+	stroke: rgba(255, 255, 255, 0.2);
+	stroke-width: 2.3;
+}
+
+.abyss-card-loader-ring {
+	fill: none;
+	stroke: var(--nova-accent, #00d26a);
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-dasharray: 69.12;
+	stroke-dashoffset: 69.12;
+	filter: drop-shadow(0 0 4px rgba(var(--nova-accent-rgb, 0, 210, 106), 0.7));
+	animation: abyssHoverLoaderFill 2000ms linear forwards;
+}
+
+.abyss-card-loader-play {
+	position: absolute;
+	width: 11px;
+	height: 11px;
+	color: #ffffff;
+	opacity: 0.92;
+}
+
+@keyframes abyssHoverLoaderIn {
+	from {
+		opacity: 0;
+		transform: scale(0.82);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes abyssHoverLoaderFill {
+	from {
+		stroke-dashoffset: 69.12;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
 .abyss-card-trailer-stage {
 	position: absolute;
 	top: 0;

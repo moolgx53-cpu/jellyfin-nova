@@ -3077,6 +3077,7 @@
 			const p = pages[i];
 			p.classList.remove('nothing-details-active', 'nothing-native-passthrough');
 			p.removeAttribute('data-nothing-detail-id');
+			p.removeAttribute('data-nothing-detail-style');
 			p.querySelectorAll('.nothing-details-root').forEach(el => el.remove());
 		}
 	}
@@ -3141,6 +3142,133 @@
 			nativeSel.value = String(val);
 			nativeSel.dispatchEvent(new Event('change', { bubbles: true }));
 		} catch (e) { }
+	}
+
+	function closeAllNothingDropdowns(exceptWrap) {
+		document.querySelectorAll('.n-dropdown-wrap').forEach(w => {
+			if (exceptWrap && w === exceptWrap) return;
+			const menu = w.querySelector('.n-dropdown');
+			const trig = w.querySelector('.n-dd-trigger');
+			if (menu) menu.classList.remove('is-open');
+			if (trig) trig.setAttribute('aria-expanded', 'false');
+		});
+	}
+
+	let nothingDropdownGlobalBound = false;
+	function ensureNothingDropdownGlobalListeners() {
+		if (nothingDropdownGlobalBound) return;
+		nothingDropdownGlobalBound = true;
+		document.addEventListener('click', (e) => {
+			if (!e.target || !e.target.closest || !e.target.closest('.n-dropdown-wrap')) {
+				closeAllNothingDropdowns(null);
+			}
+		});
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') {
+				const openMenu = document.querySelector('.n-dropdown.is-open');
+				if (openMenu) {
+					const trig = openMenu.closest('.n-dropdown-wrap')?.querySelector('.n-dd-trigger');
+					closeAllNothingDropdowns(null);
+					if (trig) trig.focus();
+				}
+			}
+		});
+	}
+
+	function createNothingDropdown({ prefix, headerTitle, countUnit, options, selectedValue, onSelect, variant }) {
+		ensureNothingDropdownGlobalListeners();
+		const wrap = document.createElement('div');
+		wrap.className = variant === 'chip' ? 'n-dropdown-wrap is-chip-trigger' : 'n-dropdown-wrap';
+
+		const selectedOpt = options.find(o => String(o.value) === String(selectedValue)) || options[0] || { value: '', label: '--', shortLabel: '--' };
+		const trigger = document.createElement('button');
+		trigger.type = 'button';
+		trigger.className = 'n-dd-trigger';
+		trigger.setAttribute('aria-haspopup', 'listbox');
+		trigger.setAttribute('aria-expanded', 'false');
+		trigger.innerHTML =
+			(prefix ? `<span class="n-dd-prefix">${escapeHtml(prefix)}</span>` : '') +
+			`<span class="n-dd-val">${escapeHtml(selectedOpt.shortLabel || selectedOpt.label)}</span>` +
+			'<span class="n-dd-chevron" aria-hidden="true">&#9662;</span>';
+
+		const menu = document.createElement('div');
+		menu.className = 'n-dropdown';
+		menu.setAttribute('role', 'listbox');
+
+		const countStr = `${String(options.length).padStart(2, '0')} ${countUnit || 'ITEMS'}`;
+		menu.innerHTML = `
+			<div class="n-dd-header">
+				<span class="n-dd-head-title"><span class="n-red-dot" aria-hidden="true"></span><span>${escapeHtml(headerTitle || prefix || 'SELECT')}</span></span>
+				<span>${escapeHtml(countStr)}</span>
+			</div>
+			<div class="n-dd-list"></div>
+			<div class="n-dd-footer">
+				<span>NOTHING // TRACKS</span>
+				<span>ESC TO CLOSE</span>
+			</div>
+		`;
+
+		const listEl = menu.querySelector('.n-dd-list');
+		options.forEach((opt, idx) => {
+			const isSel = String(opt.value) === String(selectedOpt.value);
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = isSel ? 'n-dd-item is-selected' : 'n-dd-item';
+			btn.setAttribute('role', 'option');
+			btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+			const hasNonLatin = /[^\u0000-\u024F\u2000-\u206F]/.test(String(opt.label || ''));
+			btn.innerHTML = `
+				<div class="n-dd-item-left">
+					<span class="n-dd-num">${String(idx + 1).padStart(2, '0')}</span>
+					<div class="n-dd-text-wrap">
+						<div class="n-dd-title${hasNonLatin ? ' is-nonlatin' : ''}">${escapeHtml(opt.label)}</div>
+						${opt.sub ? `<div class="n-dd-sub">${escapeHtml(opt.sub)}</div>` : ''}
+					</div>
+				</div>
+				<span class="n-dd-radio" aria-hidden="true"><span class="n-dd-radio-dot"></span></span>
+			`;
+			btn.addEventListener('click', (ev) => {
+				ev.preventDefault();
+				ev.stopPropagation();
+				const valSpan = trigger.querySelector('.n-dd-val');
+				if (valSpan) valSpan.textContent = opt.shortLabel || opt.label;
+				listEl.querySelectorAll('.n-dd-item').forEach(el => {
+					const active = el === btn;
+					el.classList.toggle('is-selected', active);
+					el.setAttribute('aria-selected', active ? 'true' : 'false');
+				});
+				closeAllNothingDropdowns(null);
+				if (typeof onSelect === 'function') onSelect(opt.value, opt);
+			});
+			listEl.appendChild(btn);
+		});
+
+		trigger.addEventListener('click', (ev) => {
+			ev.preventDefault();
+			ev.stopPropagation();
+			const wasOpen = menu.classList.contains('is-open');
+			closeAllNothingDropdowns(wrap);
+			if (!wasOpen) {
+				menu.classList.remove('is-align-end', 'is-drop-up');
+				const tRect = trigger.getBoundingClientRect();
+				const menuW = Math.min(310, window.innerWidth - 24);
+				if (tRect.left + menuW > window.innerWidth - 16) {
+					menu.classList.add('is-align-end');
+				}
+				if (window.innerHeight - tRect.bottom < 220 && tRect.top > 260) {
+					menu.classList.add('is-drop-up');
+				}
+				menu.classList.add('is-open');
+				trigger.setAttribute('aria-expanded', 'true');
+			} else {
+				menu.classList.remove('is-open');
+				trigger.setAttribute('aria-expanded', 'false');
+			}
+		});
+
+		wrap.appendChild(trigger);
+		wrap.appendChild(menu);
+		return wrap;
 	}
 
 	const _ndCodecProbe = document.createElement('video');
@@ -3327,16 +3455,26 @@
 		const itemId = resolveDetailItemId();
 		if (!itemId) return;
 
-		if (pageEl.getAttribute('data-nothing-detail-id') === itemId && pageEl.querySelector('.nothing-details-root')) {
+		const detailsStyle = String(getNovaCfg().nothingDetailsStyle || 'editorial').toLowerCase() === 'poster' ? 'poster' : 'editorial';
+
+		if (
+			pageEl.getAttribute('data-nothing-detail-id') === itemId &&
+			pageEl.getAttribute('data-nothing-detail-style') === detailsStyle &&
+			pageEl.querySelector('.nothing-details-root')
+		) {
 			return;
 		}
 
 		// Immediately clear stale previous movie view & mask native UI while loading new item (zero old-UI flash)
 		pageEl.classList.remove('nothing-native-passthrough');
-		if (pageEl.getAttribute('data-nothing-detail-id') && pageEl.getAttribute('data-nothing-detail-id') !== itemId) {
+		if (
+			(pageEl.getAttribute('data-nothing-detail-id') && pageEl.getAttribute('data-nothing-detail-id') !== itemId) ||
+			(pageEl.getAttribute('data-nothing-detail-style') && pageEl.getAttribute('data-nothing-detail-style') !== detailsStyle)
+		) {
 			stopNothingThemeVideos();
 			pageEl.querySelectorAll('.nothing-details-root').forEach(el => el.remove());
 			pageEl.removeAttribute('data-nothing-detail-id');
+			pageEl.removeAttribute('data-nothing-detail-style');
 		}
 
 		const { token, userId } = getAuth();
@@ -3583,8 +3721,9 @@
 		initDefaultsForSource(mediaSources[0]);
 
 		// Build root DOM
+		const isPosterLayout = detailsStyle === 'poster';
 		const root = document.createElement('div');
-		root.className = 'nothing-details-root';
+		root.className = isPosterLayout ? 'nothing-details-root is-poster-layout' : 'nothing-details-root';
 		root.setAttribute('data-nothing-node', '1');
 
 		const eyebrowHtml = eyebrowParts.map((p, idx) => {
@@ -3597,12 +3736,246 @@
 
 		const tagline = Array.isArray(item.Taglines) && item.Taglines.length ? item.Taglines[0] : '';
 		const overview = String(item.Overview || '').trim();
-		const isLongOverview = overview.length > 260;
+		const isLongOverview = overview.length > (isPosterLayout ? 380 : 260);
 
 		let isFav = Boolean(item.UserData?.IsFavorite);
 		let isPlayed = Boolean(item.UserData?.Played);
 
-		root.innerHTML = `
+		const buildDotGaugeSvg = (label, valueText, ratio) => {
+			const totalDots = 28;
+			const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+			const litCount = Math.round(clamped * totalDots);
+			const cx = 44;
+			const cy = 44;
+			const r = 38;
+			let dots = '';
+			for (let i = 0; i < totalDots; i++) {
+				const angle = (-Math.PI / 2) + (i / totalDots) * Math.PI * 2;
+				const x = (cx + r * Math.cos(angle)).toFixed(2);
+				const y = (cy + r * Math.sin(angle)).toFixed(2);
+				const isLit = i < litCount;
+				dots += `<circle cx="${x}" cy="${y}" r="${isLit ? '1.95' : '1.65'}" class="ndp-gauge-dot${isLit ? ' is-lit' : ''}" />`;
+			}
+			return `
+				<div class="ndp-gauge" aria-label="${escapeHtml(label)} ${escapeHtml(valueText)}">
+					<svg class="ndp-gauge-svg" viewBox="0 0 88 88" aria-hidden="true">${dots}</svg>
+					<div class="ndp-gauge-center">
+						<span class="ndp-gauge-label">${escapeHtml(label)}</span>
+						<span class="ndp-gauge-val">${escapeHtml(valueText)}</span>
+					</div>
+				</div>
+			`;
+		};
+
+		if (isPosterLayout) {
+			const posterTargetId = item.ImageTags?.Primary
+				? item.Id
+				: ((isSeason || isEpisode) && item.SeriesId ? item.SeriesId : item.Id);
+			const posterTag = item.ImageTags?.Primary
+				|| ((isSeason || isEpisode) ? item.SeriesPrimaryImageTag : null)
+				|| null;
+			const posterUrl = posterTag
+				? `${base}/Items/${encodeURIComponent(posterTargetId)}/Images/Primary?quality=86&fillWidth=420&tag=${posterTag}${tok}`
+				: `${base}/Items/${encodeURIComponent(posterTargetId)}/Images/Primary?quality=86&fillWidth=420${tok}`;
+
+			const hasNonLatinTitle = /[^\u0000-\u024F\u2000-\u206F]/.test(String(item.Name || ''));
+
+			const posterMetaParts = [];
+			if (item.ProductionYear) posterMetaParts.push(`<span>${escapeHtml(item.ProductionYear)}</span>`);
+			if (rtMin) posterMetaParts.push(`<span>${escapeHtml(rtMin)}</span>`);
+			if (item.OfficialRating) posterMetaParts.push(`<span>${escapeHtml(item.OfficialRating)}</span>`);
+			if (!item.OfficialRating && Array.isArray(item.Genres) && item.Genres.length) {
+				posterMetaParts.push(`<span>${escapeHtml(item.Genres.slice(0, 2).join(' / '))}</span>`);
+			}
+
+			let gaugesHtml = '';
+			if (typeof item.CommunityRating === 'number' && item.CommunityRating > 0) {
+				gaugesHtml += buildDotGaugeSvg('IMDB', item.CommunityRating.toFixed(1), item.CommunityRating / 10);
+			}
+			if (typeof item.CriticRating === 'number' && item.CriticRating > 0) {
+				const cPct = Math.round(item.CriticRating);
+				gaugesHtml += buildDotGaugeSvg('CRITICS', `${cPct}%`, cPct / 100);
+			}
+
+			const inlineCredits = [];
+			if (directorPeople.length) inlineCredits.push({ key: 'DIR.', val: formatPersonLinks(directorPeople, 4) });
+			if (writerPeople.length && !directorPeople.length) inlineCredits.push({ key: 'WRITER', val: formatPersonLinks(writerPeople, 4) });
+			if (creatorPeople.length && !directorPeople.length && !writerPeople.length) inlineCredits.push({ key: 'CREATOR', val: formatPersonLinks(creatorPeople, 3) });
+			if (studios.length) inlineCredits.push({ key: 'STUDIO', val: escapeHtml(studios.slice(0, 2).join(' · ')) });
+			if (Array.isArray(item.Genres) && item.Genres.length) inlineCredits.push({ key: 'GENRE', val: escapeHtml(item.Genres.slice(0, 3).join(' · ')) });
+
+			const firstCast = castCrewOrder[0];
+			const formatCastReadout = (entry) => {
+				if (!entry || !entry.person) return '';
+				const roleStr = entry.isCrew ? entry.crewRoles.join(' · ') : (entry.actorRole || '');
+				return roleStr ? `${entry.person.Name} — ${roleStr}` : entry.person.Name;
+			};
+			const initialCastReadout = firstCast ? formatCastReadout(firstCast) : '';
+
+			const fallbackLibLabel = (isSeries || isSeason || isEpisode) ? 'SHOWS' : 'MOVIES';
+			const topLeftHtml = (isSeason || isEpisode)
+				? `<span class="ndp-brand-dot" aria-hidden="true"></span><span>NOTHING // <span class="ndp-lib-name" data-nd="poster-lib-name">${escapeHtml(fallbackLibLabel)}</span></span><span class="nd-meta-sep">/</span>${eyebrowHtml}`
+				: `<span class="ndp-brand-dot" aria-hidden="true"></span><span>NOTHING // <span class="ndp-lib-name" data-nd="poster-lib-name">${escapeHtml(fallbackLibLabel)}</span></span>`;
+
+			root.innerHTML = `
+				<div class="ndp-hero">
+					<div class="ndp-hero-bg" data-nd="hero-stage">
+						<img class="nd-backdrop-img" src="${backdropUrl}" alt="${escapeHtml(item.Name || '')}" />
+						<div class="ndp-hero-fade"></div>
+					</div>
+
+					<div class="ndp-hero-inner">
+						<div class="ndp-topbar">
+							<div class="ndp-topbar-brand">${topLeftHtml}</div>
+							<div class="ndp-topbar-specs" data-nd="poster-top-specs"></div>
+						</div>
+
+						<div class="ndp-hero-row">
+							<div class="ndp-poster-col">
+								<div class="ndp-poster-frame">
+									<img class="ndp-poster-img" data-nd="poster-img" src="${posterUrl}" alt="${escapeHtml(item.Name || '')}" />
+								</div>
+							</div>
+
+							<div class="ndp-hero-main">
+								<h1 class="ndp-title${hasNonLatinTitle ? ' is-nonlatin' : ''}" data-nd="title">${escapeHtml(item.Name || '')}</h1>
+
+								${posterMetaParts.length ? `<div class="ndp-meta-line">${posterMetaParts.join('<span class="ndp-meta-dot">&middot;</span>')}</div>` : ''}
+
+								${isResumable ? `
+									<div class="nd-progress-block ndp-progress-block">
+										<div class="nd-progress-track"><div class="nd-progress-fill" style="width:${Math.min(100, Math.round(playedPct))}%"></div></div>
+										<span class="nd-progress-text">${Math.round(playedPct)}%${remainingMins ? ` &middot; ${remainingMins} MIN LEFT` : ''}</span>
+									</div>
+								` : ''}
+
+								<div class="ndp-action-row">
+									<button type="button" class="ndp-play-pill" data-nd="btn-play">
+										<span class="ndp-play-dot" aria-hidden="true"></span>
+										<span data-nd="btn-play-label">${escapeHtml(playBtnLabel)}</span>
+									</button>
+									<span class="ndp-vsep" aria-hidden="true"></span>
+									${isResumable ? `
+										<button type="button" class="ndp-action-btn" data-nd="btn-restart">
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+											<span>RESTART</span>
+										</button>
+									` : ''}
+									<button type="button" class="ndp-action-btn ${isFav ? 'is-favorite' : ''}" data-nd="btn-favorite">
+										<svg viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+										<span>FAVORITE</span>
+									</button>
+									<button type="button" class="ndp-action-btn ${isPlayed ? 'is-active' : ''}" data-nd="btn-watched">
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+										<span>${isPlayed ? 'WATCHED' : 'MARK WATCHED'}</span>
+									</button>
+									${!isSeason && !isEpisode ? `
+										<button type="button" class="ndp-action-btn" data-nd="btn-trailer">
+											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+											<span>TRAILER</span>
+										</button>
+									` : ''}
+									<div class="ndp-inline-tracks" data-nd="spec-track-bar"></div>
+									<span class="ndp-vsep" aria-hidden="true"></span>
+									<button type="button" class="ndp-action-btn" data-nd="btn-more">
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+										<span>MORE</span>
+									</button>
+								</div>
+							</div>
+
+							${gaugesHtml ? `<div class="ndp-gauges">${gaugesHtml}</div>` : ''}
+						</div>
+					</div>
+				</div>
+
+				<div class="ndp-body">
+					<div class="ndp-body-inner">
+						<div class="ndp-editorial-grid">
+							<div class="ndp-col-synopsis">
+								${overview ? `
+									<h2 class="nd-sec-label">SYNOPSIS</h2>
+									${tagline ? `<p class="ndp-tagline">&ldquo;${escapeHtml(tagline)}&rdquo;</p>` : ''}
+									<p class="ndp-synopsis ${isLongOverview ? 'is-clamped' : ''}" data-nd="synopsis">${escapeHtml(overview)}</p>
+									${isLongOverview ? '<button type="button" class="nd-readmore-btn" data-nd="readmore">READ MORE</button>' : ''}
+								` : ''}
+								${inlineCredits.length ? `
+									<div class="ndp-credits-inline">
+										${inlineCredits.map(r => `<span class="ndp-credit-item"><span class="ndp-credit-k">${r.key}</span><span class="ndp-credit-v">${r.val}</span></span>`).join('')}
+									</div>
+								` : ''}
+							</div>
+
+							${castCrewOrder.length ? `
+								<div class="ndp-col-cast">
+									<div class="ndp-cast-header">
+										<h2 class="nd-sec-label">${hasCrewInRow ? 'CAST &amp; CREW' : 'CAST'}</h2>
+										<div class="ndp-cast-right">
+											<span class="ndp-cast-readout" data-nd="cast-readout">${escapeHtml(initialCastReadout)}</span>
+											<div class="nd-cast-nav" data-nd="cast-nav">
+												<button type="button" class="nd-cast-arrow" data-nd="cast-prev" aria-label="Scroll Cast Left">
+													<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+												</button>
+												<button type="button" class="nd-cast-arrow" data-nd="cast-next" aria-label="Scroll Cast Right">
+													<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+												</button>
+											</div>
+										</div>
+									</div>
+									<div class="nd-cast-row" data-nd="cast-row"></div>
+								</div>
+							` : ''}
+						</div>
+
+						<div class="nd-section" data-nd="seasons-section" style="display:none">
+							<h2 class="nd-sec-label">${isSeason ? 'EPISODES' : 'SEASONS &amp; EPISODES'}</h2>
+							${isSeries ? '<div class="nd-season-tabs" data-nd="season-tabs"></div>' : ''}
+							<div class="nd-episodes-grid" data-nd="episodes-grid"></div>
+						</div>
+
+						<div class="nd-section" data-nd="extras-section" style="display:none">
+							<h2 class="nd-sec-label">SPECIAL FEATURES</h2>
+							<div class="nd-rail" data-nd="extras-rail"></div>
+						</div>
+
+						<div class="nd-section" data-nd="similar-section" style="display:none">
+							<h2 class="nd-sec-label">MORE LIKE THIS</h2>
+							<div class="nd-rail" data-nd="similar-rail"></div>
+						</div>
+					</div>
+				</div>
+			`;
+
+			const posterImg = root.querySelector('[data-nd="poster-img"]');
+			if (posterImg) {
+				posterImg.onerror = () => {
+					posterImg.onerror = null;
+					posterImg.src = backdropUrl;
+				};
+			}
+
+			// Resolve exact parent library name (e.g. MOVIES, ARABIC MOVIES, SHOWS) asynchronously
+			const libNameEl = root.querySelector('[data-nd="poster-lib-name"]');
+			if (libNameEl && token && userId) {
+				const ancestorTargetId = (isSeason || isEpisode) && item.SeriesId ? item.SeriesId : item.Id;
+				fetch(`${base}/Items/${encodeURIComponent(ancestorTargetId)}/Ancestors?UserId=${encodeURIComponent(userId)}`, { headers })
+					.then(r => (r.ok ? r.json() : null))
+					.then(ancestors => {
+						if (!Array.isArray(ancestors) || !libNameEl.isConnected || seq !== detailsRenderSeq) return;
+						const libFolder = ancestors.find(a => a && (a.Type === 'CollectionFolder' || a.Type === 'UserView'))
+							|| ancestors.find(a => a && a.Type === 'Folder' && a.Name && a.CollectionType);
+						const resolvedName = String(libFolder?.Name || '').trim();
+						if (resolvedName) {
+							libNameEl.textContent = resolvedName;
+							if (/[^\u0000-\u024F\u2000-\u206F]/.test(resolvedName)) {
+								libNameEl.classList.add('is-nonlatin');
+							}
+						}
+					})
+					.catch(() => { });
+			}
+		} else {
+			root.innerHTML = `
 			<div class="nd-hero-stage" data-nd="hero-stage">
 				<img class="nd-backdrop-img" src="${backdropUrl}" alt="${escapeHtml(item.Name || '')}" />
 				<div class="nd-hero-fade"></div>
@@ -3648,7 +4021,7 @@
 				<div class="nd-actions-row">
 					<button type="button" class="nd-btn-primary" data-nd="btn-play">
 						<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.5"/><circle cx="4" cy="7.6" r="1.5"/><circle cx="4" cy="12.3" r="1.5"/><circle cx="4" cy="17" r="1.5"/><circle cx="8.5" cy="5.3" r="1.5"/><circle cx="8.5" cy="10" r="1.5"/><circle cx="8.5" cy="14.6" r="1.5"/><circle cx="13" cy="7.6" r="1.5"/><circle cx="13" cy="12.3" r="1.5"/><circle cx="17.2" cy="10" r="1.5"/></svg>
-						<span>${escapeHtml(playBtnLabel)}</span>
+						<span data-nd="btn-play-label">${escapeHtml(playBtnLabel)}</span>
 						<span class="nd-btn-dot" aria-hidden="true"></span>
 					</button>
 					${isResumable ? `
@@ -3728,6 +4101,7 @@
 				</div>
 			</div>
 		`;
+		}
 
 		// Logo error fallback -> bold text title
 		const logoEl = root.querySelector('[data-nd="logo"]');
@@ -3759,7 +4133,9 @@
 
 		// Render Specs + Track Selectors (Version / Audio / Subtitles)
 		const specBar = root.querySelector('[data-nd="spec-track-bar"]');
+		const posterTopSpecs = root.querySelector('[data-nd="poster-top-specs"]');
 		function renderSpecAndTrackBar() {
+			if (posterTopSpecs) posterTopSpecs.innerHTML = '';
 			if (!specBar) return;
 			specBar.innerHTML = '';
 			const src = mediaSources[selectedSourceIdx];
@@ -3770,37 +4146,49 @@
 			specBar.style.display = 'flex';
 
 			const chips = extractMediaSpecs(src);
-			chips.forEach(c => {
-				const span = document.createElement('span');
-				span.className = c.hi ? 'nd-spec-chip is-highlight' : 'nd-spec-chip';
-				span.textContent = c.text;
-				specBar.appendChild(span);
-			});
+			if (isPosterLayout) {
+				if (posterTopSpecs && chips.length) {
+					posterTopSpecs.innerHTML = chips
+						.map(c => `<span class="ndp-spec-item${c.hi ? ' is-hi' : ''}">${escapeHtml(c.text)}</span>`)
+						.join('<span class="ndp-spec-sep">&middot;</span>');
+				}
+			} else {
+				chips.forEach(c => {
+					const span = document.createElement('span');
+					span.className = c.hi ? 'nd-spec-chip is-highlight' : 'nd-spec-chip';
+					span.textContent = c.text;
+					specBar.appendChild(span);
+				});
+			}
+
+			const ddVariant = isPosterLayout ? 'inline' : 'chip';
 
 			// Source / Version dropdown (when multiple versions exist)
 			if (mediaSources.length > 1) {
-				const wrap = document.createElement('label');
-				wrap.className = 'nd-track-select-wrap';
-				wrap.innerHTML = '<span class="nd-track-label">VER</span>';
-				const sel = document.createElement('select');
-				sel.className = 'nd-track-select';
-				mediaSources.forEach((ms, idx) => {
-					const opt = document.createElement('option');
-					opt.value = String(idx);
-					opt.textContent = ms.Name || `Version ${idx + 1}`;
-					if (idx === selectedSourceIdx) opt.selected = true;
-					sel.appendChild(opt);
+				const verOptions = mediaSources.map((ms, idx) => {
+					const specs = extractMediaSpecs(ms).map(s => s.text).join(' · ');
+					return {
+						value: String(idx),
+						label: ms.Name || `Version ${idx + 1}`,
+						shortLabel: ms.Name || `V${idx + 1}`,
+						sub: specs
+					};
 				});
-				sel.addEventListener('change', () => {
-					selectedSourceIdx = Number(sel.value) || 0;
-					const nextSrc = mediaSources[selectedSourceIdx];
-					initDefaultsForSource(nextSrc);
-					syncNativeTrackSelect(pageEl, '#selectSource, .selectSource', nextSrc?.Id);
-					renderSpecAndTrackBar();
-				});
-				wrap.appendChild(sel);
-				wrap.insertAdjacentHTML('beforeend', '<span class="nd-track-caret">&#9662;</span>');
-				specBar.appendChild(wrap);
+				specBar.appendChild(createNothingDropdown({
+					prefix: 'VER:',
+					headerTitle: 'MEDIA VERSIONS',
+					countUnit: 'VERSIONS',
+					options: verOptions,
+					selectedValue: String(selectedSourceIdx),
+					variant: ddVariant,
+					onSelect: (val) => {
+						selectedSourceIdx = Number(val) || 0;
+						const nextSrc = mediaSources[selectedSourceIdx];
+						initDefaultsForSource(nextSrc);
+						syncNativeTrackSelect(pageEl, '#selectSource, .selectSource', nextSrc?.Id);
+						renderSpecAndTrackBar();
+					}
+				}));
 			}
 
 			const streams = Array.isArray(src.MediaStreams) ? src.MediaStreams : [];
@@ -3808,53 +4196,76 @@
 			const subStreams = streams.filter(s => s.Type === 'Subtitle');
 
 			if (audioStreams.length) {
-				const wrap = document.createElement('label');
-				wrap.className = 'nd-track-select-wrap';
-				wrap.innerHTML = '<span class="nd-track-label">AUDIO</span>';
-				const sel = document.createElement('select');
-				sel.className = 'nd-track-select';
-				audioStreams.forEach(st => {
-					const opt = document.createElement('option');
-					opt.value = String(st.Index);
-					opt.textContent = st.DisplayTitle || `${(st.Language || 'UND').toUpperCase()} ${(st.Codec || '').toUpperCase()}`;
-					if (st.Index === selectedAudioIdx) opt.selected = true;
-					sel.appendChild(opt);
+				const audioOptions = audioStreams.map(st => {
+					const lang = st.DisplayLanguage || (st.Language ? st.Language.toUpperCase() : '') || 'Default';
+					const codec = String(st.Codec || '').toUpperCase();
+					const layout = st.ChannelLayout || (st.Channels === 8 ? '7.1' : st.Channels === 6 ? '5.1' : st.Channels === 2 ? 'Stereo' : '');
+					const subParts = [];
+					if (codec) subParts.push(codec);
+					if (layout) subParts.push(String(layout).toUpperCase());
+					if (st.BitRate) subParts.push(`${Math.round(st.BitRate / 1000)} KBPS`);
+					if (st.IsDefault) subParts.push('DEFAULT');
+					const disp = st.DisplayTitle || `${lang}${codec ? ' - ' + codec : ''}`;
+					return {
+						value: String(st.Index),
+						label: disp,
+						shortLabel: disp,
+						sub: subParts.join(' · ')
+					};
 				});
-				sel.addEventListener('change', () => {
-					selectedAudioIdx = Number(sel.value);
-					syncNativeTrackSelect(pageEl, '#selectAudio, .selectAudio', selectedAudioIdx);
-				});
-				wrap.appendChild(sel);
-				wrap.insertAdjacentHTML('beforeend', '<span class="nd-track-caret">&#9662;</span>');
-				specBar.appendChild(wrap);
+				specBar.appendChild(createNothingDropdown({
+					prefix: 'AUDIO:',
+					headerTitle: 'AUDIO TRACKS',
+					countUnit: 'TRACKS',
+					options: audioOptions,
+					selectedValue: String(selectedAudioIdx),
+					variant: ddVariant,
+					onSelect: (val) => {
+						selectedAudioIdx = Number(val);
+						syncNativeTrackSelect(pageEl, '#selectAudio, .selectAudio', selectedAudioIdx);
+					}
+				}));
 			}
 
 			if (subStreams.length) {
-				const wrap = document.createElement('label');
-				wrap.className = 'nd-track-select-wrap';
-				wrap.innerHTML = '<span class="nd-track-label">SUB</span>';
-				const sel = document.createElement('select');
-				sel.className = 'nd-track-select';
-				const offOpt = document.createElement('option');
-				offOpt.value = '-1';
-				offOpt.textContent = 'OFF';
-				if (selectedSubIdx === -1) offOpt.selected = true;
-				sel.appendChild(offOpt);
-				subStreams.forEach(st => {
-					const opt = document.createElement('option');
-					opt.value = String(st.Index);
-					opt.textContent = st.DisplayTitle || `${(st.Language || 'SUB').toUpperCase()}`;
-					if (st.Index === selectedSubIdx) opt.selected = true;
-					sel.appendChild(opt);
-				});
-				sel.addEventListener('change', () => {
-					selectedSubIdx = Number(sel.value);
-					userChangedSub = true;
-					syncNativeTrackSelect(pageEl, '#selectSubtitle, .selectSubtitle', selectedSubIdx);
-				});
-				wrap.appendChild(sel);
-				wrap.insertAdjacentHTML('beforeend', '<span class="nd-track-caret">&#9662;</span>');
-				specBar.appendChild(wrap);
+				const subOptions = [{
+					value: '-1',
+					label: 'Off',
+					shortLabel: 'Off',
+					sub: 'NO SUBTITLES'
+				}].concat(subStreams.map(st => {
+					const lang = st.DisplayLanguage || (st.Language ? st.Language.toUpperCase() : 'Subtitle');
+					const codec = String(st.Codec || '').toUpperCase();
+					const subParts = [];
+					if (codec) subParts.push(codec);
+					if (st.IsExternal) subParts.push('EXTERNAL');
+					if (st.IsForced) subParts.push('FORCED');
+					if (st.IsDefault) subParts.push('DEFAULT');
+					const disp = st.DisplayTitle || lang;
+					return {
+						value: String(st.Index),
+						label: disp,
+						shortLabel: disp,
+						sub: subParts.join(' · ')
+					};
+				}));
+				specBar.appendChild(createNothingDropdown({
+					prefix: 'SUB:',
+					headerTitle: 'SUBTITLES',
+					countUnit: 'TRACKS',
+					options: subOptions,
+					selectedValue: String(selectedSubIdx),
+					variant: ddVariant,
+					onSelect: (val) => {
+						selectedSubIdx = Number(val);
+						userChangedSub = true;
+						syncNativeTrackSelect(pageEl, '#selectSubtitle, .selectSubtitle', selectedSubIdx);
+					}
+				}));
+			}
+
+			if (isPosterLayout && !specBar.children.length) {
+				specBar.style.display = 'none';
 			}
 		}
 		renderSpecAndTrackBar();
@@ -3950,13 +4361,14 @@
 
 		// Populate Circular Monochrome-to-Color Cast & Crew Portraits (Director, Writer, Cast)
 		const castRow = root.querySelector('[data-nd="cast-row"]');
+		const castReadoutEl = root.querySelector('[data-nd="cast-readout"]');
 		if (castRow) {
 			attachHorizontalSwipeGuard(castRow);
-			castCrewOrder.forEach(entry => {
+			castCrewOrder.forEach((entry, idx) => {
 				const person = entry.person;
 				const card = document.createElement('button');
 				card.type = 'button';
-				card.className = 'nd-cast-card';
+				card.className = isPosterLayout && idx === 0 ? 'nd-cast-card is-selected' : 'nd-cast-card';
 				const imgUrl = person.PrimaryImageTag
 					? `${base}/Items/${person.Id}/Images/Primary?quality=82&fillWidth=220&tag=${person.PrimaryImageTag}${tok}`
 					: '';
@@ -3964,18 +4376,34 @@
 				const roleText = entry.isCrew
 					? entry.crewRoles.join(' · ')
 					: (entry.actorRole || '');
-				card.innerHTML = `
-					<div class="nd-cast-avatar">
-						${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(person.Name || '')}" loading="lazy" />` : `<div class="nd-cast-initials">${escapeHtml(initials)}</div>`}
-					</div>
-					<span class="nd-cast-name">${escapeHtml(person.Name || '')}</span>
-					${roleText ? `<span class="nd-cast-role${entry.isCrew ? ' is-crew' : ''}">${escapeHtml(roleText)}</span>` : ''}
-				`;
+				card.innerHTML = isPosterLayout
+					? `
+						<div class="nd-cast-avatar">
+							${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(person.Name || '')}" loading="lazy" />` : `<div class="nd-cast-initials">${escapeHtml(initials)}</div>`}
+						</div>
+						<span class="nd-cast-name">${escapeHtml(person.Name || '')}</span>
+					`
+					: `
+						<div class="nd-cast-avatar">
+							${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(person.Name || '')}" loading="lazy" />` : `<div class="nd-cast-initials">${escapeHtml(initials)}</div>`}
+						</div>
+						<span class="nd-cast-name">${escapeHtml(person.Name || '')}</span>
+						${roleText ? `<span class="nd-cast-role${entry.isCrew ? ' is-crew' : ''}">${escapeHtml(roleText)}</span>` : ''}
+					`;
 				const img = card.querySelector('img');
 				if (img) {
 					img.onerror = () => {
 						img.replaceWith(Object.assign(document.createElement('div'), { className: 'nd-cast-initials', textContent: initials }));
 					};
+				}
+				if (isPosterLayout && castReadoutEl) {
+					const updateCastReadout = () => {
+						castReadoutEl.textContent = roleText ? `${person.Name} — ${roleText}` : (person.Name || '');
+						castRow.querySelectorAll('.nd-cast-card.is-selected').forEach(el => el.classList.remove('is-selected'));
+						card.classList.add('is-selected');
+					};
+					card.addEventListener('mouseenter', updateCastReadout);
+					card.addEventListener('focus', updateCastReadout);
 				}
 				if (person.Id) {
 					card.addEventListener('click', () => navigateTo(`/details?id=${person.Id}`));
@@ -4043,6 +4471,7 @@
 		pageEl.querySelectorAll('.nothing-details-root').forEach(el => el.remove());
 		pageEl.classList.add('nothing-details-active');
 		pageEl.setAttribute('data-nothing-detail-id', itemId);
+		pageEl.setAttribute('data-nothing-detail-style', detailsStyle);
 		pageEl.insertBefore(root, pageEl.firstChild);
 
 		// Start silent ambient Hero Theme Video (plays once then fades back to daily backdrop)
@@ -4084,7 +4513,7 @@
 				if (nextUpItem.ParentIndexNumber != null && nextUpItem.IndexNumber != null) {
 					const code = `S${String(nextUpItem.ParentIndexNumber).padStart(2, '0')} E${String(nextUpItem.IndexNumber).padStart(2, '0')}`;
 					const nextLabel = (epPct > 1 && epPct < 98) ? `RESUME ${code}` : `PLAY ${code}`;
-					const playSpan = root.querySelector('[data-nd="btn-play"] span');
+					const playSpan = root.querySelector('[data-nd="btn-play-label"]') || root.querySelector('[data-nd="btn-play"] span');
 					if (playSpan) playSpan.textContent = nextLabel;
 				}
 			}
@@ -6488,6 +6917,792 @@
 	}
 
 	/* ======================================================================
+	 * 2-SECOND HOVER CARD MORPH (PORTRAIT 2:3 -> WIDE 16:9 TRAILER PREVIEW)
+	 * ====================================================================== */
+	const nothingCardTrailerCache = new Map();
+	let hoveredNothingCardEl = null;
+	let activeNothingExpandedCardEl = null;
+	let nothingHoverLoaderCardEl = null;
+	let nothingHoverPrefetchTimer = null;
+	let nothingHoverExpandTimer = null;
+	let nothingCardTrailerMuted = true;
+
+	function lruSetHoverMap(map, key, val, max = 100) {
+		if (map.has(key)) map.delete(key);
+		map.set(key, val);
+		if (map.size > max) {
+			const firstKey = map.keys().next().value;
+			if (firstKey !== undefined) map.delete(firstKey);
+		}
+	}
+
+	async function fetchHoverWithTimeout(url, options = {}, timeoutMs = 3500) {
+		if (typeof AbortController === 'undefined') {
+			return fetch(url, options);
+		}
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), timeoutMs);
+		try {
+			return await fetch(url, { ...options, signal: controller.signal });
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	function extractNothingCardItemId(card) {
+		if (!card) return null;
+		const directId = card.getAttribute('data-id') || card.getAttribute('data-itemid');
+		if (directId && /^[0-9a-fA-F]{32}$/.test(directId)) return directId;
+
+		const childWithId = card.querySelector('[data-id], [data-itemid]');
+		if (childWithId) {
+			const cid = childWithId.getAttribute('data-id') || childWithId.getAttribute('data-itemid');
+			if (cid && /^[0-9a-fA-F]{32}$/.test(cid)) return cid;
+		}
+
+		const imgContainer = card.querySelector('.cardImageContainer, img');
+		if (imgContainer) {
+			const bg = imgContainer.style?.backgroundImage || imgContainer.getAttribute('src') || '';
+			const m = bg.match(/\/Items\/([0-9a-fA-F]{32})\/Images\//i);
+			if (m && m[1]) return m[1];
+		}
+		return null;
+	}
+
+	function isEligibleNothingHoverCard(card) {
+		if (!card || !card.isConnected) return false;
+		if (card.closest('#castContent, #guestCastContent, .person-custom-wrapper, .movie-custom-wrapper, .series-custom-wrapper, .season-custom-wrapper, .episode-custom-wrapper, .nothing-details-root, #nothing-spotlight-root, #nova-nothing-mymedia, #loginPage')) {
+			return false;
+		}
+		const itemType = (card.getAttribute('data-type') || '').toLowerCase();
+		if (
+			itemType === 'person' ||
+			itemType === 'collectionfolder' ||
+			itemType === 'userview' ||
+			itemType === 'folder' ||
+			itemType === 'musicalbum' ||
+			itemType === 'musicartist' ||
+			itemType === 'audio' ||
+			itemType === 'photo'
+		) {
+			return false;
+		}
+		const isNonPortraitClass = card.classList.contains('backdropCard') ||
+			card.classList.contains('overflowBackdropCard') ||
+			card.classList.contains('squareCard') ||
+			card.classList.contains('overflowSquareCard');
+		if (isNonPortraitClass) return false;
+		const isPortraitClass = card.classList.contains('portraitCard') || card.classList.contains('overflowPortraitCard');
+		const scalable = card.querySelector('.cardScalable');
+		if (!scalable) return false;
+		if (!isPortraitClass) {
+			if (scalable.offsetWidth < 60 || scalable.offsetHeight < 80) return false;
+			if (!(scalable.offsetHeight > scalable.offsetWidth * 1.12)) return false;
+		}
+		return Boolean(extractNothingCardItemId(card));
+	}
+
+	function removeNothingHoverCardLoader(card = null) {
+		const target = card || nothingHoverLoaderCardEl;
+		if (target) {
+			target.classList.remove('nothing-card-hover-loading');
+			const existing = target.querySelector('.nothing-card-hover-loader');
+			if (existing) existing.remove();
+			if (nothingHoverLoaderCardEl === target) nothingHoverLoaderCardEl = null;
+		}
+		if (!card && nothingHoverLoaderCardEl) {
+			nothingHoverLoaderCardEl.classList.remove('nothing-card-hover-loading');
+			const existing = nothingHoverLoaderCardEl.querySelector('.nothing-card-hover-loader');
+			if (existing) existing.remove();
+			nothingHoverLoaderCardEl = null;
+		}
+	}
+
+	function showNothingHoverCardLoader(card) {
+		removeNothingHoverCardLoader();
+		if (!card || !card.isConnected || activeNothingExpandedCardEl === card) return;
+		const scalable = card.querySelector('.cardScalable');
+		if (!scalable) return;
+
+		const old = scalable.querySelector('.nothing-card-hover-loader');
+		if (old) old.remove();
+
+		const loader = document.createElement('div');
+		loader.className = 'nothing-card-hover-loader';
+		loader.setAttribute('data-nothing-node', '1');
+		loader.setAttribute('aria-hidden', 'true');
+		loader.innerHTML = `
+			<svg class="nothing-card-loader-svg" viewBox="0 0 28 28">
+				<circle class="nothing-card-loader-track" cx="14" cy="14" r="11"></circle>
+				<circle class="nothing-card-loader-ring" cx="14" cy="14" r="11"></circle>
+			</svg>
+			<svg class="nothing-card-loader-play" viewBox="0 0 24 24" fill="currentColor">
+				<path d="M9 7.5v9l7.5-4.5z"></path>
+			</svg>
+		`;
+		scalable.appendChild(loader);
+		card.classList.add('nothing-card-hover-loading');
+		nothingHoverLoaderCardEl = card;
+	}
+
+	async function fetchNothingHoverItemDetails(itemId) {
+		if (!itemId) return null;
+		const { token, userId } = getAuth();
+		const cacheKey = `${userId || ''}:${itemId}`;
+		const cached = detailItemCache.get(cacheKey);
+		if (cached && cached.val) return cached.val;
+
+		const base = getBaseUrl();
+		const headers = { ...authHeaders(token), 'Accept': 'application/json' };
+		let item = null;
+
+		try {
+			const api = window.ApiClient;
+			if (api && typeof api.getItem === 'function' && userId) {
+				item = await api.getItem(userId, itemId);
+			}
+		} catch (e) { }
+
+		if (!item && token && userId) {
+			try {
+				const res = await fetchHoverWithTimeout(
+					`${base}/Users/${encodeURIComponent(userId)}/Items/${encodeURIComponent(itemId)}`,
+					{ headers },
+					3500
+				);
+				if (res.ok) item = await res.json();
+			} catch (e) { }
+		}
+
+		if (item && userId) {
+			if (detailItemCache.size >= 60) {
+				const oldestKey = detailItemCache.keys().next().value;
+				if (oldestKey !== undefined) detailItemCache.delete(oldestKey);
+			}
+			detailItemCache.set(cacheKey, { val: item, ts: Date.now() });
+		}
+		return item;
+	}
+
+	async function resolveNothingCardTrailerData(itemId) {
+		if (!itemId) return null;
+		if (nothingCardTrailerCache.has(itemId)) {
+			return nothingCardTrailerCache.get(itemId);
+		}
+
+		const pendingPromise = (async () => {
+			const { token, userId } = getAuth();
+			const base = getBaseUrl();
+			const headers = { ...authHeaders(token), 'Accept': 'application/json' };
+			const tokenParam = token ? `&api_key=${encodeURIComponent(token)}` : '';
+
+			const item = await fetchNothingHoverItemDetails(itemId);
+
+			// 1. Backdrop & Logo URLs
+			const primaryFallbackUrl = `${base}/Items/${encodeURIComponent(itemId)}/Images/Primary?fillWidth=720&quality=80${tokenParam}`;
+			let backdropUrl = primaryFallbackUrl;
+			if (item) {
+				if (item.BackdropImageTags && item.BackdropImageTags.length > 0) {
+					backdropUrl = `${base}/Items/${encodeURIComponent(itemId)}/Images/Backdrop/0?fillWidth=720&quality=80&tag=${item.BackdropImageTags[0]}${tokenParam}`;
+				} else if (item.ParentBackdropImageTags && item.ParentBackdropImageTags.length > 0) {
+					const parentBId = item.ParentBackdropItemId || item.SeriesId || itemId;
+					backdropUrl = `${base}/Items/${encodeURIComponent(parentBId)}/Images/Backdrop/0?fillWidth=720&quality=80&tag=${item.ParentBackdropImageTags[0]}${tokenParam}`;
+				}
+			}
+
+			let logoUrl = null;
+			if (item?.ImageTags?.Logo) {
+				logoUrl = `${base}/Items/${encodeURIComponent(itemId)}/Images/Logo?fillWidth=300&quality=85&tag=${item.ImageTags.Logo}${tokenParam}`;
+			} else if (item?.ParentLogoImageTag) {
+				const parentLId = item.ParentLogoItemId || item.SeriesId || itemId;
+				logoUrl = `${base}/Items/${encodeURIComponent(parentLId)}/Images/Logo?fillWidth=300&quality=85&tag=${item.ParentLogoImageTag}${tokenParam}`;
+			}
+
+			// Preload backdrop & logo into RAM before the 2s mark
+			let resolvedBackdropUrl = backdropUrl;
+			let resultObj = null;
+			const preImg = new Image();
+			preImg.onerror = () => {
+				resolvedBackdropUrl = primaryFallbackUrl;
+				if (resultObj) resultObj.backdropUrl = primaryFallbackUrl;
+			};
+			preImg.src = backdropUrl;
+			if (logoUrl) {
+				const preLogo = new Image();
+				preLogo.src = logoUrl;
+			}
+
+			// 2. Local Trailers first
+			let streamUrl = null;
+			let localTrailerItem = null;
+			if (token && userId && ND_CAN_H264 && (!item || item.LocalTrailerCount === undefined || item.LocalTrailerCount > 0)) {
+				try {
+					const localRes = await fetchHoverWithTimeout(
+						`${base}/Users/${encodeURIComponent(userId)}/Items/${encodeURIComponent(itemId)}/LocalTrailers`,
+						{ headers },
+						3000
+					);
+					if (localRes.ok) {
+						const localTrailers = await localRes.json();
+						if (Array.isArray(localTrailers) && localTrailers.length > 0 && localTrailers[0].Id) {
+							localTrailerItem = localTrailers[0];
+							streamUrl = buildThemeVideoUrl(localTrailerItem, base, token, false);
+						}
+					}
+				} catch (e) { }
+			}
+
+			// 3. Extract YouTube ID from RemoteTrailers
+			let youtubeId = '';
+			if (!streamUrl && item?.RemoteTrailers && item.RemoteTrailers.length > 0) {
+				const rUrl = item.RemoteTrailers[0].Url || '';
+				const ytMatch = rUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/i);
+				if (ytMatch && ytMatch[1]) {
+					youtubeId = sanitizeYoutubeId(ytMatch[1]);
+				}
+			}
+
+			// 4. Fallback: server-side cached TMDB trailer proxy (if enabled)
+			if (!streamUrl && !youtubeId && item && token && getNovaCfg().enableExternalMetadataProxy === true) {
+				const tmdbId = item.ProviderIds?.Tmdb || item.ProviderIds?.tmdb || item.ProviderIds?.TMDB;
+				if (tmdbId) {
+					const mediaType = item.Type === 'Series' ? 'tv' : 'movie';
+					try {
+						const res = await fetchHoverWithTimeout(
+							`${base}/NovaUI/api/tmdb-videos?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}`,
+							{ headers },
+							3500
+						);
+						if (res.ok) {
+							const data = await res.json();
+							if (data?.youtubeId) {
+								youtubeId = sanitizeYoutubeId(data.youtubeId);
+							}
+						}
+					} catch (e) { }
+				}
+			}
+
+			resultObj = {
+				itemId,
+				item,
+				name: item?.Name || '',
+				backdropUrl: resolvedBackdropUrl,
+				logoUrl,
+				streamUrl,
+				localTrailerItem,
+				youtubeId
+			};
+			lruSetHoverMap(nothingCardTrailerCache, itemId, resultObj, 100);
+			return resultObj;
+		})();
+
+		lruSetHoverMap(nothingCardTrailerCache, itemId, pendingPromise, 100);
+		return pendingPromise;
+	}
+
+	function destroyNothingCardTrailerMedia(card) {
+		if (!card) return;
+		const stage = card.querySelector('.nothing-card-trailer-stage');
+		if (!stage) return;
+
+		const video = stage.querySelector('video');
+		if (video) {
+			try {
+				video.pause();
+				video.removeAttribute('src');
+				video.load();
+				video.remove();
+			} catch (e) { }
+		}
+
+		const iframe = stage.querySelector('iframe');
+		if (iframe) {
+			try {
+				iframe.remove();
+			} catch (e) { }
+		}
+	}
+
+	function collapseNothingExpandedCard(card, immediate = false) {
+		if (!card) return;
+		removeNothingHoverCardLoader(card);
+		if (activeNothingExpandedCardEl === card) {
+			activeNothingExpandedCardEl = null;
+			document.body?.classList.remove('nothing-has-expanded-card');
+		}
+		if (card._nothingCollapseCleanupTimer) {
+			clearTimeout(card._nothingCollapseCleanupTimer);
+			card._nothingCollapseCleanupTimer = null;
+		}
+
+		destroyNothingCardTrailerMedia(card);
+
+		const scalable = card.querySelector('.cardScalable');
+		const cardBox = card.querySelector('.cardBox');
+		const geom = card._nothingMorphGeom;
+
+		card.classList.remove('nothing-card-expanded');
+
+		const resetCardDom = () => {
+			card.classList.remove('nothing-card-morph-active', 'nothing-card-grid-morph');
+			card.style.width = '';
+			card.style.height = '';
+			card.style.marginLeft = '';
+			card.style.marginRight = '';
+			if (cardBox) {
+				cardBox.style.width = '';
+				cardBox.style.left = '';
+				cardBox.style.top = '';
+				cardBox.style.removeProperty('--nothing-morph-tx');
+			}
+			if (scalable) {
+				scalable.style.width = '';
+				scalable.style.height = '';
+				scalable.style.removeProperty('--nothing-morph-tx');
+			}
+			const stage = card.querySelector('.nothing-card-trailer-stage');
+			if (stage) stage.remove();
+			delete card._nothingMorphGeom;
+		};
+
+		if (immediate) {
+			resetCardDom();
+			return;
+		}
+
+		if (geom && scalable) {
+			if (!geom.isGridWrap) {
+				card.style.width = `${geom.portraitCardWidth}px`;
+				card.style.marginLeft = '0px';
+				card.style.marginRight = '0px';
+			}
+			if (cardBox) {
+				cardBox.style.width = `${geom.portraitScalableWidth}px`;
+				cardBox.style.setProperty('--nothing-morph-tx', '0px');
+			}
+			scalable.style.width = `${geom.portraitScalableWidth}px`;
+			scalable.style.setProperty('--nothing-morph-tx', '0px');
+		}
+
+		card._nothingCollapseCleanupTimer = setTimeout(() => {
+			card._nothingCollapseCleanupTimer = null;
+			if (card.classList.contains('nothing-card-expanded')) return;
+			resetCardDom();
+		}, 540);
+	}
+
+	function setNothingCardTrailerMuteState(stage, muted) {
+		nothingCardTrailerMuted = muted;
+		const muteBtn = stage.querySelector('.nothing-card-trailer-mute-btn');
+		if (muteBtn) {
+			muteBtn.innerHTML = muted
+				? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`
+				: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+			muteBtn.title = muted ? 'Unmute Trailer' : 'Mute Trailer';
+		}
+
+		const video = stage.querySelector('video');
+		if (video) {
+			video.muted = muted;
+		}
+
+		const iframe = stage.querySelector('iframe');
+		if (iframe && iframe.contentWindow) {
+			try {
+				const func = muted ? 'mute' : 'unMute';
+				iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+				if (!muted) {
+					iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
+				}
+			} catch (e) { }
+		}
+	}
+
+	function clearNothingHoverCardTimers() {
+		if (nothingHoverPrefetchTimer) {
+			clearTimeout(nothingHoverPrefetchTimer);
+			nothingHoverPrefetchTimer = null;
+		}
+		if (nothingHoverExpandTimer) {
+			clearTimeout(nothingHoverExpandTimer);
+			nothingHoverExpandTimer = null;
+		}
+		removeNothingHoverCardLoader();
+	}
+
+	function resetNothingHoverTrailers(immediate = false) {
+		clearNothingHoverCardTimers();
+		hoveredNothingCardEl = null;
+		if (activeNothingExpandedCardEl) {
+			collapseNothingExpandedCard(activeNothingExpandedCardEl, immediate);
+		}
+	}
+
+	async function expandNothingCardWithTrailer(card, itemId) {
+		removeNothingHoverCardLoader(card);
+		if (!isMounted || !isNothingActive() || getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
+		if (!card || !card.isConnected || hoveredNothingCardEl !== card || document.hidden) return;
+		if (
+			document.body?.classList.contains('abyss-video-playing') ||
+			document.body?.classList.contains('is-video-playing') ||
+			document.querySelector('#videoOsdPage:not(.hide), .nothing-trailer-overlay')
+		) return;
+
+		if (activeNothingExpandedCardEl && activeNothingExpandedCardEl !== card) {
+			collapseNothingExpandedCard(activeNothingExpandedCardEl);
+		}
+
+		const scalable = card.querySelector('.cardScalable');
+		const cardBox = card.querySelector('.cardBox');
+		if (!scalable) return;
+
+		if (card._nothingCollapseCleanupTimer) {
+			clearTimeout(card._nothingCollapseCleanupTimer);
+			card._nothingCollapseCleanupTimer = null;
+		}
+
+		const container = card.closest('.itemsContainer');
+		const containerStyle = container ? window.getComputedStyle(container) : null;
+		const isRtl = (containerStyle ? containerStyle.direction : window.getComputedStyle(card).direction) === 'rtl';
+		const isGridWrap = Boolean(
+			container && (
+				container.classList.contains('vertical-wrap') ||
+				(containerStyle && (
+					containerStyle.flexWrap === 'wrap' ||
+					containerStyle.flexWrap === 'wrap-reverse' ||
+					containerStyle.display.includes('grid')
+				))
+			)
+		);
+
+		const cardRect = card.getBoundingClientRect();
+		const boxRect = cardBox ? cardBox.getBoundingClientRect() : null;
+		const geom = card._nothingMorphGeom || {
+			portraitCardWidth: card.offsetWidth,
+			portraitCardHeight: cardRect.height,
+			portraitScalableWidth: scalable.offsetWidth,
+			portraitScalableHeight: scalable.offsetHeight,
+			boxOffsetLeft: boxRect ? (boxRect.left - cardRect.left) : 0,
+			boxOffsetTop: boxRect ? (boxRect.top - cardRect.top) : 0,
+			isGridWrap,
+			isRtl
+		};
+		card._nothingMorphGeom = geom;
+
+		const marginH = Math.max(0, geom.portraitCardWidth - geom.portraitScalableWidth);
+		const targetScalableWidth = Math.min(
+			Math.round(geom.portraitScalableHeight * (16 / 9)),
+			Math.round(window.innerWidth * 0.72)
+		);
+		const targetCardWidth = targetScalableWidth + marginH;
+		const deltaWidth = Math.max(0, targetScalableWidth - geom.portraitScalableWidth);
+
+		const rect = scalable.getBoundingClientRect();
+		const viewportW = window.innerWidth;
+
+		card.classList.add('nothing-card-morph-active');
+		if (geom.isGridWrap) {
+			card.classList.add('nothing-card-grid-morph');
+			card.style.height = `${geom.portraitCardHeight}px`;
+			if (cardBox) {
+				cardBox.style.left = `${geom.boxOffsetLeft}px`;
+				cardBox.style.top = `${geom.boxOffsetTop}px`;
+				cardBox.style.width = `${geom.portraitScalableWidth}px`;
+				cardBox.style.setProperty('--nothing-morph-tx', '0px');
+			}
+		} else {
+			card.style.width = `${geom.portraitCardWidth}px`;
+			card.style.marginLeft = '0px';
+			card.style.marginRight = '0px';
+			if (cardBox) {
+				cardBox.style.width = `${geom.portraitScalableWidth}px`;
+				cardBox.style.setProperty('--nothing-morph-tx', '0px');
+			}
+		}
+		scalable.style.width = `${geom.portraitScalableWidth}px`;
+		scalable.style.height = `${geom.portraitScalableHeight}px`;
+		scalable.style.setProperty('--nothing-morph-tx', '0px');
+
+		const oldStage = scalable.querySelector('.nothing-card-trailer-stage');
+		if (oldStage) oldStage.remove();
+
+		const stage = document.createElement('div');
+		stage.className = 'nothing-card-trailer-stage';
+		stage.setAttribute('data-nothing-node', '1');
+		stage.innerHTML = `
+			<img class="nothing-card-trailer-backdrop" alt="" />
+			<div class="nothing-card-trailer-video-wrap"></div>
+			<div class="nothing-card-trailer-bar">
+				<div class="nothing-card-trailer-brand"></div>
+				<div class="nothing-card-trailer-actions">
+					<button type="button" class="nothing-card-trailer-btn is-play" title="Play">
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+					</button>
+					<button type="button" class="nothing-card-trailer-btn nothing-card-trailer-mute-btn" title="Unmute Trailer"></button>
+				</div>
+			</div>
+		`;
+		scalable.appendChild(stage);
+		setNothingCardTrailerMuteState(stage, nothingCardTrailerMuted);
+
+		const playQuickBtn = stage.querySelector('.nothing-card-trailer-btn.is-play');
+		if (playQuickBtn) {
+			playQuickBtn.addEventListener('click', async (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				collapseNothingExpandedCard(card, true);
+				const itemObj = await fetchNothingHoverItemDetails(itemId);
+				await triggerItemPlay(itemObj || itemId);
+			});
+		}
+
+		const muteBtn = stage.querySelector('.nothing-card-trailer-mute-btn');
+		if (muteBtn) {
+			muteBtn.addEventListener('click', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				setNothingCardTrailerMuteState(stage, !nothingCardTrailerMuted);
+			});
+		}
+
+		stage.addEventListener('click', (e) => {
+			if (e.target.closest('.nothing-card-trailer-actions')) return;
+			e.preventDefault();
+			e.stopPropagation();
+			collapseNothingExpandedCard(card, true);
+
+			const nativeLink = card.querySelector('.cardOverlayContainer[data-action="link"], .cardImageContainer.itemAction, a.itemAction[data-action="link"], .cardText-first a.itemAction');
+			if (nativeLink) {
+				nativeLink.click();
+				return;
+			}
+			navigateTo(`/details?id=${itemId}`);
+		});
+
+		void card.offsetWidth;
+
+		activeNothingExpandedCardEl = card;
+		document.body?.classList.add('nothing-has-expanded-card');
+
+		requestAnimationFrame(() => {
+			if (activeNothingExpandedCardEl !== card || !card.isConnected) return;
+			card.classList.add('nothing-card-expanded');
+			scalable.style.width = `${targetScalableWidth}px`;
+			if (cardBox) {
+				cardBox.style.width = `${targetScalableWidth}px`;
+			}
+
+			const rightSafeEdge = geom.isGridWrap ? (viewportW - 44) : (viewportW - 24);
+			const leftSafeEdge = geom.isGridWrap ? 44 : 24;
+
+			if (!geom.isGridWrap) {
+				card.style.width = `${targetCardWidth}px`;
+				if (geom.isRtl) {
+					const overflowLeft = Math.max(0, leftSafeEdge - (rect.right - targetScalableWidth));
+					const maxRightShift = Math.max(0, (viewportW - 24) - rect.right);
+					const clampedShift = Math.min(overflowLeft, maxRightShift, deltaWidth);
+					if (clampedShift > 0) {
+						card.style.marginRight = `-${Math.round(clampedShift)}px`;
+					}
+				} else {
+					const overflowRight = Math.max(0, (rect.left + targetScalableWidth) - rightSafeEdge);
+					const maxLeftShift = Math.max(0, rect.left - 24);
+					const clampedShift = Math.min(overflowRight, maxLeftShift, deltaWidth);
+					if (clampedShift > 0) {
+						card.style.marginLeft = `-${Math.round(clampedShift)}px`;
+					}
+				}
+			} else {
+				const overflowRight = Math.max(0, (rect.left + targetScalableWidth) - rightSafeEdge);
+				const maxLeftShift = Math.max(0, rect.left - leftSafeEdge);
+				const centeredShift = Math.round(deltaWidth / 2);
+				const gridShift = Math.min(deltaWidth, Math.max(overflowRight, Math.min(centeredShift, maxLeftShift)));
+				if (gridShift > 0) {
+					const shiftVal = `-${Math.round(gridShift)}px`;
+					if (cardBox) {
+						cardBox.style.setProperty('--nothing-morph-tx', shiftVal);
+					} else {
+						scalable.style.setProperty('--nothing-morph-tx', shiftVal);
+					}
+				}
+			}
+		});
+
+		const data = await resolveNothingCardTrailerData(itemId);
+		if (!data || activeNothingExpandedCardEl !== card || !stage.isConnected) return;
+
+		const backdropImg = stage.querySelector('.nothing-card-trailer-backdrop');
+		if (backdropImg && data.backdropUrl) {
+			backdropImg.src = data.backdropUrl;
+		}
+
+		const brandEl = stage.querySelector('.nothing-card-trailer-brand');
+		if (brandEl) {
+			if (data.logoUrl) {
+				brandEl.innerHTML = `<img class="nothing-card-trailer-logo" src="${escapeHtml(data.logoUrl)}" alt="${escapeHtml(data.name)}" />`;
+			} else {
+				brandEl.innerHTML = `<div class="nothing-card-trailer-title">${escapeHtml(data.name)}</div>`;
+			}
+		}
+
+		const videoWrap = stage.querySelector('.nothing-card-trailer-video-wrap');
+		if (!videoWrap) return;
+
+		if (data.streamUrl) {
+			const vid = document.createElement('video');
+			vid.className = 'nothing-card-trailer-video';
+			vid.src = data.streamUrl;
+			vid.autoplay = true;
+			vid.loop = true;
+			vid.muted = nothingCardTrailerMuted;
+			vid.playsInline = true;
+			vid.setAttribute('playsinline', '');
+			if (nothingCardTrailerMuted) vid.setAttribute('muted', '');
+
+			let retriedTranscode = false;
+			vid.addEventListener('error', () => {
+				if (retriedTranscode || !data.localTrailerItem || !vid.isConnected) return;
+				retriedTranscode = true;
+				const { token } = getAuth();
+				const fallbackUrl = buildThemeVideoUrl(data.localTrailerItem, getBaseUrl(), token, true);
+				if (fallbackUrl && fallbackUrl !== vid.src) {
+					vid.src = fallbackUrl;
+					vid.play().catch(() => { });
+				}
+			});
+
+			vid.addEventListener('playing', () => {
+				if (videoWrap.isConnected) videoWrap.classList.add('is-playing');
+			}, { once: true });
+
+			videoWrap.appendChild(vid);
+			vid.play().catch(() => {
+				vid.muted = true;
+				setNothingCardTrailerMuteState(stage, true);
+				vid.play().catch(() => { });
+			});
+		} else if (data.youtubeId) {
+			const origin = encodeURIComponent(window.location.origin || 'http://localhost');
+			const iframe = document.createElement('iframe');
+			iframe.className = 'nothing-card-trailer-iframe';
+			iframe.allow = 'autoplay; encrypted-media';
+			iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+			iframe.src = `https://www.youtube.com/embed/${data.youtubeId}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&loop=1&playlist=${data.youtubeId}&enablejsapi=1&origin=${origin}`;
+			videoWrap.appendChild(iframe);
+
+			iframe.addEventListener('load', () => {
+				setTimeout(() => {
+					if (!stage.isConnected || activeNothingExpandedCardEl !== card) return;
+					videoWrap.classList.add('is-playing');
+					if (!nothingCardTrailerMuted) {
+						setNothingCardTrailerMuteState(stage, false);
+					}
+				}, 550);
+			}, { once: true });
+		}
+	}
+
+	function initNothingHoverCardTrailerSystem() {
+		let lastPointerCardEl = null;
+
+		const onPointerOver = (e) => {
+			if (e.pointerType === 'touch') return;
+			if (!isMounted || !isNothingActive() || getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
+			const card = e.target?.closest?.('.card');
+			if (card === hoveredNothingCardEl || (card && card === lastPointerCardEl)) return;
+			lastPointerCardEl = card || null;
+
+			clearNothingHoverCardTimers();
+
+			if (activeNothingExpandedCardEl && activeNothingExpandedCardEl !== card) {
+				collapseNothingExpandedCard(activeNothingExpandedCardEl);
+			}
+
+			if (!card || !isEligibleNothingHoverCard(card)) {
+				hoveredNothingCardEl = null;
+				return;
+			}
+
+			hoveredNothingCardEl = card;
+			const itemId = extractNothingCardItemId(card);
+			if (!itemId) return;
+
+			// Show Nothing Red circular countdown loader before expanding to 16:9 trailer
+			if (activeNothingExpandedCardEl !== card) {
+				showNothingHoverCardLoader(card);
+			}
+
+			// Prefetch trailer metadata & preload backdrop at 1100ms
+			nothingHoverPrefetchTimer = setTimeout(() => {
+				if (hoveredNothingCardEl === card && isMounted && isNothingActive() && !document.hidden) {
+					resolveNothingCardTrailerData(itemId).catch(() => { });
+				}
+			}, 1100);
+
+			// Morph portrait card into wide 16:9 trailer preview after exact 2000ms hover
+			nothingHoverExpandTimer = setTimeout(() => {
+				if (hoveredNothingCardEl === card && isMounted && isNothingActive() && !document.hidden) {
+					expandNothingCardWithTrailer(card, itemId);
+				}
+			}, 2000);
+		};
+
+		const onPointerOut = (e) => {
+			const related = e.relatedTarget;
+			if (lastPointerCardEl && (!related || !lastPointerCardEl.contains(related))) {
+				lastPointerCardEl = null;
+			}
+			if (!hoveredNothingCardEl) return;
+			if (related && hoveredNothingCardEl.contains(related)) return;
+
+			const leavingCard = hoveredNothingCardEl;
+			setTimeout(() => {
+				if (leavingCard.isConnected && leavingCard.matches(':hover')) return;
+				if (hoveredNothingCardEl === leavingCard) {
+					hoveredNothingCardEl = null;
+					clearNothingHoverCardTimers();
+				}
+				if (activeNothingExpandedCardEl === leavingCard) {
+					collapseNothingExpandedCard(leavingCard);
+				}
+			}, 35);
+		};
+
+		const onHoverScroll = () => {
+			if (!hoveredNothingCardEl && !activeNothingExpandedCardEl && !nothingHoverLoaderCardEl) return;
+			resetNothingHoverTrailers(false);
+		};
+
+		const onHoverHashChange = () => {
+			resetNothingHoverTrailers(true);
+		};
+
+		const onHoverVisibility = () => {
+			if (document.hidden) {
+				resetNothingHoverTrailers(false);
+			}
+		};
+
+		document.addEventListener('pointerover', onPointerOver, { passive: true });
+		document.addEventListener('pointerout', onPointerOut, { passive: true });
+		document.addEventListener('scroll', onHoverScroll, { capture: true, passive: true });
+		window.addEventListener('hashchange', onHoverHashChange, { passive: true });
+		document.addEventListener('visibilitychange', onHoverVisibility, { passive: true });
+
+		addCleanup(() => {
+			resetNothingHoverTrailers(true);
+			nothingCardTrailerCache.clear();
+			document.removeEventListener('pointerover', onPointerOver);
+			document.removeEventListener('pointerout', onPointerOut);
+			document.removeEventListener('scroll', onHoverScroll, true);
+			window.removeEventListener('hashchange', onHoverHashChange);
+			document.removeEventListener('visibilitychange', onHoverVisibility);
+			document.body?.classList.remove('nothing-has-expanded-card');
+		});
+	}
+
+	/* ======================================================================
 	 * LIFECYCLE CONTROLLER
 	 * ====================================================================== */
 	function onRouteChange() {
@@ -6628,7 +7843,7 @@
 					const m = mutations[i];
 					if (!m.addedNodes || !m.addedNodes.length) continue;
 					const mt = m.target;
-					if (mt && mt.nodeType === 1 && mt.closest && mt.closest('.videoSubtitles, .videoSubtitlesInner, .nothing-osd-bar, .nothing-osd-toast')) {
+					if (mt && mt.nodeType === 1 && mt.closest && mt.closest('.videoSubtitles, .videoSubtitlesInner, .nothing-osd-bar, .nothing-osd-toast, .nothing-card-trailer-stage, .nothing-card-hover-loader')) {
 						continue;
 					}
 					const inVideoOsd = mt && mt.nodeType === 1 && mt.closest && mt.closest('#videoOsdPage, .videoOsdBottom');
@@ -6686,6 +7901,7 @@
 			document.documentElement.classList.remove('nothing-header-scrolled');
 		});
 
+		initNothingHoverCardTrailerSystem();
 		onRouteChange();
 	}
 
@@ -6733,6 +7949,15 @@
 				if (getNovaCfg().enableHeroThemeVideo === false || isNovaLiteMode()) {
 					stopNothingThemeVideos();
 				}
+				if (getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) {
+					resetNothingHoverTrailers(true);
+				}
+				const wantDetailsStyle = String(getNovaCfg().nothingDetailsStyle || 'editorial').toLowerCase() === 'poster' ? 'poster' : 'editorial';
+				document.querySelectorAll('#itemDetailPage, .itemDetailPage').forEach((p) => {
+					if (p.querySelector('.nothing-details-root') && p.getAttribute('data-nothing-detail-style') !== wantDetailsStyle) {
+						cleanupNothingDetails(p);
+					}
+				});
 				renderNothingDetailsPage().catch(() => { });
 				syncNothingVideoOsd();
 			}

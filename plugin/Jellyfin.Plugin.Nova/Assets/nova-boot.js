@@ -19,7 +19,7 @@
     window.__novaBootInitialized = true;
 
     var cfg = Object.assign({}, window.__NOVA_CONFIG__ || {});
-    var VER = String(cfg.version || '1.0.13.15');
+    var VER = String(cfg.version || '1.0.13.16');
     var ENABLED = cfg.enabled !== false;
     var ACTIVE_THEME = 'nova';
     var ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
@@ -84,6 +84,7 @@
             normalizeHexColor(c.accentColor),
             c.enableTop10Row !== false,
             String(c.nothingTop10Style || 'carousel').toLowerCase(),
+            String(c.nothingDetailsStyle || 'editorial').toLowerCase(),
             c.enableHoverTrailers !== false,
             c.enableLibraryBanner !== false,
             c.enableCustomVideoOsd !== false,
@@ -387,7 +388,7 @@
             cfg = Object.assign({}, cfg, nextCfg);
         }
 
-        VER = String(cfg.version || VER || '1.0.13.13');
+        VER = String(cfg.version || VER || '1.0.13.16');
         ENABLED = cfg.enabled !== false;
         ACTIVE_THEME = normalizeTheme(cfg.activeTheme);
         ENABLE_SPOTLIGHT = cfg.enableSpotlight !== false;
@@ -533,17 +534,111 @@
         } catch (e) { }
     });
 
+    var observedMainDrawers = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+
+    function resolveNovaDrawerLabel() {
+        try {
+            var docLang = String(document.documentElement.lang || '').toLowerCase();
+            if (document.documentElement.dir === 'rtl' || docLang.indexOf('ar') === 0) {
+                return 'إعدادات Nova';
+            }
+        } catch (e) { }
+        return 'Nova Settings';
+    }
+
+    function isNovaConfigRouteActive() {
+        try {
+            var h = decodeURIComponent(String(window.location.hash || '')).toLowerCase();
+            return h.indexOf('configurationpage') !== -1 && h.indexOf('jellyfin nova') !== -1;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function ensureNovaDrawerMenuItem() {
+        try {
+            var drawers = document.querySelectorAll('.mainDrawer');
+            var onNovaPage = isNovaConfigRouteActive();
+            var labelText = resolveNovaDrawerLabel();
+
+            for (var i = 0; i < drawers.length; i++) {
+                var drawer = drawers[i];
+
+                if (observedMainDrawers && !observedMainDrawers.has(drawer)) {
+                    observedMainDrawers.add(drawer);
+                    try {
+                        new MutationObserver(function () {
+                            ensureNovaDrawerMenuItem();
+                        }).observe(drawer, { childList: true, subtree: true });
+                    } catch (eObs) { }
+                }
+
+                var adminBox = drawer.querySelector('.adminMenuOptions');
+                if (!adminBox) continue;
+
+                var existing = adminBox.querySelector('.novaDrawerSettingsLink');
+                if (existing) {
+                    var txtEl = existing.querySelector('.navMenuOptionText');
+                    if (txtEl && txtEl.textContent !== labelText) txtEl.textContent = labelText;
+                    existing.classList.toggle('navMenuOption-selected', onNovaPage);
+                    continue;
+                }
+
+                var link = document.createElement('a');
+                link.setAttribute('is', 'emby-linkbutton');
+                link.className = 'navMenuOption lnkMediaFolder novaDrawerSettingsLink' + (onNovaPage ? ' navMenuOption-selected' : '');
+                link.setAttribute('data-itemid', 'nova-settings');
+                link.setAttribute('href', '#/configurationpage?name=Jellyfin%20Nova');
+                link.innerHTML =
+                    '<span class="material-icons navMenuOptionIcon palette" aria-hidden="true"></span>' +
+                    '<span class="navMenuOptionText"></span>';
+                var labelSpan = link.querySelector('.navMenuOptionText');
+                if (labelSpan) labelSpan.textContent = labelText;
+
+                link.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    var targetRoute = 'configurationpage?name=Jellyfin%20Nova';
+                    try {
+                        var router = window.appRouter || (window.parent && window.parent.appRouter) || (window.top && window.top.appRouter);
+                        if (router && typeof router.show === 'function') {
+                            Promise.resolve(router.show(targetRoute)).catch(function () {
+                                window.location.hash = '#/' + targetRoute;
+                            });
+                            return;
+                        }
+                    } catch (eNav) { }
+                    window.location.hash = '#/' + targetRoute;
+                });
+
+                adminBox.appendChild(link);
+            }
+        } catch (e) { }
+    }
+
     // Initial boot
     applyNovaConfigLive(cfg, { broadcast: false });
+    ensureNovaDrawerMenuItem();
+    setTimeout(ensureNovaDrawerMenuItem, 800);
     if (!document.body) {
         document.addEventListener('DOMContentLoaded', function () {
             checkLateTvLayoutForAutoLite();
             syncRootClassesAndVars();
             ensureLayoutStyle();
             mountSpotlightIframe();
+            ensureNovaDrawerMenuItem();
         }, { once: true });
     }
-    document.addEventListener('viewshow', checkLateTvLayoutForAutoLite, { passive: true });
+    document.addEventListener('viewshow', function () {
+        checkLateTvLayoutForAutoLite();
+        ensureNovaDrawerMenuItem();
+    }, { passive: true });
+    document.addEventListener('apiclientready', ensureNovaDrawerMenuItem, { passive: true });
+    document.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('.mainDrawerButton')) {
+            ensureNovaDrawerMenuItem();
+            setTimeout(ensureNovaDrawerMenuItem, 60);
+        }
+    }, true);
 
     // Mount observer for Home Spotlight (disconnects once bound to #homeTab)
     try {
@@ -588,12 +683,19 @@
             checkAndDisconnectIfBound();
         }
 
-        window.addEventListener('hashchange', scheduleMount, { passive: true });
+        window.addEventListener('hashchange', function () {
+            scheduleMount();
+            ensureNovaDrawerMenuItem();
+        }, { passive: true });
         document.addEventListener('viewshow', function () {
             scheduleMount();
+            ensureNovaDrawerMenuItem();
             checkServerVersionAndConfig(false);
         }, { passive: true });
-        document.addEventListener('pageshow', scheduleMount, { passive: true });
+        document.addEventListener('pageshow', function () {
+            scheduleMount();
+            ensureNovaDrawerMenuItem();
+        }, { passive: true });
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) checkServerVersionAndConfig(false);
         }, { passive: true });

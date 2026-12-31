@@ -4217,6 +4217,358 @@ html.nova-theme-nothing .overflowPortraitCard .cardOverlayFab-primary:hover {
 }
 
 /* ==========================================================================
+   60FPS SMOOTH HOVER CARD MORPH (PORTRAIT 2:3 -> WIDE 16:9 TRAILER PREVIEW)
+   ========================================================================== */
+html.nova-theme-nothing .card.nothing-card-hover-loading .cardScalable {
+	position: relative !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-hover-loading .cardScalable::after,
+html.nova-theme-nothing .card.nothing-card-expanded .cardScalable::after {
+	opacity: 0 !important;
+	transform: scale(0.4) !important;
+}
+
+/* Nothing OS Circular Hover Pre-Trailer Loading Ring */
+html.nova-theme-nothing .nothing-card-hover-loader {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	inset-inline-end: 10px;
+	inset-inline-start: auto;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.84);
+	border: 1px solid rgba(242, 242, 240, 0.18);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 16;
+	pointer-events: none;
+	opacity: 0;
+	transform: scale(0.82);
+	animation: nothingHoverLoaderIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+}
+
+html.nova-theme-nothing .card.nothing-card-expanded .nothing-card-hover-loader {
+	display: none !important;
+}
+
+html.nova-theme-nothing .nothing-card-loader-svg {
+	width: 28px;
+	height: 28px;
+	display: block;
+	transform: rotate(-90deg);
+}
+
+html.nova-theme-nothing .nothing-card-loader-track {
+	fill: none;
+	stroke: rgba(242, 242, 240, 0.2);
+	stroke-width: 2.3;
+}
+
+html.nova-theme-nothing .nothing-card-loader-ring {
+	fill: none;
+	stroke: var(--nq-red, #d71921);
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-dasharray: 69.12;
+	stroke-dashoffset: 69.12;
+	filter: drop-shadow(0 0 4px rgba(215, 25, 33, 0.75));
+	animation: nothingHoverLoaderFill 2000ms linear forwards;
+}
+
+html.nova-theme-nothing .nothing-card-loader-play {
+	position: absolute;
+	width: 11px;
+	height: 11px;
+	color: var(--nq-ink, #f2f2f0);
+	opacity: 0.94;
+}
+
+@keyframes nothingHoverLoaderIn {
+	from {
+		opacity: 0;
+		transform: scale(0.82);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes nothingHoverLoaderFill {
+	from {
+		stroke-dashoffset: 69.12;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active,
+html.nova-theme-nothing .card.nothing-card-morph-active:not(.show-animation) {
+	position: relative !important;
+	z-index: 100 !important;
+	flex-shrink: 0 !important;
+	min-width: 0 !important;
+	contain: none !important;
+	overflow: visible !important;
+	transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.52s cubic-bezier(0.22, 1, 0.36, 1), margin-right 0.52s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-grid-morph,
+html.nova-theme-nothing .card.nothing-card-grid-morph:not(.show-animation) {
+	z-index: 120 !important;
+	min-width: 0 !important;
+	transition: none !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active > .cardBox,
+html.nova-theme-nothing .card.nothing-card-morph-active:hover > .cardBox,
+html.nova-theme-nothing .card.nothing-card-morph-active:focus > .cardBox,
+html.nova-theme-nothing .card.nothing-card-morph-active:focus-within > .cardBox,
+html.nova-theme-nothing #searchPage .card.nothing-card-morph-active > .cardBox,
+html.nova-theme-nothing #searchPage .card.nothing-card-morph-active:hover > .cardBox {
+	position: relative !important;
+	z-index: 100 !important;
+	contain: none !important;
+	overflow: visible !important;
+	transform: translate3d(var(--nothing-morph-tx, 0px), -5px, 0) !important;
+	transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active:not(.nothing-card-expanded):not(.nothing-card-grid-morph) > .cardBox {
+	transform: translate3d(0px, 0px, 0) !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-grid-morph > .cardBox,
+html.nova-theme-nothing .card.nothing-card-grid-morph:hover > .cardBox,
+html.nova-theme-nothing .card.nothing-card-grid-morph:focus > .cardBox,
+html.nova-theme-nothing .card.nothing-card-grid-morph:focus-within > .cardBox,
+html.nova-theme-nothing #searchPage .card.nothing-card-grid-morph > .cardBox,
+html.nova-theme-nothing #searchPage .card.nothing-card-grid-morph:hover > .cardBox {
+	position: absolute !important;
+	right: auto !important;
+	margin: 0 !important;
+	z-index: 120 !important;
+	transform: translateX(var(--nothing-morph-tx, 0px)) !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active .cardScalable,
+html.nova-theme-nothing #searchPage .card.nothing-card-morph-active .cardScalable {
+	position: relative !important;
+	border-radius: var(--nq-radius, 14px) !important;
+	will-change: width, transform;
+	transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, outline-color 0.24s ease !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-expanded .cardScalable,
+html.nova-theme-nothing #searchPage .card.nothing-card-expanded .cardScalable {
+	outline-color: var(--nq-ink, #f2f2f0) !important;
+	border-color: transparent !important;
+	box-shadow: 0 22px 54px rgba(0, 0, 0, 0.92), 0 0 32px rgba(242, 232, 210, 0.14) !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active .cardPadder {
+	padding-bottom: 0 !important;
+	height: 0 !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active .cardImageContainer {
+	transition: opacity 0.36s ease !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-expanded .cardImageContainer,
+html.nova-theme-nothing .card.nothing-card-expanded .cardOverlayContainer,
+html.nova-theme-nothing .card.nothing-card-expanded .cardIndicators,
+html.nova-theme-nothing .card.nothing-card-expanded .innerCardFooter {
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-morph-active .cardText {
+	transition: opacity 0.25s ease !important;
+}
+
+html.nova-theme-nothing .card.nothing-card-expanded .cardText {
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-stage {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 15;
+	background: #050507;
+	border-radius: calc(var(--nq-radius, 14px) - 1px);
+	overflow: hidden;
+	opacity: 0;
+	transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+html.nova-theme-nothing .card.nothing-card-expanded .nothing-card-trailer-stage {
+	opacity: 1;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-backdrop {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center 20%;
+	z-index: 1;
+	display: block;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-video-wrap {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 2;
+	overflow: hidden;
+	opacity: 0;
+	transition: opacity 0.45s ease;
+	pointer-events: none;
+	background: #000000;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-video-wrap.is-playing {
+	opacity: 1;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-video {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-iframe {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 134%;
+	height: 134%;
+	transform: translate(-50%, -50%);
+	border: 0;
+	pointer-events: none;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 4;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 28px 12px 10px 12px;
+	background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.46) 55%, transparent 100%);
+	pointer-events: none;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-brand {
+	display: flex;
+	align-items: flex-end;
+	min-width: 0;
+	flex: 1;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-logo {
+	max-width: 58%;
+	max-height: 36px;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	object-position: left bottom;
+	filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9));
+}
+
+html[dir="rtl"].nova-theme-nothing .nothing-card-trailer-logo {
+	object-position: right bottom;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-title {
+	font-family: var(--nothing-font-dot);
+	font-size: 0.88rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--nq-ink, #f2f2f0);
+	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 68%;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	pointer-events: auto;
+	margin-inline-start: auto;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-btn {
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	border: 1px solid rgba(242, 242, 240, 0.28);
+	background: rgba(8, 8, 12, 0.78);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	color: var(--nq-ink, #f2f2f0);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: transform 0.2s var(--nothing-ease), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+	padding: 0;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-btn:hover {
+	background: rgba(242, 242, 240, 0.22);
+	border-color: rgba(242, 242, 240, 0.8);
+	transform: scale(1.08);
+}
+
+html.nova-theme-nothing .nothing-card-trailer-btn.is-play {
+	background: var(--nq-ink, #f2f2f0);
+	color: #000000;
+	border-color: transparent;
+}
+
+html.nova-theme-nothing .nothing-card-trailer-btn.is-play:hover {
+	background: var(--nq-red, #d71921);
+	color: #ffffff;
+	transform: scale(1.1);
+}
+
+/* ==========================================================================
    MOBILE COMPACT STYLES (<= 768px)
    ========================================================================== */
 @media (max-width: 768px) {
@@ -6642,6 +6994,994 @@ html.nova-theme-nothing .formDialogClose:hover {
 	html.nova-theme-nothing .nd-poster-img-wrap {
 		height: 178px;
 	}
+}
+
+/* ==========================================================================
+   STAGE 5A-2: NOTHING POSTER & DOT-GAUGES DETAILS LAYOUT (OPTIONAL STYLE)
+   ========================================================================== */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout {
+	background: #000000;
+	padding-bottom: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero {
+	position: relative;
+	width: 100%;
+	min-height: clamp(560px, 72vh, 760px);
+	background: #050507;
+	overflow: visible;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-bg {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	z-index: 0;
+	pointer-events: none;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-fade {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	pointer-events: none;
+	background:
+		linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.92) 15%, rgba(0, 0, 0, 0.56) 38%, rgba(0, 0, 0, 0.22) 68%, rgba(0, 0, 0, 0.54) 100%),
+		linear-gradient(to right, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.18) 48%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-inner {
+	position: relative;
+	z-index: 6;
+	width: 100%;
+	max-width: 1480px;
+	margin: 0 auto;
+	padding: 62px clamp(22px, 4.3vw, 64px) 34px;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 36px;
+}
+
+/* Top Utility Bar: • NOTHING // MEDIA   |   720P · H.264 · AAC STEREO · 1005 MB */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px 20px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-topbar-brand {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 9px;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.74rem;
+	font-weight: 600;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.78);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-brand-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--nothing-red, #e51923);
+	box-shadow: 0 0 10px var(--nothing-red-glow, rgba(229, 25, 35, 0.72));
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-lib-name.is-nonlatin {
+	font-family: var(--nothing-font-ui);
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-topbar-specs {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.56);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-spec-item.is-hi {
+	color: rgba(242, 242, 240, 0.9);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-spec-sep {
+	opacity: 0.36;
+}
+
+/* Main Hero Content Row: Poster + Title/Actions + Dot-Matrix Gauges */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 24px clamp(24px, 3vw, 40px);
+	margin-top: auto;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-poster-col {
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-poster-frame {
+	width: clamp(138px, 12.5vw, 174px);
+	aspect-ratio: 2 / 3;
+	border-radius: 10px;
+	overflow: hidden;
+	background: #0d0d12;
+	border: 1px solid rgba(242, 242, 240, 0.18);
+	box-shadow: 0 22px 48px rgba(0, 0, 0, 0.86);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-poster-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-main {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+}
+
+/* Dot-Matrix Display Title (Doto) */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-title {
+	margin: 0 0 10px 0;
+	font-family: var(--nothing-font-dot);
+	font-size: clamp(1.75rem, 3.3vw, 2.8rem);
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	word-spacing: -0.18em;
+	line-height: 1.06;
+	text-transform: uppercase;
+	color: #ffffff;
+	text-shadow: 0 4px 24px rgba(0, 0, 0, 0.82);
+	word-break: break-word;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-title.is-nonlatin {
+	font-family: var(--nothing-font-ui);
+	font-weight: 800;
+	letter-spacing: 0;
+	word-spacing: normal;
+	text-transform: none;
+	line-height: 1.15;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-meta-line {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	margin-bottom: 18px;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.62);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-meta-dot {
+	opacity: 0.42;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-progress-block {
+	margin-bottom: 16px;
+}
+
+/* Action Row: White Pill CTA + Hairline Dividers + Ghost Controls + Inline Track Selectors */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px 18px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-play-pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 11px 22px;
+	border-radius: 999px;
+	border: none;
+	background: #ffffff;
+	color: #000000;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.78rem;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	cursor: pointer;
+	box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+	transition: transform 0.2s var(--nothing-ease), background-color 0.18s ease, box-shadow 0.22s ease;
+	white-space: nowrap;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-play-pill:hover,
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-play-pill:focus-visible {
+	background: #f2f2f0;
+	transform: translateY(-1px);
+	box-shadow: 0 10px 28px rgba(255, 255, 255, 0.18), 0 4px 16px rgba(0, 0, 0, 0.65);
+	outline: none;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-play-pill:active {
+	transform: scale(0.97);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-play-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--nq-red, #d71921);
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-vsep {
+	width: 1px;
+	height: 18px;
+	background: rgba(242, 242, 240, 0.16);
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 6px 2px;
+	border: none;
+	background: transparent;
+	color: rgba(242, 242, 240, 0.74);
+	font-family: var(--nothing-font-mono);
+	font-size: 0.74rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: color 0.18s ease, transform 0.18s var(--nothing-ease);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-btn:hover,
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-btn:focus-visible {
+	color: #ffffff;
+	transform: translateY(-1px);
+	outline: none;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-btn.is-active {
+	color: #ffffff;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-btn.is-favorite {
+	color: var(--nothing-red);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-btn svg {
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+}
+
+/* Inline Borderless Track Selectors (AUDIO: AAC - Stereo ▾) */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-inline-tracks {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-inline-select {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-inline-label {
+	font-family: var(--nothing-font-mono);
+	font-size: 0.74rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.48);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-inline-sel {
+	appearance: none;
+	-webkit-appearance: none;
+	background: transparent;
+	border: none;
+	outline: none;
+	color: #ffffff;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	padding: 4px 16px 4px 0;
+	max-width: 185px;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-inline-sel option {
+	background: #0b0b0f;
+	color: #ffffff;
+	font-family: var(--nothing-font-ui);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-inline-caret {
+	position: absolute;
+	inset-inline-end: 0;
+	font-size: 10px;
+	color: rgba(242, 242, 240, 0.6);
+	pointer-events: none;
+}
+
+/* Circular Dot-Matrix Rating Gauges (IMDb & Critics) */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauges {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge {
+	position: relative;
+	width: 88px;
+	height: 88px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-svg {
+	width: 88px;
+	height: 88px;
+	display: block;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-dot {
+	fill: rgba(242, 242, 240, 0.2);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-dot.is-lit {
+	fill: #ffffff;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-center {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	pointer-events: none;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-label {
+	font-family: var(--nothing-font-mono);
+	font-size: 0.6rem;
+	font-weight: 700;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.52);
+	line-height: 1;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-val {
+	font-family: var(--nothing-font-dot);
+	font-size: 1.05rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	color: #ffffff;
+	line-height: 1.1;
+}
+
+/* Lower Content Canvas with Subtle Dot-Matrix Grid Background */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-body {
+	position: relative;
+	width: 100%;
+	background-color: #000000;
+	background-image: radial-gradient(rgba(242, 242, 240, 0.095) 1px, transparent 1px);
+	background-size: 22px 22px;
+	padding: 36px 0 72px;
+	min-height: 40vh;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-body-inner {
+	width: 100%;
+	max-width: 1480px;
+	margin: 0 auto;
+	padding: 0 clamp(22px, 4.3vw, 64px);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-editorial-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+	gap: clamp(32px, 5vw, 76px);
+	align-items: start;
+	margin-bottom: 48px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-col-synopsis,
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-col-cast {
+	min-width: 0;
+	max-width: 100%;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-tagline {
+	margin: 0 0 12px 0;
+	font-family: var(--nothing-font-ui);
+	font-size: 0.98rem;
+	font-weight: 600;
+	font-style: italic;
+	color: #ffffff;
+	line-height: 1.45;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-synopsis {
+	margin: 0 0 24px 0;
+	font-family: var(--nothing-font-ui);
+	font-size: 0.94rem;
+	line-height: 1.72;
+	color: rgba(242, 242, 240, 0.72);
+	max-width: 620px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-synopsis.is-clamped {
+	display: -webkit-box;
+	-webkit-line-clamp: 5;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+/* Inline Technical Credits Strip: DIR. JOHN HAMBURG   STUDIO UNIVERSAL PICTURES */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-credits-inline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 10px 26px;
+	padding-top: 4px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-credit-item {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 8px;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.74rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-credit-k {
+	color: rgba(242, 242, 240, 0.42);
+	font-weight: 600;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-credit-v {
+	color: rgba(242, 242, 240, 0.9);
+	font-weight: 700;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-credit-v .nd-credit-link {
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	color: inherit;
+}
+
+/* Cast Header with Live Selected Actor Readout */
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-cast-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin-bottom: 16px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-cast-header .nd-sec-label {
+	margin: 0;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-cast-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-cast-readout {
+	font-family: var(--nothing-font-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.56);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 340px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card {
+	width: 92px;
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-avatar {
+	width: 78px;
+	height: 78px;
+	border: 1px solid rgba(242, 242, 240, 0.16);
+	box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card.is-selected .nd-cast-avatar,
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card:hover .nd-cast-avatar,
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card:focus-visible .nd-cast-avatar {
+	border-color: rgba(242, 242, 240, 0.72);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-name {
+	font-family: var(--nothing-font-mono);
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.76);
+}
+
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card.is-selected .nd-cast-name,
+html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card:hover .nd-cast-name {
+	color: #ffffff;
+}
+
+/* Poster Layout Responsive Breakpoints */
+@media (max-width: 1120px) {
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-row {
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: end;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauges {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-editorial-grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 36px;
+	}
+}
+
+@media (max-width: 768px) {
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero {
+		min-height: 0;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-inner {
+		padding: 58px 16px 26px;
+		gap: 24px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-topbar-specs {
+		font-size: 0.66rem;
+		letter-spacing: 0.12em;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-hero-row {
+		grid-template-columns: 1fr;
+		gap: 18px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-poster-frame {
+		width: 124px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-title {
+		font-size: 1.55rem;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-vsep {
+		display: none;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-action-row {
+		gap: 10px 14px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge,
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-gauge-svg {
+		width: 76px;
+		height: 76px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-body {
+		padding: 26px 0 56px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-body-inner {
+		padding: 0 16px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .ndp-cast-readout {
+		max-width: 220px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-card {
+		width: 80px;
+	}
+
+	html.nova-theme-nothing .nothing-details-root.is-poster-layout .nd-cast-avatar {
+		width: 68px;
+		height: 68px;
+	}
+}
+
+html.nova-theme-nothing.nova-lite-mode .nothing-details-root.is-poster-layout .ndp-body {
+	background-image: none !important;
+}
+
+/* ==========================================================================
+   NOTHING OS BESPOKE DOT-MATRIX DROPDOWN MENU & TACTILE SWITCH
+   ========================================================================== */
+html.nova-theme-nothing .n-dropdown-wrap {
+	position: relative;
+	display: inline-block;
+}
+
+html.nova-theme-nothing .n-dd-trigger {
+	background: transparent;
+	border: none;
+	color: rgba(242, 242, 240, 0.78);
+	padding: 6px 4px;
+	cursor: pointer;
+	font-family: var(--nothing-font-mono);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+	max-width: 240px;
+}
+
+html.nova-theme-nothing .n-dropdown-wrap.is-chip-trigger .n-dd-trigger {
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 8px;
+	background: #121217;
+	border: 1px solid rgba(242, 242, 240, 0.1);
+}
+
+html.nova-theme-nothing .n-dropdown-wrap.is-chip-trigger .n-dd-trigger:hover,
+html.nova-theme-nothing .n-dropdown-wrap.is-chip-trigger .n-dd-trigger[aria-expanded="true"] {
+	background: #1a1a22;
+	border-color: rgba(242, 242, 240, 0.24);
+}
+
+html.nova-theme-nothing .n-dd-prefix {
+	color: rgba(242, 242, 240, 0.48);
+	text-transform: uppercase;
+	letter-spacing: 0.14em;
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .n-dd-val {
+	color: #ffffff;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+
+html.nova-theme-nothing .n-dd-trigger:hover,
+html.nova-theme-nothing .n-dd-trigger[aria-expanded="true"] {
+	color: #ffffff;
+}
+
+html.nova-theme-nothing .n-dd-chevron {
+	display: inline-block;
+	font-size: 10px;
+	color: rgba(242, 242, 240, 0.52);
+	flex-shrink: 0;
+	transition: transform 0.2s ease, color 0.16s ease;
+}
+
+html.nova-theme-nothing .n-dd-trigger[aria-expanded="true"] .n-dd-chevron {
+	transform: rotate(180deg);
+	color: var(--nq-red, #d71921);
+}
+
+html.nova-theme-nothing .n-dropdown {
+	position: absolute;
+	top: calc(100% + 10px);
+	inset-inline-start: 0;
+	width: min(310px, calc(100vw - 28px));
+	z-index: 90;
+	background-color: rgba(7, 7, 9, 0.96);
+	background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+	background-size: 10px 10px;
+	backdrop-filter: blur(22px);
+	-webkit-backdrop-filter: blur(22px);
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 18px;
+	overflow: hidden;
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(0, 0, 0, 0.8);
+	transform-origin: top left;
+	opacity: 0;
+	transform: translateY(-6px) scale(0.98);
+	pointer-events: none;
+	transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+				transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.nova-theme-nothing .n-dropdown.is-align-end {
+	inset-inline-start: auto;
+	inset-inline-end: 0;
+	transform-origin: top right;
+}
+
+html.nova-theme-nothing .n-dropdown.is-drop-up {
+	top: auto;
+	bottom: calc(100% + 10px);
+	transform-origin: bottom left;
+	transform: translateY(6px) scale(0.98);
+}
+
+html.nova-theme-nothing .n-dropdown.is-drop-up.is-align-end {
+	transform-origin: bottom right;
+}
+
+html.nova-theme-nothing .n-dropdown.is-open {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+	pointer-events: auto;
+}
+
+html.nova-theme-nothing .n-dd-header,
+html.nova-theme-nothing .n-dd-footer {
+	padding: 10px 14px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	font-family: var(--nothing-font-mono);
+	font-size: 10px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: rgba(242, 242, 240, 0.5);
+}
+
+html.nova-theme-nothing .n-dd-head-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: rgba(242, 242, 240, 0.78);
+}
+
+html.nova-theme-nothing .n-dd-header {
+	border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+html.nova-theme-nothing .n-dd-footer {
+	border-top: 1px dashed rgba(255, 255, 255, 0.12);
+	font-size: 9px;
+}
+
+html.nova-theme-nothing .n-red-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background-color: var(--nq-red, #d71921);
+	display: inline-block;
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .n-dd-list {
+	padding: 6px 0;
+	max-height: 270px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(242, 242, 240, 0.28) transparent;
+}
+
+html.nova-theme-nothing .n-dd-item {
+	position: relative;
+	width: 100%;
+	text-align: start;
+	background: transparent;
+	border: none;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+	padding: 10px 14px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	cursor: pointer;
+	transition: background-color 0.14s ease;
+}
+
+html.nova-theme-nothing .n-dd-item:last-child {
+	border-bottom: none;
+}
+
+html.nova-theme-nothing .n-dd-item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	top: 8px;
+	bottom: 8px;
+	width: 2px;
+	background-color: var(--nq-red, #d71921);
+	border-radius: 0 2px 2px 0;
+	opacity: 0;
+	transform: scaleY(0.4);
+	transition: opacity 0.14s ease, transform 0.16s ease;
+}
+
+html.nova-theme-nothing .n-dd-item:hover {
+	background-color: rgba(255, 255, 255, 0.055);
+}
+
+html.nova-theme-nothing .n-dd-item:hover::before,
+html.nova-theme-nothing .n-dd-item.is-selected::before {
+	opacity: 1;
+	transform: scaleY(1);
+}
+
+html.nova-theme-nothing .n-dd-item-left {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	min-width: 0;
+	flex: 1;
+}
+
+html.nova-theme-nothing .n-dd-text-wrap {
+	min-width: 0;
+	flex: 1;
+}
+
+html.nova-theme-nothing .n-dd-num {
+	font-family: var(--nothing-font-dot);
+	font-size: 11px;
+	color: rgba(242, 242, 240, 0.44);
+	padding-top: 2px;
+	flex-shrink: 0;
+}
+
+html.nova-theme-nothing .n-dd-title {
+	font-family: var(--nothing-font-mono);
+	font-size: 12px;
+	color: #ffffff;
+	letter-spacing: 0.05em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+html.nova-theme-nothing .n-dd-title.is-nonlatin {
+	font-family: var(--nothing-font-ui);
+	letter-spacing: 0;
+}
+
+html.nova-theme-nothing .n-dd-sub {
+	font-family: var(--nothing-font-mono);
+	font-size: 10px;
+	color: rgba(242, 242, 240, 0.48);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	margin-top: 2px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+html.nova-theme-nothing .n-dd-radio {
+	width: 16px;
+	height: 16px;
+	border-radius: 9999px;
+	border: 1px dashed rgba(255, 255, 255, 0.28);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+html.nova-theme-nothing .n-dd-item.is-selected .n-dd-radio {
+	border-style: solid;
+	border-color: rgba(215, 25, 33, 0.65);
+	background-color: rgba(215, 25, 33, 0.14);
+}
+
+html.nova-theme-nothing .n-dd-radio-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background-color: transparent;
+	transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+html.nova-theme-nothing .n-dd-item.is-selected .n-dd-radio-dot {
+	background-color: var(--nq-red, #d71921);
+	box-shadow: 0 0 8px rgba(215, 25, 33, 0.8);
+}
+
+html.nova-theme-nothing .n-switch {
+	width: 34px;
+	height: 18px;
+	border-radius: 9999px;
+	background: rgba(255, 255, 255, 0.12);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	position: relative;
+	display: inline-block;
+	flex-shrink: 0;
+	transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+html.nova-theme-nothing .n-switch::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 12px;
+	height: 12px;
+	border-radius: 9999px;
+	background: #8e8e98;
+	transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+html.nova-theme-nothing .n-switch.is-on {
+	background: rgba(215, 25, 33, 0.2);
+	border-color: rgba(215, 25, 33, 0.65);
+}
+
+html.nova-theme-nothing .n-switch.is-on::after {
+	transform: translateX(16px);
+	background: var(--nq-red, #d71921);
+	box-shadow: 0 0 6px rgba(215, 25, 33, 0.75);
+}
+
+html.nova-theme-nothing.nova-lite-mode .n-dropdown {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	background-color: #09090c !important;
+	background-image: none !important;
 }
 
 /* ==========================================================================

@@ -28,7 +28,8 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     {
         Instance = this;
         var asmVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "1.0.0.0";
-        AssetVersion = asmVersion;
+        var buildTag = typeof(Plugin).Module.ModuleVersionId.ToString("N")[..8];
+        AssetVersion = $"{asmVersion}-{buildTag}";
     }
 
     /// <summary>
@@ -58,6 +59,10 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             new PluginPageInfo
             {
                 Name = Name,
+                DisplayName = "Nova UI",
+                EnableInMainMenu = true,
+                MenuSection = "server",
+                MenuIcon = "palette",
                 EmbeddedResourcePath = $"{GetType().Namespace}.Configuration.configPage.html"
             }
         };

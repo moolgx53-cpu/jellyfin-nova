@@ -8129,7 +8129,7 @@
 				}
 				for (const node of m.addedNodes) {
 					if (node.nodeType === 1) {
-						if (node.classList?.contains('card') || node.classList?.contains('abyss-card-trailer-stage')) {
+						if (node.classList?.contains('card') || node.classList?.contains('abyss-card-trailer-stage') || node.classList?.contains('abyss-card-hover-loader')) {
 							continue;
 						}
 						const hasChildren = node.childElementCount > 0;
@@ -8189,9 +8189,52 @@
 	const cardTrailerDataCache = new Map();
 	let hoveredCardEl = null;
 	activeExpandedCardEl = null;
+	let hoverLoaderCardEl = null;
 	let hoverPrefetchTimer = null;
 	let hoverExpandTimer = null;
 	let cardTrailerMuted = true;
+
+	function removeHoverCardLoader(card = null) {
+		const target = card || hoverLoaderCardEl;
+		if (target) {
+			target.classList.remove('abyss-card-hover-loading');
+			const existing = target.querySelector('.abyss-card-hover-loader');
+			if (existing) existing.remove();
+			if (hoverLoaderCardEl === target) hoverLoaderCardEl = null;
+		}
+		if (!card && hoverLoaderCardEl) {
+			hoverLoaderCardEl.classList.remove('abyss-card-hover-loading');
+			const existing = hoverLoaderCardEl.querySelector('.abyss-card-hover-loader');
+			if (existing) existing.remove();
+			hoverLoaderCardEl = null;
+		}
+	}
+
+	function showHoverCardLoader(card) {
+		removeHoverCardLoader();
+		if (!card || !card.isConnected || activeExpandedCardEl === card) return;
+		const scalable = card.querySelector('.cardScalable');
+		if (!scalable) return;
+
+		const old = scalable.querySelector('.abyss-card-hover-loader');
+		if (old) old.remove();
+
+		const loader = document.createElement('div');
+		loader.className = 'abyss-card-hover-loader';
+		loader.setAttribute('aria-hidden', 'true');
+		loader.innerHTML = `
+			<svg class="abyss-card-loader-svg" viewBox="0 0 28 28">
+				<circle class="abyss-card-loader-track" cx="14" cy="14" r="11"></circle>
+				<circle class="abyss-card-loader-ring" cx="14" cy="14" r="11"></circle>
+			</svg>
+			<svg class="abyss-card-loader-play" viewBox="0 0 24 24" fill="currentColor">
+				<path d="M9 7.5v9l7.5-4.5z"></path>
+			</svg>
+		`;
+		scalable.appendChild(loader);
+		card.classList.add('abyss-card-hover-loading');
+		hoverLoaderCardEl = card;
+	}
 
 	function extractCardItemId(card) {
 		if (!card) return null;
@@ -8385,6 +8428,7 @@
 
 	function collapseExpandedCard(card, immediate = false) {
 		if (!card) return;
+		removeHoverCardLoader(card);
 		if (activeExpandedCardEl === card) {
 			activeExpandedCardEl = null;
 			document.body.classList.remove('abyss-has-expanded-card');
@@ -8478,6 +8522,7 @@
 	}
 
 	async function expandCardWithTrailer(card, itemId) {
+		removeHoverCardLoader(card);
 		if (!isNovaThemeActive() || getNovaCfg().enableHoverTrailers === false || isNovaLiteMode()) return;
 		if (!card || !card.isConnected || hoveredCardEl !== card || document.hidden) return;
 		if (document.body.classList.contains('abyss-video-playing') || document.querySelector('#videoOsdPage:not(.hide)')) return;
@@ -8727,6 +8772,7 @@
 			clearTimeout(hoverExpandTimer);
 			hoverExpandTimer = null;
 		}
+		removeHoverCardLoader();
 	}
 
 	function initHoverCardTrailerSystem() {
@@ -8753,6 +8799,11 @@
 			hoveredCardEl = card;
 			const itemId = extractCardItemId(card);
 			if (!itemId) return;
+
+			// Show circular countdown ring on the poster before expanding to trailer
+			if (activeExpandedCardEl !== card) {
+				showHoverCardLoader(card);
+			}
 
 			// Prefetch trailer metadata & preload backdrop at 1100ms so 2000ms expansion is instant without hover-scrubbing waste
 			hoverPrefetchTimer = setTimeout(() => {

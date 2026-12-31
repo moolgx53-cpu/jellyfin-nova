@@ -359,6 +359,7 @@ public class NovaWebMiddleware
     {
         var activeTheme = NormalizeActiveTheme(config.ActiveTheme);
         var nothingTop10Style = NormalizeNothingTop10Style(config.NothingTop10Style);
+        var nothingDetailsStyle = NormalizeNothingDetailsStyle(config.NothingDetailsStyle);
         var accentColor = NormalizeAccentColor(config.AccentColor);
         var spotlightSource = NormalizeSpotlightSource(config.SpotlightSource);
         var collectionId = (config.SpotlightCollectionId ?? string.Empty).Trim();
@@ -375,6 +376,7 @@ public class NovaWebMiddleware
             accentColor,
             config.EnableTop10Row,
             nothingTop10Style,
+            nothingDetailsStyle,
             config.EnableHoverTrailers,
             config.EnableLibraryBanner,
             config.EnableCustomVideoOsd,
@@ -775,6 +777,12 @@ public class NovaWebMiddleware
         return normalized == "interactive" ? "interactive" : "carousel";
     }
 
+    private static string NormalizeNothingDetailsStyle(string? value)
+    {
+        var normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
+        return normalized == "poster" ? "poster" : "editorial";
+    }
+
     private static string NormalizeAccentColor(string? value)
     {
         var trimmed = (value ?? string.Empty).Trim();
@@ -805,6 +813,7 @@ public class NovaWebMiddleware
             accentColor = NormalizeAccentColor(config.AccentColor),
             enableTop10Row = config.EnableTop10Row,
             nothingTop10Style = NormalizeNothingTop10Style(config.NothingTop10Style),
+            nothingDetailsStyle = NormalizeNothingDetailsStyle(config.NothingDetailsStyle),
             enableHoverTrailers = config.EnableHoverTrailers,
             enableLibraryBanner = config.EnableLibraryBanner,
             enableCustomVideoOsd = config.EnableCustomVideoOsd,
